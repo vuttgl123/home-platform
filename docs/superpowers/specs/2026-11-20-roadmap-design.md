@@ -75,6 +75,8 @@ Vì sao: ngày 2026-11-26 bạn gác đăng nhập, phân quyền lại và mu�
 
 ### Đợt 12: Chi phí
 
+Thiết kế: `2026-11-27-costs-design.md`. Chỉ tiền chi ra cho đồ đạc; tiền thu vẫn ngoài lộ trình (nguyên tắc 4).
+
 - Đồ đạc có giá mua, ngày mua, nơi mua; mỗi lần sửa chữa, bảo trì có chi phí.
 - Tổng chi theo món, theo địa điểm, theo tháng; biểu đồ 12 tháng ở Tổng quan.
 
