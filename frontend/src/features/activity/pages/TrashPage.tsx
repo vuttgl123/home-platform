@@ -3,7 +3,8 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { currentUserId } from '@/api'
 import { CursorListView } from '@/components/data/CursorListView'
 import { RowList } from '@/components/data/RowList'
-import { Page, PageHeader } from '@/components/page/PageHeader'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Stack } from '@/components/page/Stack'
 import { LineTabsList } from '@/components/page/UrlTabs'
 import { Tabs } from '@/components/ui/tabs'
 import { formatDateTime } from '@/lib/format'
@@ -38,7 +39,7 @@ export function TrashPage() {
   const trash = useTrash(workspaceId, type)
 
   return (
-    <Page>
+    <Stack>
       <PageHeader
         title="Thùng rác"
         description={
@@ -75,6 +76,6 @@ export function TrashPage() {
           </RowList>
         )}
       </CursorListView>
-    </Page>
+    </Stack>
   )
 }

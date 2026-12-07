@@ -1,15 +1,15 @@
 import { MailIcon, PhoneIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
 
 import { PersonAvatar } from '@/components/common/PersonAvatar'
+import { RowLink } from '@/components/data/RowLink'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import { usePerson } from '../queries'
 
 /**
- * Tên một người là liên kết tới hồ sơ của họ; rê chuột (hay đưa tiêu điểm) thì hiện số điện thoại,
+ * Tên một người là liên kết tới hồ sơ của họ (liên kết chính khi nằm trong một dòng của bảng); rê chuột (hay đưa tiêu điểm) thì hiện số điện thoại,
  * email. Chỉ tải hồ sơ khi thẻ mở, để một danh sách dài không gọi API cho từng dòng.
  */
 export function PersonHoverCard({ ws, personId, name }: { ws: string; personId: string; name: string }) {
@@ -17,7 +17,7 @@ export function PersonHoverCard({ ws, personId, name }: { ws: string; personId: 
   const person = usePerson(ws, open ? personId : undefined)
   return (
     <HoverCard open={open} onOpenChange={setOpen}>
-      <HoverCardTrigger delay={250} render={<Link to={`/w/${ws}/people/${personId}`} className="font-medium hover:underline" />}>
+      <HoverCardTrigger delay={250} render={<RowLink to={`/w/${ws}/people/${personId}`} />}>
         {name}
       </HoverCardTrigger>
       <HoverCardContent align="start" className="w-72">

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 
-import { ToneBadge } from '@/components/data/ToneBadge'
 import { currentUserId } from '@/api'
-import { ErrorState } from '@/components/feedback/ErrorState'
-import { LoadMoreButton } from '@/components/data/LoadMoreButton'
+import { CursorListView } from '@/components/data/CursorListView'
+import { RowList, RowListButton } from '@/components/data/RowList'
+import { ToneBadge } from '@/components/data/ToneBadge'
+import { Toolbar } from '@/components/page/Section'
+import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/lib/format'
 
 import { ACTION_LABEL, ACTION_TONE } from '../labels'
@@ -57,60 +58,53 @@ export function HistoryTab<Snapshot>({
     )
   }
 
-  if (versions.isLoading) {
-    return (
-      <div className="flex flex-col gap-2" aria-label="Đang tải">
-        <Skeleton className="h-14" />
-        <Skeleton className="h-14" />
-      </div>
-    )
-  }
-  if (versions.error) {
-    return <ErrorState error={versions.error} onRetry={versions.refetch} />
-  }
-
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="flex-1 text-sm text-muted-foreground">Chọn hai version để so sánh.</p>
-        <Button type="button" size="sm" variant="outline" disabled={chosen.length !== 2} onClick={() => setComparing(true)}>
-          So sánh
-        </Button>
-      </div>
-      <ol className="flex flex-col divide-y rounded-lg border">
-        {versions.items.map((version) => {
-          const fields = (version.changedFields ?? []).map((field) => fieldLabels[field] ?? field)
-          return (
-            <li key={version.versionNo} className="flex items-start">
-              <span className="flex pt-3 pl-3">
-                <Checkbox
-                  checked={chosen.includes(version.versionNo)}
-                  onCheckedChange={() => toggle(version.versionNo)}
-                  aria-label={`Chọn v${version.versionNo} để so sánh`}
-                />
-              </span>
-              <button
-                type="button"
-                aria-label={`v${version.versionNo}`}
-                onClick={() => setOpen(version.versionNo)}
-                className="flex min-w-0 flex-1 flex-col gap-1 px-3 py-2.5 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted"
-              >
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-medium">v{version.versionNo}</span>
-                  <ToneBadge tone={ACTION_TONE[version.action]}>{ACTION_LABEL[version.action]}</ToneBadge>
-                  {version.versionNo === currentVersion && <ToneBadge tone="primary">Hiện tại</ToneBadge>}
-                  <span className="text-muted-foreground">
-                    {formatDateTime(version.changedAt)} · {version.changedBy === me ? 'Bạn' : 'Người dùng khác'}
+    <Stack>
+      <Toolbar
+        actions={
+          <Button type="button" variant="outline" disabled={chosen.length !== 2} onClick={() => setComparing(true)}>
+            So sánh
+          </Button>
+        }
+      >
+        <p className="text-sm text-muted-foreground">Bấm một bản để xem, hoặc chọn hai bản để so sánh.</p>
+      </Toolbar>
+      <CursorListView list={versions} empty="Chưa có bản nào.">
+        {(items) => (
+          <RowList ordered>
+            {items.map((version) => {
+              const fields = (version.changedFields ?? []).map((field) => fieldLabels[field] ?? field)
+              return (
+                <li key={version.versionNo} className="flex items-start">
+                  <span className="flex pt-3.5 pl-4">
+                    <Checkbox
+                      checked={chosen.includes(version.versionNo)}
+                      onCheckedChange={() => toggle(version.versionNo)}
+                      aria-label={`Chọn v${version.versionNo} để so sánh`}
+                    />
                   </span>
-                </span>
-                {fields.length > 0 && <span className="text-muted-foreground">Đã đổi: {fields.join(', ')}</span>}
-                {version.note && <span className="italic">{version.note}</span>}
-              </button>
-            </li>
-          )
-        })}
-      </ol>
-      {versions.hasMore && <LoadMoreButton onClick={versions.loadMore} isLoading={versions.isLoadingMore} />}
+                  <RowListButton
+                    aria-label={`v${version.versionNo}`}
+                    onClick={() => setOpen(version.versionNo)}
+                    className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-sm"
+                  >
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="font-medium">v{version.versionNo}</span>
+                      <ToneBadge tone={ACTION_TONE[version.action]}>{ACTION_LABEL[version.action]}</ToneBadge>
+                      {version.versionNo === currentVersion && <ToneBadge tone="primary">Hiện tại</ToneBadge>}
+                      <span className="text-muted-foreground">
+                        {formatDateTime(version.changedAt)} · {version.changedBy === me ? 'Bạn' : 'Người dùng khác'}
+                      </span>
+                    </span>
+                    {fields.length > 0 && <span className="text-muted-foreground">Đã đổi: {fields.join(', ')}</span>}
+                    {version.note && <span className="italic">{version.note}</span>}
+                  </RowListButton>
+                </li>
+              )
+            })}
+          </RowList>
+        )}
+      </CursorListView>
       {open != null && (
         <VersionDialog<Snapshot>
           ws={ws}
@@ -134,6 +128,6 @@ export function HistoryTab<Snapshot>({
           onOpenChange={(next) => !next && setComparing(false)}
         />
       )}
-    </div>
+    </Stack>
   )
 }

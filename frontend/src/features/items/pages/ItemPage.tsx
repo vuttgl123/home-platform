@@ -1,33 +1,24 @@
-import { ArrowRightLeftIcon, FolderInputIcon, HashIcon, MoreHorizontalIcon, UserRoundIcon, PackageMinusIcon, PencilIcon, Trash2Icon, Undo2Icon } from 'lucide-react'
-import { Fragment, useState, type ReactNode } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { ArrowRightLeftIcon, FolderInputIcon, HashIcon, PackageMinusIcon, PencilIcon, Trash2Icon, Undo2Icon, UserRoundIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Link, useParams } from 'react-router'
 
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
+import { ActionMenu } from '@/components/common/ActionMenu'
 import { CoverImage } from '@/components/common/CoverImage'
 import { PersonAvatar } from '@/components/common/PersonAvatar'
-import { InfoCard, InfoList } from '@/components/page/InfoCard'
-import { WithTooltip } from '@/components/common/WithTooltip'
 import { ToneBadge } from '@/components/data/ToneBadge'
-import { ErrorState } from '@/components/feedback/ErrorState'
-import { NotFoundState } from '@/components/feedback/NotFoundState'
+import { InfoCard, InfoList } from '@/components/page/InfoCard'
+import { RecordHeader } from '@/components/page/RecordHeader'
+import { RecordView } from '@/components/page/RecordView'
+import { Stack } from '@/components/page/Stack'
+import { UrlTabs } from '@/components/page/UrlTabs'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AttributeView, useFieldDefs } from '@/features/catalog'
 import { thumbnailUrl } from '@/features/media'
-import { usePlace } from '@/features/places'
+import { placeUrl, usePlace } from '@/features/places'
 import { todayInBusinessZone } from '@/lib/dates'
 import { formatDate, formatDateTime } from '@/lib/format'
-import { isId } from '@/lib/ids'
 
 import { ChangeOwnerDialog } from '../components/ChangeOwnerDialog'
 import { DeleteItemDialog } from '../components/DeleteItemDialog'
@@ -43,7 +34,7 @@ import { ITEM_STATUS_LABEL, ITEM_STATUS_TONE, warrantyLine } from '../labels'
 import { useItem } from '../queries'
 import type { ItemDetail } from '../types'
 
-type Dialog = 'edit' | 'move' | 'remove' | 'replace' | 'owner' | 'reissueCode' | 'putBack' | 'delete'
+type DialogName = 'edit' | 'move' | 'remove' | 'replace' | 'owner' | 'reissueCode' | 'putBack' | 'delete'
 
 /** Các tab của trang món đồ thuộc nghiệp vụ khác; trang món đồ không nhập các feature đó. */
 export type ItemTabSlots = { maintenance?: (ws: string, item: ItemDetail) => ReactNode }
@@ -51,166 +42,87 @@ export type ItemTabSlots = { maintenance?: (ws: string, item: ItemDetail) => Rea
 /** Trang `/w/:workspaceId/items/:itemId`: một món đồ và vòng đời của nó. Món đã gỡ chỉ đọc, trừ đưa lại và xoá. */
 export function ItemPage({ tabs = {} }: { tabs?: ItemTabSlots }) {
   const { workspaceId = '', itemId } = useParams()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const requestedTab = searchParams.get('tab')
-  const tab =
-    requestedTab === 'history' || requestedTab === 'photos' || (requestedTab === 'maintenance' && tabs.maintenance)
-      ? requestedTab
-      : 'info'
-  const item = useItem(workspaceId, itemId)
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  return (
+    <RecordView
+      id={itemId}
+      query={useItem(workspaceId, itemId)}
+      notFound={{ description: 'Món đồ này không có, hoặc đã bị xoá.', homeHref: `/w/${workspaceId}/items` }}
+    >
+      {(item) => <ItemView ws={workspaceId} item={item} slots={tabs} />}
+    </RecordView>
+  )
+}
+
+function ItemView({ ws, item, slots }: { ws: string; item: ItemDetail; slots: ItemTabSlots }) {
+  const [dialog, setDialog] = useState<DialogName | null>(null)
   // Món đã bị thay: đọc món thay nó để biết có đưa lại được không.
-  const replacement = useItem(workspaceId, item.data?.replacedByItemId)
+  const replacement = useItem(ws, item.replacedByItemId)
   // Tổ tiên của chỗ đặt cho thanh đường dẫn; chưa tải xong (hay không mở được) thì chỉ có tên chỗ đặt.
-  const place = usePlace(workspaceId, item.data?.placeId)
-
-  if (!isId(itemId) || item.error?.isNotFound) {
-    return <NotFoundState description="Món đồ này không có, hoặc đã bị xoá." homeHref={`/w/${workspaceId}`} />
-  }
-  if (item.error) {
-    return <ErrorState error={item.error} onRetry={() => void item.refetch()} />
-  }
-  if (!item.data) {
-    return (
-      <div className="flex flex-col gap-3" aria-label="Đang tải">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-8 w-64" />
-      </div>
-    )
-  }
-
-  const detail = item.data
-  const removed = detail.removedAt != null
+  const place = usePlace(ws, item.placeId)
+  const ancestors = place.data?.id === item.placeId ? place.data.ancestors : []
+  const removed = item.removedAt != null
   // Đưa lại bị chặn khi món thay nó còn đó; món thay đã bị xoá (404) thì đưa lại được.
-  const replacementAlive =
-    detail.replacedByItemId != null && (replacement.data != null || (replacement.isLoading && !replacement.error))
-  const open = (next: Dialog) => () => setDialog(next)
-  const close = (name: Dialog) => (isOpen: boolean) => setDialog(isOpen ? name : null)
+  const replacementAlive = item.replacedByItemId != null && (replacement.data != null || (replacement.isLoading && !replacement.error))
+  const show = (name: DialogName) => () => setDialog(name)
+  const dialogProps = (name: DialogName) => ({ ws, item, open: dialog === name, onOpenChange: (open: boolean) => setDialog(open ? name : null) })
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <Breadcrumb aria-label="Đường dẫn">
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link to={`/w/${workspaceId}/items`} />}>Đồ đạc</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            {(place.data?.id === detail.placeId ? place.data.ancestors : []).map((ancestor) => (
-              <Fragment key={ancestor.id}>
-                <BreadcrumbItem>
-                  <BreadcrumbLink render={<Link to={`/w/${workspaceId}/places/${ancestor.id}`} />}>{ancestor.name}</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-              </Fragment>
-            ))}
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link to={`/w/${workspaceId}/places/${detail.placeId}?tab=items`} />}>{detail.placeName}</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{detail.name}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-          <CoverImage
-            src={detail.coverFileId ? thumbnailUrl(workspaceId, detail.coverFileId) : null}
-            alt={`Ảnh bìa của ${detail.name}`}
-          />
-          <h1 className="min-w-0 flex-1 self-center text-2xl font-semibold tracking-tight break-words">{detail.name}</h1>
-          <div className="flex shrink-0 gap-2">
+    <Stack>
+      <RecordHeader
+        trail={[
+          { label: 'Đồ đạc', to: `/w/${ws}/items` },
+          ...ancestors.map((ancestor) => ({ label: ancestor.name, to: placeUrl(ws, ancestor.id) })),
+          { label: item.placeName, to: `${placeUrl(ws, item.placeId)}?tab=items` },
+        ]}
+        media={<CoverImage src={item.coverFileId ? thumbnailUrl(ws, item.coverFileId) : null} alt={`Ảnh bìa của ${item.name}`} />}
+        title={item.name}
+        facts={[
+          { label: 'Nhóm', value: item.categoryName && <Badge variant="secondary">{item.categoryName}</Badge> },
+          { label: 'Trạng thái', value: <ToneBadge tone={ITEM_STATUS_TONE[item.status]}>{ITEM_STATUS_LABEL[item.status]}</ToneBadge> },
+          { label: 'Số lượng', value: [item.quantity, item.unit].filter((part) => part != null).join(' ') },
+          { label: 'Chủ', value: item.ownerPersonId && <Owner ws={ws} id={item.ownerPersonId} name={item.ownerName} /> },
+          { label: 'Cập nhật', value: `Sửa lần cuối ${formatDateTime(item.updatedAt)}` },
+        ]}
+        actions={
+          <>
             {removed ? (
-              <Button variant="outline" disabled={replacementAlive} onClick={open('putBack')}>
+              <Button variant="outline" disabled={replacementAlive} onClick={show('putBack')}>
                 <Undo2Icon aria-hidden="true" />
                 Đưa lại
               </Button>
             ) : (
-              <Button variant="outline" onClick={open('edit')}>
+              <Button variant="outline" onClick={show('edit')}>
                 <PencilIcon aria-hidden="true" />
                 Sửa
               </Button>
             )}
-            <DropdownMenu>
-              <WithTooltip label="Thao tác khác">
-                <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="Thao tác khác" />}>
-                  <MoreHorizontalIcon aria-hidden="true" />
-                </DropdownMenuTrigger>
-              </WithTooltip>
-              <DropdownMenuContent align="end" className="min-w-44">
-                {!removed && (
-                  <>
-                    <DropdownMenuItem onClick={open('move')}>
-                      <FolderInputIcon aria-hidden="true" />
-                      Chuyển chỗ
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={open('remove')}>
-                      <PackageMinusIcon aria-hidden="true" />
-                      Gỡ
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={open('replace')}>
-                      <ArrowRightLeftIcon aria-hidden="true" />
-                      Thay
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={open('owner')}>
-                      <UserRoundIcon aria-hidden="true" />
-                      Đổi chủ
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={open('reissueCode')}>
-                      <HashIcon aria-hidden="true" />
-                      {detail.code ? 'Cấp mã mới' : 'Cấp mã'}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
-                <DropdownMenuItem variant="destructive" onClick={open('delete')}>
-                  <Trash2Icon aria-hidden="true" />
-                  Xoá
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-        <dl className="flex flex-wrap items-center gap-2 text-sm">
-          {detail.categoryName && (
-            <>
-              <dt className="sr-only">Nhóm</dt>
-              <dd>
-                <Badge variant="secondary">{detail.categoryName}</Badge>
-              </dd>
-            </>
-          )}
-          <dt className="sr-only">Trạng thái</dt>
-          <dd>
-            <ToneBadge tone={ITEM_STATUS_TONE[detail.status]}>{ITEM_STATUS_LABEL[detail.status]}</ToneBadge>
-          </dd>
-          <dt className="sr-only">Số lượng</dt>
-          <dd className="text-muted-foreground">{[detail.quantity, detail.unit].filter((part) => part != null).join(' ')}</dd>
-          <dt className="sr-only">Version</dt>
-          <dd className="text-muted-foreground" title="Số lần đã sửa, tính cả lần tạo">
-            v{detail.version}
-          </dd>
-          {detail.ownerPersonId && (
-            <>
-              <dt className="sr-only">Chủ</dt>
-              <dd className="inline-flex items-center gap-1.5 text-muted-foreground">
-                <PersonAvatar name={detail.ownerName} size="sm" />
-                của{' '}
-                <Link to={`/w/${workspaceId}/people/${detail.ownerPersonId}`} className="font-medium text-foreground hover:underline">
-                  {detail.ownerName}
-                </Link>
-              </dd>
-            </>
-          )}
-        </dl>
+            <ActionMenu
+              label="Thao tác khác"
+              variant="page"
+              groups={[
+                removed
+                  ? []
+                  : [
+                      { label: 'Chuyển chỗ', icon: FolderInputIcon, onSelect: show('move') },
+                      { label: 'Gỡ', icon: PackageMinusIcon, onSelect: show('remove') },
+                      { label: 'Thay', icon: ArrowRightLeftIcon, onSelect: show('replace') },
+                      { label: 'Đổi chủ', icon: UserRoundIcon, onSelect: show('owner') },
+                      { label: item.code ? 'Cấp mã mới' : 'Cấp mã', icon: HashIcon, onSelect: show('reissueCode') },
+                    ],
+                [{ label: 'Xoá', icon: Trash2Icon, destructive: true, onSelect: show('delete') }],
+              ]}
+            />
+          </>
+        }
+      >
         {removed && (
           <Alert>
             <AlertDescription className="flex flex-col gap-1">
-              <span>Đã gỡ ngày {formatDate(detail.removedAt!)}.</span>
+              <span>Đã gỡ ngày {formatDate(item.removedAt!)}.</span>
               {replacement.data && (
                 <span>
                   Đã thay bằng{' '}
-                  <Link to={`/w/${workspaceId}/items/${replacement.data.id}`} className="font-medium underline underline-offset-4">
+                  <Link to={`/w/${ws}/items/${replacement.data.id}`} className="font-medium underline underline-offset-4">
                     {replacement.data.name}
                   </Link>
                   .
@@ -220,70 +132,54 @@ export function ItemPage({ tabs = {} }: { tabs?: ItemTabSlots }) {
             </AlertDescription>
           </Alert>
         )}
-      </header>
-      <Tabs value={tab} onValueChange={(value) => setSearchParams(value === 'info' ? {} : { tab: String(value) }, { replace: true })}>
-        <TabsList variant="line" className="w-full justify-start overflow-x-auto overflow-y-hidden">
-          <TabsTrigger value="info" className="flex-none">
-            Thông tin
-          </TabsTrigger>
-          <TabsTrigger value="photos" className="flex-none">
-            Ảnh
-          </TabsTrigger>
-          {tabs.maintenance && (
-            <TabsTrigger value="maintenance" className="flex-none">
-              Bảo trì
-            </TabsTrigger>
-          )}
-          <TabsTrigger value="history" className="flex-none">
-            Lịch sử
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="info" className="pt-4">
-          <ItemInfo ws={workspaceId} item={detail} />
-        </TabsContent>
-        <TabsContent value="photos" className="pt-4">
-          <ItemPhotosTab ws={workspaceId} item={detail} />
-        </TabsContent>
-        {tabs.maintenance && (
-          <TabsContent value="maintenance" className="pt-4">
-            {tabs.maintenance(workspaceId, detail)}
-          </TabsContent>
-        )}
-        <TabsContent value="history" className="pt-4">
-          <ItemHistoryTab ws={workspaceId} item={detail} />
-        </TabsContent>
-      </Tabs>
-      {!removed && (
+      </RecordHeader>
+      <UrlTabs
+        tabs={[
+          { value: 'info', label: 'Thông tin', content: <ItemInfo ws={ws} item={item} /> },
+          { value: 'photos', label: 'Ảnh', content: <ItemPhotosTab ws={ws} item={item} /> },
+          ...(slots.maintenance ? [{ value: 'maintenance', label: 'Bảo trì', content: slots.maintenance(ws, item) }] : []),
+          { value: 'history', label: 'Lịch sử', content: <ItemHistoryTab ws={ws} item={item} /> },
+        ]}
+      />
+      {removed ? (
+        <PutBackItemDialog {...dialogProps('putBack')} />
+      ) : (
         <>
-          <ItemFormDialog ws={workspaceId} mode="edit" item={detail} open={dialog === 'edit'} onOpenChange={close('edit')} />
-          <MoveItemDialog ws={workspaceId} item={detail} open={dialog === 'move'} onOpenChange={close('move')} />
-          <RemoveItemDialog ws={workspaceId} item={detail} open={dialog === 'remove'} onOpenChange={close('remove')} />
-          <ReplaceItemDialog ws={workspaceId} item={detail} open={dialog === 'replace'} onOpenChange={close('replace')} />
-          <ChangeOwnerDialog ws={workspaceId} item={detail} open={dialog === 'owner'} onOpenChange={close('owner')} />
-          <ReissueItemCodeDialog ws={workspaceId} item={detail} open={dialog === 'reissueCode'} onOpenChange={close('reissueCode')} />
+          <ItemFormDialog mode="edit" {...dialogProps('edit')} />
+          <MoveItemDialog {...dialogProps('move')} />
+          <RemoveItemDialog {...dialogProps('remove')} />
+          <ReplaceItemDialog {...dialogProps('replace')} />
+          <ChangeOwnerDialog {...dialogProps('owner')} />
+          <ReissueItemCodeDialog {...dialogProps('reissueCode')} />
         </>
       )}
-      {removed && (
-        <PutBackItemDialog ws={workspaceId} item={detail} open={dialog === 'putBack'} onOpenChange={close('putBack')} />
-      )}
-      <DeleteItemDialog ws={workspaceId} item={detail} open={dialog === 'delete'} onOpenChange={close('delete')} />
-    </div>
+      <DeleteItemDialog {...dialogProps('delete')} />
+    </Stack>
+  )
+}
+
+function Owner({ ws, id, name }: { ws: string; id: string; name: string | null | undefined }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <PersonAvatar name={name} size="sm" />
+      của{' '}
+      <Link to={`/w/${ws}/people/${id}`} className="font-medium text-foreground hover:underline">
+        {name}
+      </Link>
+    </span>
   )
 }
 
 function ItemInfo({ ws, item }: { ws: string; item: ItemDetail }) {
   const defs = useFieldDefs(ws, 'ITEM', item.categoryId ?? '0').data ?? []
-  const rows: [string, React.ReactNode][] = [
-    ['Mã', item.code],
-    ['Ngày đặt', item.placedAt ? formatDate(item.placedAt) : null],
-    ['Ngày gỡ', item.removedAt ? formatDate(item.removedAt) : null],
-  ]
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <InfoCard title="Thông tin">
         <InfoList
           rows={[
-            ...rows.map(([label, value]) => ({ label, value })),
+            { label: 'Mã', value: item.code },
+            { label: 'Ngày đặt', value: item.placedAt && formatDate(item.placedAt) },
+            { label: 'Ngày gỡ', value: item.removedAt && formatDate(item.removedAt) },
             { label: 'Bảo hành', value: item.warrantyUntil ? <WarrantyLine warrantyUntil={item.warrantyUntil} /> : null },
             {
               label: 'Bảo trì',
@@ -301,7 +197,6 @@ function ItemInfo({ ws, item }: { ws: string; item: ItemDetail }) {
           <AttributeView defs={defs} values={item.attributes} />
         </InfoCard>
       )}
-      <p className="text-xs text-muted-foreground lg:col-span-2">Sửa lần cuối {formatDateTime(item.updatedAt)}</p>
     </div>
   )
 }

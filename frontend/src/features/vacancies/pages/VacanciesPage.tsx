@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 
-import { Page, PageHeader } from '@/components/page/PageHeader'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Stack } from '@/components/page/Stack'
 import { OccupancyFormDialog } from '@/features/people'
 import { isId } from '@/lib/ids'
 
@@ -31,7 +32,7 @@ export function VacanciesPage() {
   }
 
   return (
-    <Page>
+    <Stack>
       <PageHeader title="Chỗ trống" description="Những chỗ còn xếp thêm người được hôm nay." />
       <VacancyFilters ws={workspaceId} filter={filter} onChange={update} />
       <VacancyList ws={workspaceId} list={list} onSeat={setSeat} />
@@ -44,6 +45,6 @@ export function VacanciesPage() {
           place={{ id: seat.id, name: seat.name }}
         />
       )}
-    </Page>
+    </Stack>
   )
 }

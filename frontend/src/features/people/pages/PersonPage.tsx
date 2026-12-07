@@ -1,19 +1,18 @@
-import { MapPinPlusIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from 'lucide-react'
+import { MapPinPlusIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams } from 'react-router'
 
+import { ActionMenu } from '@/components/common/ActionMenu'
 import { PersonAvatar } from '@/components/common/PersonAvatar'
-import { WithTooltip } from '@/components/common/WithTooltip'
-import { ErrorState } from '@/components/feedback/ErrorState'
-import { NotFoundState } from '@/components/feedback/NotFoundState'
+import { Stack } from '@/components/page/Stack'
+import { RecordHeader } from '@/components/page/RecordHeader'
+import { RecordView } from '@/components/page/RecordView'
+import { Toolbar } from '@/components/page/Section'
+import { UrlTabs } from '@/components/page/UrlTabs'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { thumbnailUrl } from '@/features/media'
-import { formatDate } from '@/lib/format'
-import { isId } from '@/lib/ids'
+import { formatDate, formatDateTime } from '@/lib/format'
 
 import { DeletePersonDialog } from '../components/DeletePersonDialog'
 import { OccupancyActions } from '../components/OccupancyActions'
@@ -27,172 +26,83 @@ import { GENDER_LABEL } from '../labels'
 import { useOccupanciesOfPerson, usePerson } from '../queries'
 import type { PersonDetail } from '../types'
 
-const TABS = [
-  { value: 'info', label: 'Thông tin' },
-  { value: 'places', label: 'Nơi ở' },
+const SLOTS = [
   { value: 'ownerships', label: 'Sở hữu' },
   { value: 'items', label: 'Đồ đạc' },
   { value: 'photos', label: 'Ảnh' },
-  { value: 'history', label: 'Lịch sử' },
 ] as const
-
-type Tab = (typeof TABS)[number]['value']
 
 /**
  * Nội dung của những tab thuộc nghiệp vụ khác (chỗ người này sở hữu, đồ của người này). Trang người không nhập các
  * feature đó; `app/` ghép chúng vào. Tab không có nội dung thì không hiện.
  */
-export type PersonTabSlots = Partial<Record<'ownerships' | 'items' | 'photos', (ws: string, person: PersonDetail) => ReactNode>>
+export type PersonTabSlots = Partial<Record<(typeof SLOTS)[number]['value'], (ws: string, person: PersonDetail) => ReactNode>>
 
 /** Trang `/w/:workspaceId/people/:personId`: hồ sơ một người, những nơi họ đã, đang ở, và đồ của họ. */
 export function PersonPage({ tabs = {} }: { tabs?: PersonTabSlots }) {
-  const slotted = (value: Tab): value is 'ownerships' | 'items' | 'photos' => value === 'ownerships' || value === 'items' || value === 'photos'
-  const shown = TABS.filter((entry) => !slotted(entry.value) || tabs[entry.value] != null)
-  const isTab = (value: string | null): value is Tab => shown.some((entry) => entry.value === value)
   const { workspaceId = '', personId } = useParams()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const requested = searchParams.get('tab')
-  const tab: Tab = isTab(requested) ? requested : 'info'
-  const person = usePerson(workspaceId, personId)
-  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
-
-  if (!isId(personId) || person.error?.isNotFound) {
-    return <NotFoundState description="Người này không có, hoặc đã bị xoá." homeHref={`/w/${workspaceId}/people`} />
-  }
-  if (person.error) {
-    return <ErrorState error={person.error} onRetry={() => void person.refetch()} />
-  }
-  if (!person.data) {
-    return (
-      <div className="flex flex-col gap-3" aria-label="Đang tải">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-8 w-64" />
-      </div>
-    )
-  }
-  const detail = person.data
-
   return (
-    <div className="flex flex-col gap-6">
-      <PersonHeader
-        ws={workspaceId}
-        person={detail}
-        onEdit={() => setDialog('edit')}
-        onDelete={() => setDialog('delete')}
-      />
-      <Tabs
-        value={tab}
-        onValueChange={(value) => setSearchParams(value === 'info' ? {} : { tab: value as Tab }, { replace: true })}
-      >
-        <TabsList variant="line" className="w-full justify-start overflow-x-auto overflow-y-hidden">
-          {shown.map(({ value, label }) => (
-            <TabsTrigger key={value} value={value} className="flex-none">
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value="info" className="pt-4">
-          <PersonInfoTab ws={workspaceId} person={detail} />
-        </TabsContent>
-        <TabsContent value="places" className="pt-4">
-          <PersonPlacesTab ws={workspaceId} person={detail} />
-        </TabsContent>
-        {(['ownerships', 'items', 'photos'] as const).map(
-          (value) =>
-            tabs[value] && (
-              <TabsContent key={value} value={value} className="pt-4">
-                {tabs[value](workspaceId, detail)}
-              </TabsContent>
-            ),
-        )}
-        <TabsContent value="history" className="pt-4">
-          <PersonHistoryTab ws={workspaceId} person={detail} />
-        </TabsContent>
-      </Tabs>
-      <PersonFormDialog
-        ws={workspaceId}
-        mode="edit"
-        person={detail}
-        open={dialog === 'edit'}
-        onOpenChange={(open) => setDialog(open ? 'edit' : null)}
-      />
-      <DeletePersonDialog
-        ws={workspaceId}
-        person={detail}
-        open={dialog === 'delete'}
-        onOpenChange={(open) => setDialog(open ? 'delete' : null)}
-      />
-    </div>
+    <RecordView
+      id={personId}
+      query={usePerson(workspaceId, personId)}
+      notFound={{ description: 'Người này không có, hoặc đã bị xoá.', homeHref: `/w/${workspaceId}/people` }}
+    >
+      {(person) => <PersonView ws={workspaceId} person={person} slots={tabs} />}
+    </RecordView>
   )
 }
 
-function PersonHeader({
-  ws,
-  person,
-  onEdit,
-  onDelete,
-}: {
-  ws: string
-  person: PersonDetail
-  onEdit: () => void
-  onDelete: () => void
-}) {
+function PersonView({ ws, person, slots }: { ws: string; person: PersonDetail; slots: PersonTabSlots }) {
+  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   return (
-    <header className="flex flex-col gap-3">
-      <Link to={`/w/${ws}/people`} className="w-fit text-sm text-muted-foreground hover:text-foreground">
-        Người
-      </Link>
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+    <Stack>
+      <RecordHeader
+        trail={[{ label: 'Người', to: `/w/${ws}/people` }]}
+        media={
           <PersonAvatar
             name={person.fullName}
             photoUrl={person.avatarFileId ? thumbnailUrl(ws, person.avatarFileId) : null}
             size="lg"
-            className="size-12"
+            className="size-14"
           />
-          <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words">{person.fullName}</h1>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <Button variant="outline" onClick={onEdit}>
-            <PencilIcon aria-hidden="true" />
-            Sửa
-          </Button>
-          <DropdownMenu>
-            <WithTooltip label="Thao tác khác">
-              <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="Thao tác khác" />}>
-                <MoreHorizontalIcon aria-hidden="true" />
-              </DropdownMenuTrigger>
-            </WithTooltip>
-            <DropdownMenuContent align="end" className="min-w-40">
-              <DropdownMenuItem variant="destructive" onClick={onDelete}>
-                <Trash2Icon aria-hidden="true" />
-                Xoá
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-      <dl className="flex flex-wrap items-center gap-2 text-sm">
-        {person.gender && (
+        }
+        title={person.fullName}
+        facts={[
+          { label: 'Giới tính', value: person.gender && <Badge variant="secondary">{GENDER_LABEL[person.gender]}</Badge> },
+          { label: 'Ngày sinh', value: person.dateOfBirth && formatDate(person.dateOfBirth) },
+          { label: 'Cập nhật', value: `Sửa lần cuối ${formatDateTime(person.updatedAt)}` },
+        ]}
+        actions={
           <>
-            <dt className="sr-only">Giới tính</dt>
-            <dd>
-              <Badge variant="secondary">{GENDER_LABEL[person.gender]}</Badge>
-            </dd>
+            <Button variant="outline" onClick={() => setDialog('edit')}>
+              <PencilIcon aria-hidden="true" />
+              Sửa
+            </Button>
+            <ActionMenu
+              label="Thao tác khác"
+              variant="page"
+              groups={[[{ label: 'Xoá', icon: Trash2Icon, destructive: true, onSelect: () => setDialog('delete') }]]}
+            />
           </>
-        )}
-        {person.dateOfBirth && (
-          <>
-            <dt className="sr-only">Ngày sinh</dt>
-            <dd className="text-muted-foreground">{formatDate(person.dateOfBirth)}</dd>
-          </>
-        )}
-        <dt className="sr-only">Version</dt>
-        <dd className="text-muted-foreground" title="Số lần đã sửa, tính cả lần tạo">
-          v{person.version}
-        </dd>
-      </dl>
-    </header>
+        }
+      />
+      <UrlTabs
+        tabs={[
+          { value: 'info', label: 'Thông tin', content: <PersonInfoTab ws={ws} person={person} /> },
+          { value: 'places', label: 'Nơi ở', content: <PersonPlacesTab ws={ws} person={person} /> },
+          ...SLOTS.flatMap(({ value, label }) => (slots[value] ? [{ value, label, content: slots[value](ws, person) }] : [])),
+          { value: 'history', label: 'Lịch sử', content: <PersonHistoryTab ws={ws} person={person} /> },
+        ]}
+      />
+      <PersonFormDialog
+        ws={ws}
+        mode="edit"
+        person={person}
+        open={dialog === 'edit'}
+        onOpenChange={(open) => setDialog(open ? 'edit' : null)}
+      />
+      <DeletePersonDialog ws={ws} person={person} open={dialog === 'delete'} onOpenChange={(open) => setDialog(open ? 'delete' : null)} />
+    </Stack>
   )
 }
 
@@ -201,16 +111,19 @@ function PersonPlacesTab({ ws, person }: { ws: string; person: PersonDetail }) {
   const stays = useOccupanciesOfPerson(ws, person.id)
   const [adding, setAdding] = useState(false)
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex justify-end">
-        <Button variant="outline" onClick={() => setAdding(true)}>
-          <MapPinPlusIcon aria-hidden="true" />
-          Thêm nơi ở
-        </Button>
-      </div>
+    <Stack>
+      <Toolbar
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <MapPinPlusIcon aria-hidden="true" />
+            Thêm nơi ở
+          </Button>
+        }
+      />
       <OccupancyTimelineCard ws={ws} owner={{ personId: person.id }} />
       <OccupancyList
         ws={ws}
+        label="Nơi ở"
         list={stays}
         show="place"
         empty="Chưa ở đâu."
@@ -223,6 +136,6 @@ function PersonPlacesTab({ ws, person }: { ws: string; person: PersonDetail }) {
         open={adding}
         onOpenChange={setAdding}
       />
-    </div>
+    </Stack>
   )
 }

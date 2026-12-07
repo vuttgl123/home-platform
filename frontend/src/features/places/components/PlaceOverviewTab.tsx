@@ -2,7 +2,6 @@ import { Link } from 'react-router'
 
 import { InfoCard, InfoList } from '@/components/page/InfoCard'
 import { AttributeView, useFieldDefs } from '@/features/catalog'
-import { formatDateTime } from '@/lib/format'
 
 import { placeUrl } from '../routes'
 import type { PlaceDetail } from '../types'
@@ -50,7 +49,6 @@ export function PlaceOverviewTab({
           <AttributeView defs={defs} values={place.attributes} />
         </InfoCard>
       )}
-      <p className="text-xs text-muted-foreground lg:col-span-2">Sửa lần cuối {formatDateTime(place.updatedAt)}</p>
     </div>
   )
 }

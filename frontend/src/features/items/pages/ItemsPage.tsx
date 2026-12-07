@@ -5,7 +5,8 @@ import { useParams } from 'react-router'
 import { FilterBar } from '@/components/data/FilterBar'
 import { FilterSelect } from '@/components/data/FilterSelect'
 import { EmptyState } from '@/components/feedback/EmptyState'
-import { Page, PageHeader } from '@/components/page/PageHeader'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
 import { AttributeFilters, filterableDefs, useAllFieldDefs, useItemCategories } from '@/features/catalog'
 import { ExportButton } from '@/features/exports'
@@ -41,7 +42,7 @@ export function ItemsPage() {
   )
 
   return (
-    <Page>
+    <Stack>
       <PageHeader
         title="Đồ đạc"
         description="Mọi món đồ của không gian này, ở bất kỳ chỗ nào."
@@ -100,6 +101,6 @@ export function ItemsPage() {
         }
       />
       <ItemFormDialog ws={workspaceId} mode="create" place="choose" open={adding} onOpenChange={setAdding} />
-    </Page>
+    </Stack>
   )
 }

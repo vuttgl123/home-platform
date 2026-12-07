@@ -2,7 +2,6 @@ import { Link } from 'react-router'
 
 import { InfoCard, InfoList } from '@/components/page/InfoCard'
 import { AttributeView, useFieldDefs } from '@/features/catalog'
-import { formatDateTime } from '@/lib/format'
 
 import { RELATION_LABEL } from '../labels'
 import type { PersonDetail } from '../types'
@@ -11,18 +10,15 @@ import type { PersonDetail } from '../types'
 export function PersonInfoTab({ ws, person }: { ws: string; person: PersonDetail }) {
   const defs = useFieldDefs(ws, 'PERSON', '0').data ?? []
   const document = [person.idType, person.idNumber].filter(Boolean).join(' ')
-  const rows: [string, React.ReactNode][] = [
-    ['Số điện thoại', person.phone],
-    ['Email', person.email],
-    ['Giấy tờ', document || null],
-  ]
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <InfoCard title="Thông tin">
         <InfoList
           rows={[
-            ...rows.map(([label, value]) => ({ label, value })),
+            { label: 'Số điện thoại', value: person.phone },
+            { label: 'Email', value: person.email },
+            { label: 'Giấy tờ', value: document },
             {
               label: 'Đang ở',
               value:
@@ -51,7 +47,6 @@ export function PersonInfoTab({ ws, person }: { ws: string; person: PersonDetail
           <AttributeView defs={defs} values={person.attributes} />
         </InfoCard>
       )}
-      <p className="text-xs text-muted-foreground lg:col-span-2">Sửa lần cuối {formatDateTime(person.updatedAt)}</p>
     </div>
   )
 }

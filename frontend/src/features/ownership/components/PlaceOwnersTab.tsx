@@ -1,10 +1,10 @@
-import { ChevronRightIcon, UserPlusIcon } from 'lucide-react'
-import { cn } from 'cn'
+import { UserPlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
+import { CollapsibleSection, Section, Toolbar } from '@/components/page/Section'
+import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import { useChildren, type PlaceDetail } from '@/features/places'
+import { InsideSwitch, type PlaceDetail } from '@/features/places'
 
 import { useOwnershipsAtPlace, useOwnershipsInSubtree } from '../queries'
 import type { Ownership } from '../types'
@@ -17,8 +17,6 @@ import { OwnershipList } from './OwnershipList'
  * Địa điểm có chỗ con thì xem được ai đang sở hữu các chỗ bên trong (ví dụ các căn của một toà).
  */
 export function PlaceOwnersTab({ ws, place }: { ws: string; place: PlaceDetail }) {
-  const children = useChildren(ws, place.id)
-  const hasInside = children.items.length > 0
   const [whole, setWhole] = useState(false)
   const [showPast, setShowPast] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -26,67 +24,38 @@ export function PlaceOwnersTab({ ws, place }: { ws: string; place: PlaceDetail }
   const upcoming = useOwnershipsAtPlace(ws, place.id, 'UPCOMING', { enabled: !whole })
   const past = useOwnershipsAtPlace(ws, place.id, 'PAST', { enabled: !whole && showPast })
   const inside = useOwnershipsInSubtree(ws, place.id, whole)
-  const actions = (row: Ownership) => <OwnershipActions ws={ws} row={row} />
+  const shared = { ws, show: 'person', actions: (row: Ownership) => <OwnershipActions ws={ws} row={row} /> } as const
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {hasInside ? (
-          <label className="flex items-center gap-2 text-sm">
-            <Switch checked={whole} onCheckedChange={setWhole} aria-label="Cả bên trong" />
-            Cả bên trong
-          </label>
-        ) : (
-          <span />
-        )}
-        <Button variant="outline" onClick={() => setAdding(true)}>
-          <UserPlusIcon aria-hidden="true" />
-          Thêm chủ
-        </Button>
-      </div>
+    <Stack>
+      <Toolbar
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <UserPlusIcon aria-hidden="true" />
+            Thêm chủ
+          </Button>
+        }
+      >
+        <InsideSwitch ws={ws} placeId={place.id} checked={whole} onChange={setWhole} />
+      </Toolbar>
       {whole ? (
-        <Group title="Đang sở hữu bên trong">
-          <OwnershipList ws={ws} list={inside} show="person" showBoth empty="Không ai đang sở hữu bên trong." actions={actions} />
-        </Group>
+        <Section title="Đang sở hữu bên trong">
+          <OwnershipList {...shared} label="Đang sở hữu bên trong" list={inside} showBoth empty="Không ai đang sở hữu bên trong." />
+        </Section>
       ) : (
         <>
-          <Group title="Đang sở hữu">
-            <OwnershipList ws={ws} list={current} show="person" showTotal empty="Chưa có ai đang sở hữu." actions={actions} />
-          </Group>
-          <Group title="Sắp tới">
-            <OwnershipList ws={ws} list={upcoming} show="person" empty="Không có ai sắp sở hữu." actions={actions} />
-          </Group>
-          <div className="flex flex-col gap-2">
-            <Button
-              variant="ghost"
-              className="w-fit px-0 text-sm font-medium"
-              aria-expanded={showPast}
-              onClick={() => setShowPast((open) => !open)}
-            >
-              <ChevronRightIcon
-                className={cn('size-4 transition-transform motion-reduce:transition-none', showPast && 'rotate-90')}
-                aria-hidden="true"
-              />
-              Đã thôi
-            </Button>
-            {showPast && (
-              <section aria-label="Đã thôi">
-                <OwnershipList ws={ws} list={past} show="person" empty="Chưa ai thôi sở hữu." actions={actions} />
-              </section>
-            )}
-          </div>
+          <Section title="Đang sở hữu">
+            <OwnershipList {...shared} label="Đang sở hữu" list={current} showTotal empty="Chưa có ai đang sở hữu." />
+          </Section>
+          <Section title="Sắp tới">
+            <OwnershipList {...shared} label="Sắp tới" list={upcoming} empty="Không có ai sắp sở hữu." />
+          </Section>
+          <CollapsibleSection title="Đã thôi" open={showPast} onOpenChange={setShowPast}>
+            <OwnershipList {...shared} label="Đã thôi" list={past} empty="Chưa ai thôi sở hữu." />
+          </CollapsibleSection>
         </>
       )}
       <OwnershipFormDialog ws={ws} mode="create" place={{ id: place.id, name: place.name }} open={adding} onOpenChange={setAdding} />
-    </div>
-  )
-}
-
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section aria-label={title} className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium">{title}</h2>
-      {children}
-    </section>
+    </Stack>
   )
 }

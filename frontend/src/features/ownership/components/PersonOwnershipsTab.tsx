@@ -1,6 +1,8 @@
 import { MapPinPlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
+import { Toolbar } from '@/components/page/Section'
+import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
 import type { PersonDetail } from '@/features/people'
 
@@ -15,15 +17,18 @@ export function PersonOwnershipsTab({ ws, person }: { ws: string; person: Person
   const owned = useOwnershipsOfPerson(ws, person.id)
   const [adding, setAdding] = useState(false)
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex justify-end">
-        <Button variant="outline" onClick={() => setAdding(true)}>
-          <MapPinPlusIcon aria-hidden="true" />
-          Thêm chỗ sở hữu
-        </Button>
-      </div>
+    <Stack>
+      <Toolbar
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <MapPinPlusIcon aria-hidden="true" />
+            Thêm chỗ sở hữu
+          </Button>
+        }
+      />
       <OwnershipList
         ws={ws}
+        label="Chỗ sở hữu"
         list={owned}
         show="place"
         showStatus
@@ -37,6 +42,6 @@ export function PersonOwnershipsTab({ ws, person }: { ws: string; person: Person
         open={adding}
         onOpenChange={setAdding}
       />
-    </div>
+    </Stack>
   )
 }

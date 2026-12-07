@@ -5,7 +5,8 @@ import { CursorListView } from '@/components/data/CursorListView'
 import { FilterChips } from '@/components/data/FilterChips'
 import { RowList } from '@/components/data/RowList'
 import { EmptyState } from '@/components/feedback/EmptyState'
-import { Page, PageHeader } from '@/components/page/PageHeader'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Stack } from '@/components/page/Stack'
 
 import { TodoRow } from '../components/TodoRow'
 import { TODO_KIND_LABEL, TODO_KINDS } from '../labels'
@@ -25,7 +26,7 @@ export function TodosPage() {
   const summary = useTodoSummary(workspaceId).data
 
   return (
-    <Page>
+    <Stack>
       <PageHeader title="Việc cần làm" description="Những thứ cần để ý trong không gian này, việc gấp nhất trước." />
       <FilterChips
         label="Loại"
@@ -47,6 +48,6 @@ export function TodosPage() {
           </RowList>
         )}
       </CursorListView>
-    </Page>
+    </Stack>
   )
 }

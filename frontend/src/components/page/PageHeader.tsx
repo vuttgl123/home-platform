@@ -1,13 +1,6 @@
 import type { ReactNode } from 'react'
 
 /**
- * Khung của một trang: các phần xếp dọc, cách đều nhau.
- */
-export function Page({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-5">{children}</div>
-}
-
-/**
  * Đầu của một trang danh sách hay trang chức năng.
  * @param actions nút của trang; việc chính (nút màu) đặt cuối cùng
  */

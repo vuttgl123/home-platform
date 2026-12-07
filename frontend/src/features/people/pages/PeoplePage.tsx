@@ -9,7 +9,8 @@ import { FilterBar } from '@/components/data/FilterBar'
 import { FilterSelect } from '@/components/data/FilterSelect'
 import { RowLink } from '@/components/data/RowLink'
 import { EmptyState } from '@/components/feedback/EmptyState'
-import { Page, PageHeader } from '@/components/page/PageHeader'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
 import { AttributeFilters, filterableDefs, useAllFieldDefs } from '@/features/catalog'
 import { ExportButton } from '@/features/exports'
@@ -67,7 +68,7 @@ export function PeoplePage() {
   ]
 
   return (
-    <Page>
+    <Stack>
       <PageHeader
         title="Người"
         description="Người ở, chủ nhà, khách và mọi ai có hồ sơ."
@@ -121,6 +122,6 @@ export function PeoplePage() {
         {(people) => <DataTable label="Người" columns={columns} rows={people} />}
       </CursorListView>
       <PersonFormDialog ws={workspaceId} mode="create" open={adding} onOpenChange={setAdding} />
-    </Page>
+    </Stack>
   )
 }

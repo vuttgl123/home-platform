@@ -1,16 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon, WrenchIcon } from 'lucide-react'
+import { PencilIcon, PlusIcon, Trash2Icon, WrenchIcon } from 'lucide-react'
 import { useState } from 'react'
 
-import { deletedToast } from '@/components/feedback/deletedToast'
-import { ErrorState } from '@/components/feedback/ErrorState'
-import { LoadMoreButton } from '@/components/data/LoadMoreButton'
+import { ActionMenu } from '@/components/common/ActionMenu'
+import { CursorListView } from '@/components/data/CursorListView'
+import { RowList } from '@/components/data/RowList'
 import { ToneBadge } from '@/components/data/ToneBadge'
-import { WithTooltip } from '@/components/common/WithTooltip'
+import { deletedToast } from '@/components/feedback/deletedToast'
+import { EmptyState } from '@/components/feedback/EmptyState'
+import { Toolbar } from '@/components/page/Section'
+import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from '@/components/ui/empty'
-import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/components/ui/toast'
 import type { ItemDetail } from '@/features/items'
 import { formatDate } from '@/lib/format'
@@ -26,41 +26,32 @@ export function MaintenanceTab({ ws, item }: { ws: string; item: ItemDetail }) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<MaintenanceEntry | null>(null)
 
+  const addButton = (
+    <Button onClick={() => setAdding(true)}>
+      <PlusIcon aria-hidden="true" />
+      Ghi bảo trì
+    </Button>
+  )
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
+    <Stack>
+      <Toolbar actions={addButton}>
         <p className="text-sm text-muted-foreground">Những lần sửa chữa và bảo trì định kỳ của món này.</p>
-        <Button onClick={() => setAdding(true)}>
-          <PlusIcon aria-hidden="true" />
-          Ghi bảo trì
-        </Button>
-      </div>
-      {log.error ? (
-        <ErrorState error={log.error} onRetry={log.refetch} />
-      ) : log.isLoading ? (
-        <Skeleton className="h-16 w-full" />
-      ) : log.items.length === 0 ? (
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <WrenchIcon aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyDescription>Chưa có lần sửa hay bảo trì nào</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <ul className="flex flex-col divide-y rounded-lg border bg-card">
-          {log.items.map((entry) => (
-            <EntryRow key={entry.id} ws={ws} entry={entry} onEdit={() => setEditing(entry)} />
-          ))}
-        </ul>
-      )}
-      {log.hasMore && <LoadMoreButton onClick={log.loadMore} isLoading={log.isLoadingMore} />}
+      </Toolbar>
+      <CursorListView list={log} empty={<EmptyState icon={WrenchIcon} title="Chưa có lần sửa hay bảo trì nào" />}>
+        {(entries) => (
+          <RowList>
+            {entries.map((entry) => (
+              <EntryRow key={entry.id} ws={ws} entry={entry} onEdit={() => setEditing(entry)} />
+            ))}
+          </RowList>
+        )}
+      </CursorListView>
       <MaintenanceDialog ws={ws} item={item} open={adding} onOpenChange={setAdding} />
       {editing && (
         <MaintenanceDialog ws={ws} item={item} entry={editing} open onOpenChange={(open) => !open && setEditing(null)} />
       )}
-    </div>
+    </Stack>
   )
 }
 
@@ -86,23 +77,13 @@ function EntryRow({ ws, entry, onEdit }: { ws: string; entry: MaintenanceEntry; 
         {entry.doneBy && <p className="text-sm text-muted-foreground">Người làm: {entry.doneBy}</p>}
         {entry.note && <p className="text-sm whitespace-pre-line text-muted-foreground">{entry.note}</p>}
       </div>
-      <DropdownMenu>
-        <WithTooltip label={`Thao tác với ${entry.work}`}>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Thao tác với ${entry.work}`} />}>
-            <MoreHorizontalIcon aria-hidden="true" />
-          </DropdownMenuTrigger>
-        </WithTooltip>
-        <DropdownMenuContent align="end" className="min-w-36">
-          <DropdownMenuItem onClick={onEdit}>
-            <PencilIcon aria-hidden="true" />
-            Sửa
-          </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onClick={deleteEntry}>
-            <Trash2Icon aria-hidden="true" />
-            Xoá
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ActionMenu
+        label={`Thao tác với ${entry.work}`}
+        groups={[
+          [{ label: 'Sửa', icon: PencilIcon, onSelect: onEdit }],
+          [{ label: 'Xoá', icon: Trash2Icon, destructive: true, onSelect: deleteEntry }],
+        ]}
+      />
     </li>
   )
 }

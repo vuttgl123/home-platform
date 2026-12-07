@@ -54,7 +54,8 @@ test('showsBreadcrumbAndHeader', async () => {
   expect(await (await main()).findByText('Phòng')).toBeInTheDocument()
   expect((await main()).getByText('Đang dùng')).toBeInTheDocument()
   expect((await main()).getByText('R-301')).toBeInTheDocument()
-  expect((await main()).getByText('v4')).toBeInTheDocument()
+  expect((await main()).getByText(/^Sửa lần cuối /)).toBeInTheDocument()
+  expect((await main()).queryByText('v4')).not.toBeInTheDocument()
 })
 
 test('showsInheritedAddress', async () => {

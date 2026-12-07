@@ -55,9 +55,9 @@ test('rowsAreIndentedByDepth', async () => {
   await user.click(await view.findByRole('switch', { name: 'Cả bên trong' }))
 
   const rows = await table(view).findAllByRole('row')
-  const cellOf = (name: string) => rows.find((row) => row.textContent?.includes(name))!.querySelector('td')!
-  expect(cellOf('Tầng 1').style.paddingLeft).toBe('0.75rem')
-  expect(cellOf('P101').style.paddingLeft).toBe('1.75rem')
+  const indentOf = (name: string) => rows.find((row) => row.textContent?.includes(name))!.querySelector('a')!.parentElement!.style.paddingLeft
+  expect(indentOf('Tầng 1')).toBe('0rem')
+  expect(indentOf('P101')).toBe('1rem')
 })
 
 test('rowsShowTypeCodeAndStatus', async () => {

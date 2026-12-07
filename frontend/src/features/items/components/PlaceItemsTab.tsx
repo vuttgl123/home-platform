@@ -1,10 +1,10 @@
-import { ChevronRightIcon, PlusIcon } from 'lucide-react'
-import { cn } from 'cn'
+import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
+import { CollapsibleSection, Section, Toolbar } from '@/components/page/Section'
+import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import { useChildren, type PlaceDetail } from '@/features/places'
+import { InsideSwitch, type PlaceDetail } from '@/features/places'
 
 import { useItemsAtPlace, useItemsInSubtree } from '../queries'
 import { ItemFormDialog } from './ItemFormDialog'
@@ -15,9 +15,6 @@ import { ItemList } from './ItemList'
  * Địa điểm có chỗ con thì xem được đồ trong cả bên trong (ví dụ cả toà nhà).
  */
 export function PlaceItemsTab({ ws, place }: { ws: string; place: PlaceDetail }) {
-  // Cùng cache với cây và tab Bên trong.
-  const children = useChildren(ws, place.id)
-  const hasInside = children.items.length > 0
   const [whole, setWhole] = useState(false)
   const [showRemoved, setShowRemoved] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -26,54 +23,32 @@ export function PlaceItemsTab({ ws, place }: { ws: string; place: PlaceDetail })
   const inside = useItemsInSubtree(ws, place.id, whole)
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {hasInside ? (
-          <label className="flex items-center gap-2 text-sm">
-            <Switch checked={whole} onCheckedChange={setWhole} aria-label="Cả bên trong" />
-            Cả bên trong
-          </label>
-        ) : (
-          <span />
-        )}
-        <Button variant="outline" onClick={() => setAdding(true)}>
-          <PlusIcon aria-hidden="true" />
-          Thêm đồ
-        </Button>
-      </div>
+    <Stack>
+      <Toolbar
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <PlusIcon aria-hidden="true" />
+            Thêm đồ
+          </Button>
+        }
+      >
+        <InsideSwitch ws={ws} placeId={place.id} checked={whole} onChange={setWhole} />
+      </Toolbar>
       {whole ? (
-        <section aria-label="Đang có bên trong" className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium">Đang có bên trong</h2>
+        <Section title="Đang có bên trong">
           <ItemList ws={ws} list={inside} showPlace empty="Không có đồ nào bên trong." />
-        </section>
+        </Section>
       ) : (
         <>
-          <section aria-label="Đang có" className="flex flex-col gap-2">
-            <h2 className="text-sm font-medium">Đang có</h2>
+          <Section title="Đang có">
             <ItemList ws={ws} list={current} empty="Chưa có đồ nào ở đây." />
-          </section>
-          <div className="flex flex-col gap-2">
-            <Button
-              variant="ghost"
-              className="w-fit px-0 text-sm font-medium"
-              aria-expanded={showRemoved}
-              onClick={() => setShowRemoved((open) => !open)}
-            >
-              <ChevronRightIcon
-                className={cn('size-4 transition-transform motion-reduce:transition-none', showRemoved && 'rotate-90')}
-                aria-hidden="true"
-              />
-              Đã gỡ
-            </Button>
-            {showRemoved && (
-              <section aria-label="Đã gỡ">
-                <ItemList ws={ws} list={removed} removed empty="Chưa gỡ món nào." />
-              </section>
-            )}
-          </div>
+          </Section>
+          <CollapsibleSection title="Đã gỡ" open={showRemoved} onOpenChange={setShowRemoved}>
+            <ItemList ws={ws} list={removed} removed empty="Chưa gỡ món nào." />
+          </CollapsibleSection>
         </>
       )}
       <ItemFormDialog ws={ws} mode="create" place={{ id: place.id, name: place.name }} open={adding} onOpenChange={setAdding} />
-    </div>
+    </Stack>
   )
 }

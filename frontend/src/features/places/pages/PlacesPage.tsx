@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 
 import { EmptyState } from '@/components/feedback/EmptyState'
-import { Page, PageHeader } from '@/components/page/PageHeader'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
 import { filterableDefs, useAllFieldDefs } from '@/features/catalog'
 import { useUrlFilter } from '@/hooks/use-url-filter'
@@ -34,7 +35,7 @@ export function PlacesPage() {
   )
 
   return (
-    <Page>
+    <Stack>
       <PageHeader title="Địa điểm" description="Toà nhà, tầng, phòng và mọi chỗ khác của không gian này." actions={addButton} />
       <PlaceFilters ws={workspaceId} filter={filter} defs={filterableDefs(defs, filter.placeTypeId)} onChange={update} />
       <PlaceListTable
@@ -49,6 +50,6 @@ export function PlacesPage() {
         }
       />
       <PlaceFormDialog ws={workspaceId} mode="create" parent="choose" open={adding} onOpenChange={setAdding} />
-    </Page>
+    </Stack>
   )
 }

@@ -6,7 +6,8 @@ import { FilterCheck } from '@/components/data/FilterCheck'
 import { FilterDate } from '@/components/data/FilterDate'
 import { FilterSelect } from '@/components/data/FilterSelect'
 import { RowList } from '@/components/data/RowList'
-import { Page, PageHeader } from '@/components/page/PageHeader'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Stack } from '@/components/page/Stack'
 import { LineTabsList } from '@/components/page/UrlTabs'
 import { FieldError } from '@/components/ui/field'
 import { Tabs } from '@/components/ui/tabs'
@@ -41,7 +42,7 @@ export function ActivityPage() {
   }
 
   return (
-    <Page>
+    <Stack>
       <PageHeader
         title="Hoạt động"
         description={
@@ -85,6 +86,6 @@ export function ActivityPage() {
       ) : (
         <FieldError>Từ ngày phải trước hoặc bằng Đến ngày</FieldError>
       )}
-    </Page>
+    </Stack>
   )
 }

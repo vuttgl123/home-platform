@@ -1,174 +1,136 @@
-import { PencilIcon, PlusIcon } from 'lucide-react'
+import { FolderInputIcon, HashIcon, MapPinIcon, PencilIcon, PlusIcon, PrinterIcon, Trash2Icon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { useParams } from 'react-router'
 
-import { ComingSoonState } from '@/components/feedback/ComingSoonState'
-import { ErrorState } from '@/components/feedback/ErrorState'
-import { NotFoundState } from '@/components/feedback/NotFoundState'
+import { ActionMenu } from '@/components/common/ActionMenu'
+import { Stack } from '@/components/page/Stack'
+import { RecordView } from '@/components/page/RecordView'
+import { UrlTabs, type UrlTab } from '@/components/page/UrlTabs'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { isId } from '@/lib/ids'
 
 import { AddressDialog } from '../components/AddressDialog'
-import { PlaceActionsMenu } from '../components/PlaceActionsMenu'
-import { PlaceChildrenTab } from '../components/PlaceChildrenTab'
 import { DeletePlaceDialog } from '../components/DeletePlaceDialog'
 import { MovePlaceDialog } from '../components/MovePlaceDialog'
+import { PlaceChildrenTab } from '../components/PlaceChildrenTab'
 import { PlaceFormDialog } from '../components/PlaceFormDialog'
-import { PlaceHistoryTab } from '../components/PlaceHistoryTab'
 import { PlaceHeader } from '../components/PlaceHeader'
+import { PlaceHistoryTab } from '../components/PlaceHistoryTab'
 import { PlaceOverviewTab } from '../components/PlaceOverviewTab'
 import { ReissuePlaceCodeDialog } from '../components/ReissuePlaceCodeDialog'
 import { usePlace } from '../queries'
+import { placeUrl } from '../routes'
 import type { PlaceDetail } from '../types'
 
-const TABS = [
-  { value: 'overview', label: 'Tổng quan' },
-  { value: 'children', label: 'Bên trong' },
+const SLOTS = [
   { value: 'owners', label: 'Sở hữu' },
   { value: 'people', label: 'Người ở' },
   { value: 'items', label: 'Đồ đạc' },
   { value: 'photos', label: 'Ảnh' },
-  { value: 'history', label: 'Lịch sử' },
 ] as const
-
-type Tab = (typeof TABS)[number]['value']
 
 /**
  * Nội dung của những tab thuộc nghiệp vụ dựa trên địa điểm (sở hữu, người ở, đồ đạc). Trang địa điểm không
- * nhập các feature đó; `app/` ghép chúng vào. Tab chưa có nội dung hiện "Sắp có".
+ * nhập các feature đó; `app/` ghép chúng vào. Tab không có nội dung thì không hiện.
  */
-export type PlaceTabSlots = Partial<Record<'owners' | 'people' | 'items' | 'photos', (ws: string, place: PlaceDetail) => ReactNode>>
+export type PlaceTabSlots = Partial<Record<(typeof SLOTS)[number]['value'], (ws: string, place: PlaceDetail) => ReactNode>>
 
-function isTab(value: string | null): value is Tab {
-  return TABS.some((tab) => tab.value === value)
-}
+type DialogName = 'edit' | 'addChild' | 'move' | 'address' | 'reissueCode' | 'delete'
 
 /** Trang `/w/:workspaceId/places/:placeId`, màn hình chính. Tab đang mở nằm trên URL (`?tab=`). */
 export function PlacePage({ tabs = {} }: { tabs?: PlaceTabSlots }) {
   const { workspaceId = '', placeId } = useParams()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const requested = searchParams.get('tab')
-  const tab: Tab = isTab(requested) ? requested : 'overview'
-  const place = usePlace(workspaceId, placeId)
-  const [dialog, setDialog] = useState<'edit' | 'addChild' | 'move' | 'address' | 'reissueCode' | 'delete' | null>(null)
+  return (
+    <RecordView
+      id={placeId}
+      query={usePlace(workspaceId, placeId)}
+      notFound={{ description: 'Địa điểm này không có, hoặc đã bị xoá.', homeHref: `/w/${workspaceId}` }}
+    >
+      {(place) => <PlaceView ws={workspaceId} place={place} slots={tabs} />}
+    </RecordView>
+  )
+}
 
-  if (!isId(placeId) || place.error?.isNotFound) {
-    return <NotFoundState description="Địa điểm này không có, hoặc đã bị xoá." homeHref={`/w/${workspaceId}`} />
-  }
-  if (place.error) {
-    return <ErrorState error={place.error} onRetry={() => void place.refetch()} />
-  }
-  if (!place.data) {
-    return (
-      <div className="flex flex-col gap-3" aria-label="Đang tải">
-        <Skeleton className="h-4 w-48" />
-        <Skeleton className="h-8 w-72" />
-        <Skeleton className="h-5 w-40" />
-      </div>
-    )
-  }
+function PlaceView({ ws, place, slots }: { ws: string; place: PlaceDetail; slots: PlaceTabSlots }) {
+  const [dialog, setDialog] = useState<DialogName | null>(null)
+  const show = (name: DialogName) => () => setDialog(name)
+  const dialogProps = (name: DialogName) => ({ ws, place, open: dialog === name, onOpenChange: (open: boolean) => setDialog(open ? name : null) })
 
-  const detail = place.data
-  function selectTab(next: Tab) {
-    // Tab mặc định không ghi lên URL, để đường dẫn của một địa điểm luôn có một dạng gọn.
-    setSearchParams(next === 'overview' ? {} : { tab: next }, { replace: true })
-  }
+  const tabs: UrlTab[] = [
+    {
+      value: 'overview',
+      label: 'Tổng quan',
+      content: (
+        <PlaceOverviewTab
+          ws={ws}
+          place={place}
+          addressActions={
+            <Button variant="outline" size="sm" onClick={show('address')}>
+              {place.address ? 'Sửa địa chỉ' : 'Thêm địa chỉ'}
+            </Button>
+          }
+        />
+      ),
+    },
+    {
+      value: 'children',
+      label: 'Bên trong',
+      content: (
+        <PlaceChildrenTab
+          ws={ws}
+          place={place}
+          addAction={
+            <Button onClick={show('addChild')}>
+              <PlusIcon aria-hidden="true" />
+              Thêm chỗ con
+            </Button>
+          }
+        />
+      ),
+    },
+    ...SLOTS.flatMap(({ value, label }) => (slots[value] ? [{ value, label, content: slots[value](ws, place) }] : [])),
+    { value: 'history', label: 'Lịch sử', content: <PlaceHistoryTab ws={ws} place={place} /> },
+  ]
 
   return (
-    <div className="flex flex-col gap-6">
+    <Stack>
       <PlaceHeader
-        ws={workspaceId}
-        place={detail}
+        ws={ws}
+        place={place}
         actions={
           <>
-            <Button variant="outline" onClick={() => setDialog('edit')}>
+            <Button variant="outline" onClick={show('edit')}>
               <PencilIcon aria-hidden="true" />
               Sửa
             </Button>
-            <PlaceActionsMenu hasCode={detail.code != null} printHref={`/w/${workspaceId}/places/${detail.id}/print`} onSelect={setDialog} />
+            <ActionMenu
+              label="Thao tác khác"
+              variant="page"
+              groups={[
+                [
+                  { label: 'Di chuyển', icon: FolderInputIcon, onSelect: show('move') },
+                  { label: 'Địa chỉ', icon: MapPinIcon, onSelect: show('address') },
+                  { label: place.code ? 'Cấp mã mới' : 'Cấp mã', icon: HashIcon, onSelect: show('reissueCode') },
+                  { label: 'In hồ sơ', icon: PrinterIcon, newTab: `${placeUrl(ws, place.id)}/print` },
+                ],
+                [{ label: 'Xoá', icon: Trash2Icon, destructive: true, onSelect: show('delete') }],
+              ]}
+            />
           </>
         }
       />
-      <Tabs value={tab} onValueChange={(value) => selectTab(value as Tab)}>
-        <TabsList variant="line" className="w-full justify-start overflow-x-auto overflow-y-hidden">
-          {TABS.map(({ value, label }) => (
-            <TabsTrigger key={value} value={value} className="flex-none">
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value="overview" className="pt-4">
-          <PlaceOverviewTab
-            ws={workspaceId}
-            place={detail}
-            addressActions={
-              <Button variant="outline" size="sm" onClick={() => setDialog('address')}>
-                {detail.address ? 'Sửa địa chỉ' : 'Thêm địa chỉ'}
-              </Button>
-            }
-          />
-        </TabsContent>
-        <TabsContent value="children" className="pt-4">
-          <PlaceChildrenTab
-            ws={workspaceId}
-            place={detail}
-            addAction={
-              <Button variant="outline" onClick={() => setDialog('addChild')}>
-                <PlusIcon aria-hidden="true" />
-                Thêm chỗ con
-              </Button>
-            }
-          />
-        </TabsContent>
-        {(['owners', 'people', 'items', 'photos'] as const).map((value) => (
-          <TabsContent key={value} value={value} className="pt-4">
-            {tabs[value]?.(workspaceId, detail) ?? <ComingSoonState />}
-          </TabsContent>
-        ))}
-        <TabsContent value="history" className="pt-4">
-          <PlaceHistoryTab ws={workspaceId} place={detail} />
-        </TabsContent>
-      </Tabs>
+      <UrlTabs tabs={tabs} />
+      <PlaceFormDialog mode="edit" {...dialogProps('edit')} />
       <PlaceFormDialog
-        ws={workspaceId}
-        mode="edit"
-        place={detail}
-        open={dialog === 'edit'}
-        onOpenChange={(open) => setDialog(open ? 'edit' : null)}
-      />
-      <PlaceFormDialog
-        ws={workspaceId}
+        ws={ws}
         mode="create"
-        parent={detail}
+        parent={place}
         open={dialog === 'addChild'}
         onOpenChange={(open) => setDialog(open ? 'addChild' : null)}
       />
-      <MovePlaceDialog
-        ws={workspaceId}
-        place={detail}
-        open={dialog === 'move'}
-        onOpenChange={(open) => setDialog(open ? 'move' : null)}
-      />
-      <AddressDialog
-        ws={workspaceId}
-        place={detail}
-        open={dialog === 'address'}
-        onOpenChange={(open) => setDialog(open ? 'address' : null)}
-      />
-      <ReissuePlaceCodeDialog
-        ws={workspaceId}
-        place={detail}
-        open={dialog === 'reissueCode'}
-        onOpenChange={(open) => setDialog(open ? 'reissueCode' : null)}
-      />
-      <DeletePlaceDialog
-        ws={workspaceId}
-        place={detail}
-        open={dialog === 'delete'}
-        onOpenChange={(open) => setDialog(open ? 'delete' : null)}
-      />
-    </div>
+      <MovePlaceDialog {...dialogProps('move')} />
+      <AddressDialog {...dialogProps('address')} />
+      <ReissuePlaceCodeDialog {...dialogProps('reissueCode')} />
+      <DeletePlaceDialog {...dialogProps('delete')} />
+    </Stack>
   )
 }
