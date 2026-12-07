@@ -5,12 +5,11 @@ import { FilterBar } from '@/components/data/FilterBar'
 import { FilterCheck } from '@/components/data/FilterCheck'
 import { FilterDate } from '@/components/data/FilterDate'
 import { FilterSelect } from '@/components/data/FilterSelect'
+import { FilterTabs } from '@/components/data/FilterTabs'
 import { RowList } from '@/components/data/RowList'
 import { PageHeader } from '@/components/page/PageHeader'
 import { Stack } from '@/components/page/Stack'
-import { LineTabsList } from '@/components/page/UrlTabs'
 import { FieldError } from '@/components/ui/field'
-import { Tabs } from '@/components/ui/tabs'
 import { ACTION_LABEL, type ChangeAction } from '@/features/history'
 
 import { ActivityRow } from '../components/ActivityRow'
@@ -19,7 +18,7 @@ import { ENTITY_LABEL } from '../labels'
 import { useActivity } from '../queries'
 import type { ActivityFilter, ActivityType } from '../types'
 
-const TABS = [
+const TABS: { value: ActivityType | 'ALL'; label: string }[] = [
   { value: 'ALL', label: 'Tất cả' },
   ...(['PLACE', 'PERSON', 'ITEM', 'MAINTENANCE'] as const).map((type) => ({ value: type, label: ENTITY_LABEL[type] })),
 ]
@@ -55,9 +54,7 @@ export function ActivityPage() {
           </>
         }
       />
-      <Tabs value={filter.type ?? 'ALL'} onValueChange={(value) => update({ type: value === 'ALL' ? null : (value as ActivityType) })}>
-        <LineTabsList tabs={TABS} />
-      </Tabs>
+      <FilterTabs label="Loại bản ghi" tabs={TABS} value={filter.type ?? 'ALL'} onChange={(type) => update({ type: type === 'ALL' ? null : type })} />
       <FilterBar
         activeCount={[filter.action, filter.from, filter.to].filter((value) => value != null).length + (filter.mine ? 1 : 0)}
         onClear={() => update({ action: null, mine: false, from: null, to: null })}

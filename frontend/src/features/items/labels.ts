@@ -1,4 +1,4 @@
-import type { Tone } from '@/components/data/ToneBadge'
+import type { Tone } from '@/components/data/tones'
 import { daysBetween } from '@/lib/dates'
 import { formatDate } from '@/lib/format'
 

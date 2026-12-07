@@ -1,7 +1,10 @@
 import { useState } from 'react'
 
-import { ErrorState } from '@/components/feedback/ErrorState'
 import { ToneBadge } from '@/components/data/ToneBadge'
+import { EmptyNote } from '@/components/feedback/EmptyState'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { Toolbar } from '@/components/page/Section'
+import { Stack } from '@/components/page/Stack'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import { usePhotos, useReorderPhotos, useUploadPhoto } from '../queries'
@@ -81,10 +84,8 @@ export function PhotosTab({ ws, owner, highlight }: { ws: string; owner: PhotoOw
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <UploadButton onFiles={(files) => void send(files)} disabled={busy} />
-      </div>
+    <Stack>
+      <Toolbar actions={<UploadButton onFiles={(files) => void send(files)} disabled={busy} />} />
       <UploadQueue items={queue} />
       {notice && (
         <p role="status" className="text-sm text-warning-foreground">
@@ -99,7 +100,7 @@ export function PhotosTab({ ws, owner, highlight }: { ws: string; owner: PhotoOw
       ) : photos.error ? (
         <ErrorState error={photos.error} onRetry={() => void photos.refetch()} />
       ) : list.length === 0 ? (
-        <p className="py-2 text-sm text-muted-foreground">Chưa có ảnh nào.</p>
+        <EmptyNote>Chưa có ảnh nào.</EmptyNote>
       ) : (
         <PhotoGrid
           ws={ws}
@@ -128,6 +129,6 @@ export function PhotosTab({ ws, owner, highlight }: { ws: string; owner: PhotoOw
         />
       )}
       <PhotoViewer ws={ws} photos={list} index={viewing} onIndexChange={setViewing} />
-    </div>
+    </Stack>
   )
 }

@@ -1,6 +1,7 @@
 import { FileSpreadsheetIcon, UploadIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 
+import { buttonVariants } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { ExportButton } from '@/features/exports'
 import { cn } from 'cn'
@@ -35,7 +36,7 @@ export function FilePicker({
       </div>
       <div
         className={cn(
-          'flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-colors',
+          'flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed bg-card px-4 py-10 text-center transition-colors',
           dragging ? 'border-primary bg-primary/5' : 'border-border',
         )}
         onDragOver={(event) => {
@@ -60,9 +61,9 @@ export function FilePicker({
             <FileSpreadsheetIcon aria-hidden="true" className="size-10 text-muted-foreground" />
             <label
               htmlFor={inputId}
-              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-within:ring-3 focus-within:ring-ring/50"
+              className={cn(buttonVariants(), 'focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50')}
             >
-              <UploadIcon aria-hidden="true" className="size-4" />
+              <UploadIcon aria-hidden="true" />
               Chọn file .xlsx
               <input
                 id={inputId}

@@ -25,10 +25,10 @@ export function UrlTabs({ tabs }: { tabs: UrlTab[] }) {
   )
 }
 
-/** Dải tab gạch chân, cuộn ngang khi không đủ chỗ. Đặt trong một `Tabs`. */
-export function LineTabsList({ tabs }: { tabs: { value: string; label: string }[] }) {
+/** Dải tab gạch chân, cuộn ngang khi không đủ chỗ. Đặt trong một `Tabs`; trang dùng `UrlTabs` hay `FilterTabs`. */
+export function LineTabsList({ label, tabs }: { label?: string; tabs: { value: string; label: ReactNode }[] }) {
   return (
-    <TabsList variant="line" className="w-full justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+    <TabsList variant="line" aria-label={label} className="w-full justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
       {tabs.map((tab) => (
         <TabsTrigger key={tab.value} value={tab.value} className="flex-none">
           {tab.label}

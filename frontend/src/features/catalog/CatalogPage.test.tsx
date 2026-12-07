@@ -226,7 +226,7 @@ test('exampleChangesWhileTyping', async () => {
   const { user } = renderApp({ route: '/w/7/catalog', userId: '42' })
   const codes = await section('Mã tự cấp')
 
-  await user.click(await codes.findByRole('button', { name: 'Sửa Mọi địa điểm' }))
+  await rowAction(codes, 'Mọi địa điểm', 'Sửa', user)
   const dialog = within(await screen.findByRole('dialog', { name: 'Dạng mã: Mọi địa điểm' }))
   const prefix = dialog.getByRole('textbox', { name: 'Tiền tố' })
   await user.clear(prefix)
@@ -260,7 +260,7 @@ test('removingAnOwnRuleFallsBackToTheSharedOne', async () => {
   const { user } = renderApp({ route: '/w/7/catalog', userId: '42' })
   const codes = await section('Mã tự cấp')
 
-  await user.click(await codes.findByRole('button', { name: 'Bỏ Loại: Kho' }))
+  await rowAction(codes, 'Loại: Kho', 'Bỏ dạng riêng', user)
 
   await waitFor(() => expect(backend.writes).toEqual([{ method: 'DELETE', path: '/code-rules/PLACE/101', body: null }]))
   await waitFor(() => expect(codes.queryByRole('row', { name: /Loại: Kho/ })).not.toBeInTheDocument())
@@ -271,7 +271,7 @@ test('warnsWhenThePrefixIsUsedByTheOtherTarget', async () => {
   const { user } = renderApp({ route: '/w/7/catalog', userId: '42' })
   const codes = await section('Mã tự cấp')
 
-  await user.click(await codes.findByRole('button', { name: 'Sửa Mọi địa điểm' }))
+  await rowAction(codes, 'Mọi địa điểm', 'Sửa', user)
   const dialog = within(await screen.findByRole('dialog', { name: 'Dạng mã: Mọi địa điểm' }))
   const prefix = dialog.getByRole('textbox', { name: 'Tiền tố' })
   await user.clear(prefix)
@@ -286,7 +286,7 @@ test('invalidPrefixIsBlockedBeforeSending', async () => {
   const { user } = renderApp({ route: '/w/7/catalog', userId: '42' })
   const codes = await section('Mã tự cấp')
 
-  await user.click(await codes.findByRole('button', { name: 'Sửa Mọi địa điểm' }))
+  await rowAction(codes, 'Mọi địa điểm', 'Sửa', user)
   const dialog = within(await screen.findByRole('dialog', { name: 'Dạng mã: Mọi địa điểm' }))
   const prefix = dialog.getByRole('textbox', { name: 'Tiền tố' })
   await user.clear(prefix)

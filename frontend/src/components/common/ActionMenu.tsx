@@ -13,12 +13,18 @@ export type MenuAction = { label: string; icon: LucideIcon; destructive?: boolea
   | { newTab: string; onSelect?: undefined }
 )
 
+const TRIGGER = {
+  page: { variant: 'outline', size: 'icon' },
+  row: { variant: 'ghost', size: 'icon-sm' },
+  overlay: { variant: 'secondary', size: 'icon-sm', className: 'bg-background/85 shadow-sm' },
+} as const
+
 /**
  * Nút `⋯` mở các thao tác ít dùng hơn. Các nhóm ngăn nhau bằng một vạch; việc xoá nằm ở nhóm cuối.
  *
  * @param label tên của nút; trong danh sách phải nói rõ của dòng nào ("Thao tác với Lan")
  * @param groups dòng `false` bị bỏ qua, để viết `condition && {...}`
- * @param variant `page` ở đầu trang (có viền), `row` (mặc định) ở cuối một dòng
+ * @param variant `page` ở đầu trang (có viền), `row` (mặc định) ở cuối một dòng, `overlay` nằm trên ảnh
  */
 export function ActionMenu({
   label,
@@ -27,13 +33,13 @@ export function ActionMenu({
 }: {
   label: string
   groups: (MenuAction | false)[][]
-  variant?: 'page' | 'row'
+  variant?: keyof typeof TRIGGER
 }) {
   const shown = groups.map((group) => group.filter((action) => action !== false)).filter((group) => group.length > 0)
   return (
     <DropdownMenu>
       <WithTooltip label={label}>
-        <DropdownMenuTrigger render={<Button variant={variant === 'page' ? 'outline' : 'ghost'} size={variant === 'page' ? 'icon' : 'icon-sm'} aria-label={label} />}>
+        <DropdownMenuTrigger render={<Button {...TRIGGER[variant]} aria-label={label} />}>
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
       </WithTooltip>

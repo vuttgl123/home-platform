@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { FormError } from '@/components/form/FormError'
 import { TextField } from '@/components/form/TextField'
+import { PageHeader } from '@/components/page/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useCheckUser, useCreateUser } from '@/features/users'
@@ -33,12 +34,10 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-3xl flex-col justify-center gap-8 p-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Home Platform</h1>
-        <p className="text-muted-foreground">
-          Hồ sơ toà nhà, tầng, phòng cùng người ở và đồ đạc. Chưa có đăng nhập: chọn một người dùng để bắt đầu.
-        </p>
-      </header>
+      <PageHeader
+        title="Home Platform"
+        description="Hồ sơ toà nhà, tầng, phòng cùng người ở và đồ đạc. Chưa có đăng nhập: chọn một người dùng để bắt đầu."
+      />
       <div className="grid gap-4 md:grid-cols-2">
         <NewUserCard onEntered={enter} />
         <ExistingUserCard onEntered={enter} />

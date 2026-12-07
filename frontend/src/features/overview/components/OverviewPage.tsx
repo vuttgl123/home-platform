@@ -1,12 +1,13 @@
 import { cn } from 'cn'
 import { Building2Icon, FileUpIcon, PackageCheckIcon, TriangleAlertIcon, UsersIcon, WrenchIcon, type LucideIcon } from 'lucide-react'
-import { type ReactNode, useId } from 'react'
 import { Link } from 'react-router'
 import { Bar, BarChart, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts'
 
-import type { Tone } from '@/components/data/ToneBadge'
+import { ButtonLink } from '@/components/common/ButtonLink'
+import { TONE_CLASS, TONE_FILL, type Tone } from '@/components/data/tones'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Section, SectionLink } from '@/components/page/Section'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { RecentActivity } from '@/features/activity'
@@ -19,26 +20,6 @@ import type { DayActivity, Overview } from '../types'
 
 const STATUSES: ItemStatus[] = ['IN_USE', 'BROKEN', 'STORED', 'REMOVED']
 
-/** Màu của ô biểu tượng và của cột biểu đồ theo nghĩa (token trong `index.css`). */
-const TONE_CHIP: Record<Tone, string> = {
-  primary: 'bg-primary/12 text-primary',
-  success: 'bg-success/12 text-success-foreground',
-  warning: 'bg-warning/16 text-warning-foreground',
-  danger: 'bg-danger/12 text-danger-foreground',
-  info: 'bg-info/12 text-info-foreground',
-  violet: 'bg-violet/12 text-violet-foreground',
-  neutral: 'bg-muted text-muted-foreground',
-}
-const TONE_FILL: Record<Tone, string> = {
-  primary: 'var(--primary)',
-  success: 'var(--success)',
-  warning: 'var(--warning)',
-  danger: 'var(--danger)',
-  info: 'var(--info)',
-  violet: 'var(--violet)',
-  neutral: 'var(--muted-foreground)',
-}
-
 /**
  * Trang tổng quan của một không gian đã có địa điểm: các con số chính, chỗ ở theo loại, đồ đạc theo
  * trạng thái, việc cần xử lý và hoạt động gần đây. Mỗi số về đồ đạc là liên kết tới trang Đồ đạc đã
@@ -50,17 +31,19 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-center gap-3">
-        <div className="flex flex-1 flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Tổng quan</h1>
-          <p className="text-sm text-muted-foreground">Chỗ ở, đồ đạc và những thay đổi mới nhất của không gian này.</p>
-        </div>
-        <Link to={`/w/${ws}/import`} className={buttonVariants({ variant: 'outline' })}>
-          <FileUpIcon aria-hidden="true" />
-          Nhập Excel
-        </Link>
-        <ExportButton ws={ws} kind="workspace" label="Tải Excel" />
-      </header>
+      <PageHeader
+        title="Tổng quan"
+        description="Chỗ ở, đồ đạc và những thay đổi mới nhất của không gian này."
+        actions={
+          <>
+            <ButtonLink to={`/w/${ws}/import`} variant="outline">
+              <FileUpIcon aria-hidden="true" />
+              Nhập Excel
+            </ButtonLink>
+            <ExportButton ws={ws} kind="workspace" label="Tải Excel" />
+          </>
+        }
+      />
       <ul aria-label="Số liệu chính" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Tile icon={Building2Icon} tone="primary" value={overview.places} label="địa điểm" />
         <Tile
@@ -74,18 +57,18 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
       </ul>
       {missingCodes.places + missingCodes.items > 0 && (
         <Section title="Cần xử lý">
-          <Alert className="border-warning/40 bg-warning/8">
-            <TriangleAlertIcon className="text-warning-foreground" aria-hidden="true" />
+          <Alert variant="warning">
+            <TriangleAlertIcon aria-hidden="true" />
             <AlertTitle className="sr-only">Bản ghi chưa có mã</AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-foreground">
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
               <ul className="flex flex-col gap-1">
                 {missingCodes.places > 0 && <li>{formatNumber(missingCodes.places)} địa điểm chưa có mã</li>}
                 {missingCodes.items > 0 && <li>{formatNumber(missingCodes.items)} đồ chưa có mã</li>}
               </ul>
               {/* Một liên kết thật (không phải nút): nó mở trang Danh mục và cuộn tới phần "Mã tự cấp". */}
-              <Link to={`/w/${ws}/catalog#ma-tu-cap`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              <ButtonLink to={`/w/${ws}/catalog#ma-tu-cap`} variant="outline" size="sm" className="no-underline!">
                 Cấp mã
-              </Link>
+              </ButtonLink>
             </AlertDescription>
           </Alert>
         </Section>
@@ -94,11 +77,7 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
         <Section
           title="Chỗ ở theo loại"
           className="xl:col-span-2"
-          actions={
-            <Link to={`/w/${ws}/vacancies`} className="text-sm font-medium text-primary underline-offset-4 hover:underline">
-              Xem chỗ trống
-            </Link>
-          }
+          actions={<SectionLink to={`/w/${ws}/vacancies`}>Xem chỗ trống</SectionLink>}
         >
           <Card className="gap-3 p-4">
             <OccupancyChart types={overview.placeTypes} />
@@ -118,7 +97,7 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
                   <li key={status}>
                     <Link to={itemsWith(status)} className="flex items-center justify-between gap-4 rounded-md px-2 py-1.5 hover:bg-muted">
                       <span className="inline-flex items-center gap-2">
-                        <span aria-hidden="true" className={cn('size-2 rounded-full', TONE_CHIP[ITEM_STATUS_TONE[status]], 'bg-current')} />
+                        <span aria-hidden="true" className={cn('size-2 rounded-full', TONE_CLASS[ITEM_STATUS_TONE[status]], 'bg-current')} />
                         {ITEM_STATUS_LABEL[status]}
                       </span>{' '}
                       <span className="font-medium tabular-nums">{formatNumber(overview.itemsByStatus[status])}</span>
@@ -145,7 +124,7 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
 function Tile({ icon: Icon, tone, value, label, to }: { icon: LucideIcon; tone: Tone; value: number; label: string; to?: string }) {
   const content = (
     <>
-      <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', TONE_CHIP[tone])}>
+      <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', TONE_CLASS[tone])}>
         <Icon className="size-5" />
       </span>
       <span className="flex flex-col">
@@ -261,31 +240,6 @@ function ActivityChart({ days }: { days: DayActivity[] | undefined }) {
         </BarChart>
       </ChartContainer>
     </>
-  )
-}
-
-function Section({
-  title,
-  actions,
-  children,
-  className,
-}: {
-  title: string
-  actions?: ReactNode
-  children: ReactNode
-  className?: string
-}) {
-  const headingId = useId()
-  return (
-    <section aria-labelledby={headingId} className={cn('flex flex-col gap-2', className)}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id={headingId} className="font-semibold">
-          {title}
-        </h2>
-        {actions}
-      </div>
-      {children}
-    </section>
   )
 }
 

@@ -2,11 +2,10 @@ import { Link, useParams, useSearchParams } from 'react-router'
 
 import { currentUserId } from '@/api'
 import { CursorListView } from '@/components/data/CursorListView'
+import { FilterTabs } from '@/components/data/FilterTabs'
 import { RowList } from '@/components/data/RowList'
 import { PageHeader } from '@/components/page/PageHeader'
 import { Stack } from '@/components/page/Stack'
-import { LineTabsList } from '@/components/page/UrlTabs'
-import { Tabs } from '@/components/ui/tabs'
 import { formatDateTime } from '@/lib/format'
 
 import { RestoreButton } from '../components/RestoreButton'
@@ -52,9 +51,12 @@ export function TrashPage() {
           </>
         }
       />
-      <Tabs value={type} onValueChange={(value) => setSearchParams(value === 'PLACE' ? {} : { type: value as string }, { replace: true })}>
-        <LineTabsList tabs={TABS} />
-      </Tabs>
+      <FilterTabs
+        label="Loại bản ghi"
+        tabs={TABS}
+        value={type}
+        onChange={(next) => setSearchParams(next === 'PLACE' ? {} : { type: next }, { replace: true })}
+      />
       <CursorListView list={trash} empty="Không có gì đang bị xoá.">
         {(entries) => (
           <RowList>

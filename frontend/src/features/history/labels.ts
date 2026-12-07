@@ -1,4 +1,4 @@
-import type { Tone } from '@/components/data/ToneBadge'
+import type { Tone } from '@/components/data/tones'
 
 import type { ChangeAction } from './types'
 

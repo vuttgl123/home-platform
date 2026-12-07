@@ -1,22 +1,20 @@
 import { PlusIcon } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 
-import { ErrorState } from '@/components/feedback/ErrorState'
+import { FilterTabs } from '@/components/data/FilterTabs'
+import { SelectField } from '@/components/form/SelectField'
+import { SwitchField } from '@/components/form/SwitchField'
+import { TextareaField } from '@/components/form/TextareaField'
 import { TextField } from '@/components/form/TextField'
+import { Section } from '@/components/page/Section'
 import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
-import { toast } from '@/components/ui/toast'
 
 import { fieldDefApi } from '../api'
 import { suggestFieldKey } from '../fieldKeys'
-import { useAllFieldDefs, useCatalogWrite, useItemCategories, usePlaceTypes } from '../queries'
+import { useAllFieldDefs, useItemCategories, usePlaceTypes } from '../queries'
 import type { FieldDef, FieldTarget } from '../types'
-import { CatalogActions } from './CatalogActions'
 import { CatalogEntryDialog } from './CatalogEntryDialog'
-import { CatalogSection, CatalogTable, StatusBadge } from './CatalogSection'
+import { CatalogTable } from './CatalogTable'
 
 const TARGETS: { value: FieldTarget; label: string; everything: string }[] = [
   { value: 'PLACE', label: 'Địa điểm', everything: 'Mọi địa điểm' },
@@ -55,71 +53,41 @@ export function FieldDefSection({ ws }: { ws: string }) {
   const types = usePlaceTypes(ws).data ?? []
   const categories = useItemCategories(ws).data ?? []
   const [editing, setEditing] = useState<FieldDef | 'new' | null>(null)
-  const toggle = useCatalogWrite(ws, (def: FieldDef) =>
-    def.status === 'ARCHIVED' ? fieldDefApi.unarchive(ws, def.id) : fieldDefApi.archive(ws, def.id),
-  )
-  const targetId = useId()
   const everything = TARGETS.find((option) => option.value === target)!.everything
   const scopeName = (def: FieldDef) =>
     def.typeId === '0'
       ? everything
       : ((target === 'PLACE' ? types : categories).find((owner) => owner.id === def.typeId)?.name ?? '…')
-  const rows = [...(defs.data ?? [])].sort((a, b) => Number(a.status === 'ARCHIVED') - Number(b.status === 'ARCHIVED'))
 
   return (
-    <CatalogSection
+    <Section
       title="Mục tuỳ biến"
       description="Thông tin thêm mà mỗi bản ghi có thể điền, cho mọi bản ghi hoặc riêng một loại, một nhóm."
-      action={
-        <div className="flex items-center gap-2">
-          <label htmlFor={targetId} className="text-sm text-muted-foreground">
-            Cho
-          </label>
-          <NativeSelect id={targetId} value={target} onChange={(event) => setTarget(event.target.value as FieldTarget)}>
-            {TARGETS.map((option) => (
-              <NativeSelectOption key={option.value} value={option.value}>
-                {option.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <Button variant="outline" onClick={() => setEditing('new')}>
-            <PlusIcon aria-hidden="true" />
-            Thêm mục
-          </Button>
-        </div>
+      actions={
+        <Button variant="outline" onClick={() => setEditing('new')}>
+          <PlusIcon aria-hidden="true" />
+          Thêm mục
+        </Button>
       }
     >
-      {defs.error ? (
-        <ErrorState error={defs.error} onRetry={() => void defs.refetch()} />
-      ) : rows.length === 0 && defs.isSuccess ? (
-        <p className="text-sm text-muted-foreground">Chưa có mục tuỳ biến nào.</p>
-      ) : (
-        <CatalogTable headers={['Nhãn', 'Khoá', 'Kiểu', 'Áp dụng cho', 'Bắt buộc', 'Nhắc', 'Trạng thái']}>
-          {rows.map((def) => (
-            <tr key={def.id} className={def.status === 'ARCHIVED' ? 'text-muted-foreground' : undefined}>
-              <td className="px-3 py-2 font-medium">{def.label}</td>
-              <td className="px-3 py-2 tabular-nums text-xs">{def.fieldKey}</td>
-              <td className="px-3 py-2">{DATA_TYPES.find((type) => type.value === def.dataType)?.label}</td>
-              <td className="px-3 py-2">{scopeName(def)}</td>
-              <td className="px-3 py-2">{def.required ? 'Có' : 'Không'}</td>
-              <td className="px-3 py-2">{def.remindDays != null ? `trước ${def.remindDays} ngày` : '—'}</td>
-              <td className="px-3 py-2">
-                <StatusBadge archived={def.status === 'ARCHIVED'} />
-              </td>
-              <td className="px-3 py-2 text-right">
-                <CatalogActions
-                  label={def.label}
-                  archived={def.status === 'ARCHIVED'}
-                  onEdit={() => setEditing(def)}
-                  onToggleArchive={() =>
-                    toggle.mutate(def, { onError: (error) => toast.add({ title: error.detail, type: 'error' }) })
-                  }
-                />
-              </td>
-            </tr>
-          ))}
-        </CatalogTable>
-      )}
+      <FilterTabs label="Mục tuỳ biến của" tabs={TARGETS} value={target} onChange={setTarget} />
+      <CatalogTable
+        ws={ws}
+        label="Mục tuỳ biến"
+        query={defs}
+        empty="Chưa có mục tuỳ biến nào."
+        columns={[
+          { header: 'Nhãn', phone: 'title', className: 'font-medium', cell: (def) => def.label },
+          { header: 'Khoá', className: 'text-xs tabular-nums', cell: (def) => def.fieldKey },
+          { header: 'Kiểu', cell: (def) => DATA_TYPES.find((type) => type.value === def.dataType)?.label },
+          { header: 'Áp dụng cho', cell: scopeName },
+          { header: 'Bắt buộc', cell: (def) => (def.required ? 'Có' : 'Không') },
+          { header: 'Nhắc', cell: (def) => (def.remindDays != null ? `trước ${def.remindDays} ngày` : null) },
+        ]}
+        nameOf={(def) => def.label}
+        setArchived={(def, archived) => (archived ? fieldDefApi.archive(ws, def.id) : fieldDefApi.unarchive(ws, def.id))}
+        onEdit={setEditing}
+      />
       {editing && (
         <FieldDefDialog
           ws={ws}
@@ -129,7 +97,7 @@ export function FieldDefSection({ ws }: { ws: string }) {
           onClose={() => setEditing(null)}
         />
       )}
-    </CatalogSection>
+    </Section>
   )
 }
 
@@ -174,9 +142,6 @@ function FieldDefDialog({
   const [remindDays, setRemindDays] = useState(String(def?.remindDays ?? DEFAULT_REMIND_DAYS))
   const [sortOrder, setSortOrder] = useState(def ? String(def.sortOrder) : '')
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const scopeId = useId()
-  const typeId = useId()
-  const optionsId = useId()
   const reminding = dataType === 'DATE' && remind
   const options = optionsText
     .split('\n')
@@ -235,16 +200,12 @@ function FieldDefDialog({
           </span>
         </div>
       ) : (
-        <Field>
-          <FieldLabel htmlFor={scopeId}>Áp dụng cho</FieldLabel>
-          <NativeSelect id={scopeId} className="w-full" value={scope} onChange={(event) => setScope(event.target.value)}>
-            {scopes.map((option) => (
-              <NativeSelectOption key={option.id} value={option.id}>
-                {option.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
+        <SelectField
+          label="Áp dụng cho"
+          value={scope}
+          onChange={(event) => setScope(event.target.value)}
+          options={scopes.map((option) => ({ value: option.id, label: option.name }))}
+        />
       )}
       <TextField
         label="Nhãn"
@@ -271,47 +232,26 @@ function FieldDefDialog({
             }}
             error={errors.key}
           />
-          <Field>
-            <FieldLabel htmlFor={typeId}>Kiểu</FieldLabel>
-            <NativeSelect
-              id={typeId}
-              className="w-full"
-              value={dataType}
-              onChange={(event) => setDataType(event.target.value as FieldDef['dataType'])}
-            >
-              {DATA_TYPES.map((type) => (
-                <NativeSelectOption key={type.value} value={type.value}>
-                  {type.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
+          <SelectField
+            label="Kiểu"
+            value={dataType}
+            onChange={(event) => setDataType(event.target.value as FieldDef['dataType'])}
+            options={DATA_TYPES}
+          />
         </>
       )}
       {dataType === 'SELECT' && (
-        <Field data-invalid={errors.options ? true : undefined}>
-          <FieldLabel htmlFor={optionsId}>Lựa chọn</FieldLabel>
-          <Textarea
-            id={optionsId}
-            rows={4}
-            value={optionsText}
-            onChange={(event) => setOptionsText(event.target.value)}
-            aria-invalid={errors.options ? true : undefined}
-          />
-          <FieldDescription>Mỗi dòng một lựa chọn. Bớt một lựa chọn không đổi dữ liệu đã có.</FieldDescription>
-          {errors.options && <FieldError>{errors.options}</FieldError>}
-        </Field>
+        <TextareaField
+          label="Lựa chọn"
+          rows={4}
+          description="Mỗi dòng một lựa chọn. Bớt một lựa chọn không đổi dữ liệu đã có."
+          value={optionsText}
+          onChange={(event) => setOptionsText(event.target.value)}
+          error={errors.options}
+        />
       )}
-      <label className="flex items-center gap-2 text-sm">
-        <Switch checked={required} onCheckedChange={setRequired} aria-label="Bắt buộc" />
-        Bắt buộc
-      </label>
-      {dataType === 'DATE' && (
-        <label className="flex items-center gap-2 text-sm">
-          <Switch checked={remind} onCheckedChange={setRemind} aria-label="Nhắc trong Việc cần làm" />
-          Nhắc trong Việc cần làm
-        </label>
-      )}
+      <SwitchField label="Bắt buộc" checked={required} onChange={setRequired} />
+      {dataType === 'DATE' && <SwitchField label="Nhắc trong Việc cần làm" checked={remind} onChange={setRemind} />}
       {reminding && (
         <TextField
           label="Nhắc trước (ngày)"

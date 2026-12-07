@@ -1,16 +1,18 @@
 import { useIsFetching } from '@tanstack/react-query'
-import { PlusIcon } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { PencilIcon, PlusIcon, Undo2Icon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 
-import { ErrorState } from '@/components/feedback/ErrorState'
+import { ActionMenu } from '@/components/common/ActionMenu'
+import { DataTable } from '@/components/data/DataTable'
+import { QueryListView } from '@/components/data/QueryListView'
 import { FormError } from '@/components/form/FormError'
+import { SelectField } from '@/components/form/SelectField'
+import { SwitchField } from '@/components/form/SwitchField'
 import { TextField } from '@/components/form/TextField'
+import { Section } from '@/components/page/Section'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Field, FieldLabel } from '@/components/ui/field'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { Switch } from '@/components/ui/switch'
 import { toast } from '@/components/ui/toast'
 import { todayInBusinessZone } from '@/lib/dates'
 
@@ -19,7 +21,6 @@ import { codeExample, PREFIX_PATTERN } from '../codeRules'
 import { useBackfillCodes, useCatalogWrite, useCodeRules, useCodeStatus, useItemCategories, usePlaceTypes } from '../queries'
 import type { CodeRule, CodeTarget } from '../types'
 import { CatalogEntryDialog } from './CatalogEntryDialog'
-import { CatalogSection, CatalogTable } from './CatalogSection'
 
 const DIGITS = [3, 4, 5, 6, 7, 8, 9]
 
@@ -27,18 +28,22 @@ const PREFIX_ERROR = '1 đến 10 chữ cái không dấu hoặc số, bắt đ�
 
 type Editing = { rule: CodeRule; label: string } | 'new'
 
-/**
- * Phần "Mã tự cấp": dạng mã của địa điểm và đồ đạc (chung, hoặc riêng cho một loại, một nhóm), và
- * nút cấp mã cho bản ghi có từ trước khi có mã tự cấp.
- */
+/** Một dạng mã không có id riêng: đích và loại (hay nhóm) là khoá của nó. */
+function ruleKey({ target, typeId }: { target: CodeTarget; typeId: string }): string {
+  return `${target}:${typeId}`
+}
+
 /** Neo của phần này trên URL; nút "Cấp mã" ở Tổng quan dẫn tới `/catalog#ma-tu-cap`. */
 const ANCHOR = 'ma-tu-cap'
 
+/** Thời gian cuộn theo khi trang còn đổi cao sau lần cuộn đầu. */
+const FOLLOW_MS = 3_000
+
 /**
- * Cuộn tới phần tử {@code id}, rồi cuộn lại mỗi khi trang đổi cao trong {@link FOLLOW_MS}: có dữ liệu chỉ
+ * Cuộn tới phần tử `id`, rồi cuộn lại mỗi khi trang đổi cao trong `FOLLOW_MS`: có dữ liệu chỉ
  * tải sau dữ liệu khác, và phông chữ, bảng phía trên còn đẩy phần tử đi sau lần cuộn đầu. Người dùng tự
  * cuộn, chạm hay bấm phím thì thôi theo.
- * @return hàm dừng theo
+ * @returns hàm dừng theo
  */
 function scrollAndFollow(id: string): () => void {
   const scroll = () => document.getElementById(id)?.scrollIntoView({ block: 'start' })
@@ -57,9 +62,10 @@ function scrollAndFollow(id: string): () => void {
   return stop
 }
 
-/** Thời gian cuộn theo khi trang còn đổi cao sau lần cuộn đầu. */
-const FOLLOW_MS = 3_000
-
+/**
+ * Phần "Mã tự cấp": dạng mã của địa điểm và đồ đạc (chung, hoặc riêng cho một loại, một nhóm), và
+ * nút cấp mã cho bản ghi có từ trước khi có mã tự cấp.
+ */
 export function CodeRuleSection({ ws }: { ws: string }) {
   const rules = useCodeRules(ws)
   const types = usePlaceTypes(ws).data ?? []
@@ -90,11 +96,11 @@ export function CodeRuleSection({ ws }: { ws: string }) {
   }
 
   return (
-    <CatalogSection
+    <Section
       id={ANCHOR}
       title="Mã tự cấp"
       description="Mã của địa điểm và đồ đạc do hệ thống cấp và không sửa được. Đổi dạng mã chỉ áp dụng cho mã cấp từ nay."
-      action={
+      actions={
         <Button variant="outline" onClick={() => setEditing('new')}>
           <PlusIcon aria-hidden="true" />
           Thêm dạng riêng
@@ -102,43 +108,51 @@ export function CodeRuleSection({ ws }: { ws: string }) {
       }
     >
       <BackfillBanner ws={ws} />
-      {rules.error ? (
-        <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />
-      ) : (
-        <CatalogTable headers={['Áp dụng cho', 'Tiền tố', 'Số chữ số', 'Theo năm', 'Ví dụ']}>
-          {(rules.data ?? []).map((rule) => {
-            const label = labelOf(rule)
-            return (
-              <tr key={`${rule.target}:${rule.typeId}`}>
-                <td className={rule.typeId === '0' ? 'px-3 py-2 font-medium' : 'py-2 pr-3 pl-7'}>{label}</td>
-                <td className="px-3 py-2 tabular-nums text-xs">{rule.prefix}</td>
-                <td className="px-3 py-2">{rule.digits}</td>
-                <td className="px-3 py-2">{rule.yearly ? 'Có' : 'Không'}</td>
-                <td className="px-3 py-2">
-                  <span className="tabular-nums text-xs">{codeExample(rule, year)}</span>
-                  {rule.builtIn && <span className="ml-2 text-xs text-muted-foreground">(có sẵn)</span>}
-                </td>
-                <td className="px-3 py-2 text-right whitespace-nowrap">
-                  <Button variant="ghost" size="sm" aria-label={`Sửa ${label}`} onClick={() => setEditing({ rule, label })}>
-                    Sửa
-                  </Button>
-                  {!rule.builtIn && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={rule.typeId === '0' ? `Về mặc định ${label}` : `Bỏ ${label}`}
-                      disabled={remove.isPending}
-                      onClick={() => remove.mutate(rule, { onError: (error) => toast.add({ title: error.detail, type: 'error' }) })}
-                    >
-                      {rule.typeId === '0' ? 'Về mặc định' : 'Bỏ'}
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            )
-          })}
-        </CatalogTable>
-      )}
+      <QueryListView query={rules} empty="Chưa có dạng mã nào.">
+        {(list) => (
+          <DataTable
+            label="Mã tự cấp"
+            rows={list.map((rule) => ({ ...rule, id: ruleKey(rule) }))}
+            columns={[
+              {
+                header: 'Áp dụng cho',
+                phone: 'title',
+                // Dạng riêng thụt vào dưới dạng chung của cùng nhóm.
+                cell: (rule) => <span className={rule.typeId === '0' ? 'font-medium' : 'pl-4'}>{labelOf(rule)}</span>,
+              },
+              { header: 'Tiền tố', className: 'text-xs tabular-nums', cell: (rule) => rule.prefix },
+              { header: 'Số chữ số', align: 'end', cell: (rule) => rule.digits },
+              { header: 'Theo năm', cell: (rule) => (rule.yearly ? 'Có' : 'Không') },
+              {
+                header: 'Ví dụ',
+                className: 'text-xs tabular-nums',
+                cell: (rule) => (
+                  <>
+                    <span>{codeExample(rule, year)}</span>
+                    {rule.builtIn && <span className="ml-2 text-muted-foreground">(có sẵn)</span>}
+                  </>
+                ),
+              },
+            ]}
+            actions={(rule) => (
+              <ActionMenu
+                label={`Thao tác với ${labelOf(rule)}`}
+                groups={[
+                  [{ label: 'Sửa', icon: PencilIcon, onSelect: () => setEditing({ rule, label: labelOf(rule) }) }],
+                  [
+                    !rule.builtIn && {
+                      label: rule.typeId === '0' ? 'Về mặc định' : 'Bỏ dạng riêng',
+                      icon: Undo2Icon,
+                      disabled: remove.isPending,
+                      onSelect: () => remove.mutate(rule, { onError: (error) => toast.add({ title: error.detail, type: 'error' }) }),
+                    },
+                  ],
+                ]}
+              />
+            )}
+          />
+        )}
+      </QueryListView>
       {editing && (
         <CodeRuleDialog
           ws={ws}
@@ -156,7 +170,7 @@ export function CodeRuleSection({ ws }: { ws: string }) {
           onClose={() => setEditing(null)}
         />
       )}
-    </CatalogSection>
+    </Section>
   )
 }
 
@@ -178,7 +192,7 @@ function BackfillBanner({ ws }: { ws: string }) {
   }
 
   return (
-    <Alert>
+    <Alert variant="warning">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
         <span>
           {backfill.isRunning
@@ -210,13 +224,11 @@ function CodeRuleDialog({
   onClose: () => void
 }) {
   const existing = editing === 'new' ? null : editing.rule
-  const [choice, setChoice] = useState(existing ? '' : choices[0] ? `${choices[0].target}:${choices[0].typeId}` : '')
+  const [choice, setChoice] = useState(existing ? '' : choices[0] ? ruleKey(choices[0]) : '')
   const [prefix, setPrefix] = useState(existing?.prefix ?? '')
   const [digits, setDigits] = useState(existing?.digits ?? 6)
   const [yearly, setYearly] = useState(existing?.yearly ?? false)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const choiceId = useId()
-  const digitsId = useId()
 
   const [target, typeId] = existing ? [existing.target, existing.typeId] : (choice.split(':') as [CodeTarget, string])
   const otherTarget = target === 'PLACE' ? 'ITEM' : 'PLACE'
@@ -241,17 +253,13 @@ function CodeRuleDialog({
       onClose={onClose}
     >
       {!existing && (
-        <Field>
-          <FieldLabel htmlFor={choiceId}>Áp dụng cho</FieldLabel>
-          <NativeSelect id={choiceId} className="w-full" value={choice} onChange={(event) => setChoice(event.target.value)}>
-            {choices.map((option) => (
-              <NativeSelectOption key={`${option.target}:${option.typeId}`} value={`${option.target}:${option.typeId}`}>
-                {option.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <FormError messages={errors.choice ? [errors.choice] : []} />
-        </Field>
+        <SelectField
+          label="Áp dụng cho"
+          value={choice}
+          onChange={(event) => setChoice(event.target.value)}
+          options={choices.map((option) => ({ value: ruleKey(option), label: option.label }))}
+          error={errors.choice}
+        />
       )}
       <TextField
         label="Tiền tố"
@@ -261,20 +269,13 @@ function CodeRuleDialog({
         onChange={(event) => setPrefix(event.target.value.toUpperCase())}
         error={errors.prefix}
       />
-      <Field>
-        <FieldLabel htmlFor={digitsId}>Số chữ số</FieldLabel>
-        <NativeSelect id={digitsId} className="w-full" value={String(digits)} onChange={(event) => setDigits(Number(event.target.value))}>
-          {DIGITS.map((value) => (
-            <NativeSelectOption key={value} value={String(value)}>
-              {value}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </Field>
-      <label className="flex items-center gap-2 text-sm">
-        <Switch checked={yearly} onCheckedChange={setYearly} aria-label="Bắt đầu lại mỗi năm" />
-        Bắt đầu lại mỗi năm
-      </label>
+      <SelectField
+        label="Số chữ số"
+        value={String(digits)}
+        onChange={(event) => setDigits(Number(event.target.value))}
+        options={DIGITS.map((value) => ({ value: String(value), label: String(value) }))}
+      />
+      <SwitchField label="Bắt đầu lại mỗi năm" checked={yearly} onChange={setYearly} />
       <p className="tabular-nums text-sm">
         {`Ví dụ: ${PREFIX_PATTERN.test(prefix) ? codeExample({ prefix, digits, yearly }, year) : '—'}`}
       </p>

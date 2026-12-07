@@ -1,6 +1,10 @@
+import { TriangleAlertIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useParams } from 'react-router'
 
+import { PageHeader } from '@/components/page/PageHeader'
+import { Stack } from '@/components/page/Stack'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 
@@ -66,25 +70,23 @@ export function ImportPage() {
   const blocking = report ? blockingErrors(report) : 0
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Nhập từ Excel</h1>
-        <p className="text-muted-foreground">Thêm địa điểm, người, cư trú, sở hữu và đồ đạc từ một file Excel.</p>
-      </header>
+    <Stack>
+      <PageHeader title="Nhập từ Excel" description="Thêm địa điểm, người, cư trú, sở hữu và đồ đạc từ một file Excel." />
       <ImportSteps current={step} />
       {committed ? (
         <ImportResult ws={workspaceId} report={committed} onAgain={startOver} />
       ) : run.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-6" aria-live="polite">
+        <div className="flex flex-col gap-3 rounded-lg border bg-card p-6" aria-live="polite">
           <p className="font-medium">Đang nhập, đừng đóng trang</p>
           <Progress value={null} aria-label="Đang nhập" />
         </div>
       ) : report ? (
         <>
           {changed ? (
-            <p role="status" className="rounded-lg border border-amber-500/40 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
-              Dữ liệu đã thay đổi từ lúc xem trước
-            </p>
+            <Alert variant="warning" role="status">
+              <TriangleAlertIcon aria-hidden="true" />
+              <AlertDescription>Dữ liệu đã thay đổi từ lúc xem trước</AlertDescription>
+            </Alert>
           ) : null}
           <ReportView key={`${changed ? 'run' : 'preview'}-${report.fileName}-${report.totals.rows}`} report={report} />
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-end">
@@ -114,6 +116,6 @@ export function ImportPage() {
           onPick={pick}
         />
       )}
-    </div>
+    </Stack>
   )
 }

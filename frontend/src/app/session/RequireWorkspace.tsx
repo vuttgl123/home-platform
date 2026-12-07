@@ -1,9 +1,8 @@
 import { useEffect } from 'react'
-import { Link, Outlet } from 'react-router'
+import { Outlet } from 'react-router'
 
 import { ErrorState } from '@/components/feedback/ErrorState'
-import { Button } from '@/components/ui/button'
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import { NotFoundState } from '@/components/feedback/NotFoundState'
 import { Spinner } from '@/components/ui/spinner'
 import { useCurrentUser } from '@/features/users'
 import { useMyWorkspaces } from '@/features/workspaces'
@@ -54,17 +53,11 @@ export function RequireWorkspace() {
   if (!currentId) {
     return (
       <main className="flex min-h-svh items-center justify-center p-6">
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>Không tìm thấy không gian</EmptyTitle>
-            <EmptyDescription>Không gian này không có, hoặc bạn không phải thành viên của nó.</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button nativeButton={false} render={<Link to="/" />}>
-              Về không gian của tôi
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <NotFoundState
+          title="Không tìm thấy không gian"
+          description="Không gian này không có, hoặc bạn không phải thành viên của nó."
+          homeLabel="Về không gian của tôi"
+        />
       </main>
     )
   }

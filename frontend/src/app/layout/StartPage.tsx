@@ -1,6 +1,7 @@
 import { Navigate, useLocation, useNavigate } from 'react-router'
 
 import { ErrorState } from '@/components/feedback/ErrorState'
+import { PageHeader } from '@/components/page/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useMyWorkspaces, WorkspaceForm } from '@/features/workspaces'
@@ -53,12 +54,10 @@ function WorkspaceChooser() {
 
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-md flex-col justify-center gap-6 p-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Tạo không gian đầu tiên</h1>
-        <p className="text-muted-foreground">
-          Không gian là nơi chứa các toà nhà, phòng, người và đồ đạc của bạn. Có thể tạo thêm sau.
-        </p>
-      </header>
+      <PageHeader
+        title="Tạo không gian đầu tiên"
+        description="Không gian là nơi chứa các toà nhà, phòng, người và đồ đạc của bạn. Có thể tạo thêm sau."
+      />
       <WorkspaceForm onCreated={(workspace) => void navigate(`/w/${workspace.id}`, { replace: true })} />
       <Button variant="link" className="self-start px-0" onClick={signOut}>
         Đổi người dùng

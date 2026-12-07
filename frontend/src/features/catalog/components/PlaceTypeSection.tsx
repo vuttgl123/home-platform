@@ -1,18 +1,16 @@
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
-import { ErrorState } from '@/components/feedback/ErrorState'
 import { TextField } from '@/components/form/TextField'
+import { Section } from '@/components/page/Section'
 import { Button } from '@/components/ui/button'
-import { toast } from '@/components/ui/toast'
 
 import { placeTypeApi } from '../api'
 import { suggestTypeCode } from '../codeRules'
-import { useCatalogWrite, usePlaceTypes } from '../queries'
+import { usePlaceTypes } from '../queries'
 import type { PlaceType } from '../types'
-import { CatalogActions } from './CatalogActions'
 import { CatalogEntryDialog } from './CatalogEntryDialog'
-import { CatalogSection, CatalogTable, StatusBadge } from './CatalogSection'
+import { CatalogTable } from './CatalogTable'
 import { DeleteCatalogDialog } from './DeleteCatalogDialog'
 
 const CODE = /^[A-Z0-9_]+$/
@@ -22,49 +20,33 @@ export function PlaceTypeSection({ ws }: { ws: string }) {
   const types = usePlaceTypes(ws)
   const [editing, setEditing] = useState<PlaceType | 'new' | null>(null)
   const [deleting, setDeleting] = useState<PlaceType | null>(null)
-  const toggle = useCatalogWrite(ws, (type: PlaceType) =>
-    type.status === 'ARCHIVED' ? placeTypeApi.unarchive(ws, type.id) : placeTypeApi.archive(ws, type.id),
-  )
-  const rows = [...(types.data ?? [])].sort((a, b) => Number(a.status === 'ARCHIVED') - Number(b.status === 'ARCHIVED'))
 
   return (
-    <CatalogSection
+    <Section
       title="Loại địa điểm"
       description="Mỗi địa điểm thuộc một loại. Loại đã lưu trữ không chọn được cho địa điểm mới."
-      action={
+      actions={
         <Button variant="outline" onClick={() => setEditing('new')}>
           <PlusIcon aria-hidden="true" />
           Thêm loại
         </Button>
       }
     >
-      {types.error ? (
-        <ErrorState error={types.error} onRetry={() => void types.refetch()} />
-      ) : (
-        <CatalogTable headers={['Tên', 'Mã', 'Thứ tự', 'Trạng thái']}>
-          {rows.map((type) => (
-            <tr key={type.id} className={type.status === 'ARCHIVED' ? 'text-muted-foreground' : undefined}>
-              <td className="px-3 py-2 font-medium">{type.name}</td>
-              <td className="px-3 py-2 tabular-nums text-xs">{type.code}</td>
-              <td className="px-3 py-2">{type.sortOrder}</td>
-              <td className="px-3 py-2">
-                <StatusBadge archived={type.status === 'ARCHIVED'} />
-              </td>
-              <td className="px-3 py-2 text-right">
-                <CatalogActions
-                  label={type.name}
-                  archived={type.status === 'ARCHIVED'}
-                  onEdit={() => setEditing(type)}
-                  onToggleArchive={() =>
-                    toggle.mutate(type, { onError: (error) => toast.add({ title: error.detail, type: 'error' }) })
-                  }
-                  onDelete={() => setDeleting(type)}
-                />
-              </td>
-            </tr>
-          ))}
-        </CatalogTable>
-      )}
+      <CatalogTable
+        ws={ws}
+        label="Loại địa điểm"
+        query={types}
+        empty="Chưa có loại địa điểm nào."
+        columns={[
+          { header: 'Tên', phone: 'title', className: 'font-medium', cell: (type) => type.name },
+          { header: 'Mã', className: 'text-xs tabular-nums', cell: (type) => type.code },
+          { header: 'Thứ tự', align: 'end', cell: (type) => type.sortOrder },
+        ]}
+        nameOf={(type) => type.name}
+        setArchived={(type, archived) => (archived ? placeTypeApi.archive(ws, type.id) : placeTypeApi.unarchive(ws, type.id))}
+        onEdit={setEditing}
+        onDelete={setDeleting}
+      />
       {editing && (
         <PlaceTypeDialog
           ws={ws}
@@ -82,7 +64,7 @@ export function PlaceTypeSection({ ws }: { ws: string }) {
           onClose={() => setDeleting(null)}
         />
       )}
-    </CatalogSection>
+    </Section>
   )
 }
 

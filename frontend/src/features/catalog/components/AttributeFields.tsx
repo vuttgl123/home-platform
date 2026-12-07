@@ -1,11 +1,9 @@
-import { useId } from 'react'
 import { Controller, type Control, type FieldValues } from 'react-hook-form'
 
-import { DateInput } from '@/components/form/DateInput'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { Switch } from '@/components/ui/switch'
+import { SelectField } from '@/components/form/SelectField'
+import { SwitchField } from '@/components/form/SwitchField'
+import { TextField } from '@/components/form/TextField'
+import { Field, FieldError } from '@/components/ui/field'
 
 import { attributeDefaults } from '../attributes'
 import type { FieldDef } from '../types'
@@ -51,64 +49,33 @@ function AttributeField({
   defaultValue: string | boolean | undefined
   control: Control<FieldValues>
 }) {
-  const id = useId()
   return (
     <Controller
       name={`attributes.${def.fieldKey}`}
       control={control}
       defaultValue={defaultValue}
       render={({ field, fieldState }) => {
-        const invalid = fieldState.error ? true : undefined
-        const label = (
-          <FieldLabel htmlFor={id}>
-            {def.label}
-            {def.required && <span aria-hidden="true">*</span>}
-          </FieldLabel>
-        )
+        const error = fieldState.error?.message
         if (def.dataType === 'BOOLEAN') {
           return (
-            <Field orientation="horizontal" data-invalid={invalid}>
-              <Switch id={id} checked={field.value === true} onCheckedChange={field.onChange} onBlur={field.onBlur} />
-              {label}
-              {fieldState.error && <FieldError>{fieldState.error.message}</FieldError>}
+            <Field data-invalid={error ? true : undefined}>
+              <SwitchField label={def.label} checked={field.value === true} onChange={field.onChange} />
+              {error && <FieldError>{error}</FieldError>}
             </Field>
           )
         }
-        const common = {
-          id,
-          name: field.name,
-          ref: field.ref,
-          value: (field.value as string | undefined) ?? '',
-          onChange: field.onChange,
-          onBlur: field.onBlur,
-          'aria-invalid': invalid,
-          'aria-required': def.required || undefined,
+        const common = { ...field, value: (field.value as string | undefined) ?? '', label: def.label, required: def.required, error }
+        if (def.dataType === 'SELECT') {
+          return (
+            <SelectField
+              {...common}
+              options={[{ value: '', label: '—' }, ...(def.options ?? []).map((option) => ({ value: option, label: option }))]}
+            />
+          )
         }
-        return (
-          <Field data-invalid={invalid}>
-            {label}
-            {def.dataType === 'SELECT' ? (
-              <NativeSelect {...common} className="w-full">
-                <NativeSelectOption value="">—</NativeSelectOption>
-                {(def.options ?? []).map((option) => (
-                  <NativeSelectOption key={option} value={option}>
-                    {option}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            ) : def.dataType === 'DATE' ? (
-              <DateInput {...common} pickerLabel={`Chọn ${def.label} trên lịch`} />
-            ) : (
-              <Input
-                {...common}
-                type="text"
-                inputMode={def.dataType === 'NUMBER' ? 'decimal' : undefined}
-                placeholder={def.dataType === 'NUMBER' ? 'Ví dụ: 25 hoặc 25.5' : undefined}
-              />
-            )}
-            {fieldState.error && <FieldError>{fieldState.error.message}</FieldError>}
-          </Field>
-        )
+        if (def.dataType === 'DATE') return <TextField {...common} type="date" />
+        if (def.dataType === 'NUMBER') return <TextField {...common} inputMode="decimal" placeholder="Ví dụ: 25 hoặc 25.5" />
+        return <TextField {...common} />
       }}
     />
   )

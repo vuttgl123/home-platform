@@ -15,9 +15,9 @@ export function CapacityWarning({ placeName, check }: { placeName: string; check
     ? `; ngày ${formatDate(check.peakDate)} đã có ${formatNumber(check.peak)} người`
     : ''
   return (
-    <Alert className="border-warning/40 bg-warning/10 text-foreground">
-      <TriangleAlertIcon className="text-warning" />
-      <AlertDescription className="text-foreground">
+    <Alert variant="warning">
+      <TriangleAlertIcon aria-hidden="true" />
+      <AlertDescription>
         {`${placeName} chứa ${formatNumber(check.capacity)} người${crowded}. Vẫn lưu được.`}
       </AlertDescription>
     </Alert>

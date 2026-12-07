@@ -5,9 +5,9 @@ import { useParams, useSearchParams } from 'react-router'
 import type { CursorList } from '@/api'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { NotFoundState } from '@/components/feedback/NotFoundState'
+import { SwitchField } from '@/components/form/SwitchField'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AttributeView, useFieldDefs, usePlaceTypes } from '@/features/catalog'
 import { ITEM_STATUS_LABEL, useItemsAtPlace, useItemsInSubtree } from '@/features/items'
@@ -79,14 +79,11 @@ export function PlacePrintPage() {
           <PrinterIcon aria-hidden="true" />
           In
         </Button>
-        <label className="flex items-center gap-2">
-          <Switch
-            checked={subtree}
-            onCheckedChange={(on) => setSearchParams(on ? { subtree: '1' } : {}, { replace: true })}
-            aria-label="Kể cả bên trong"
-          />
-          Kể cả bên trong
-        </label>
+        <SwitchField
+          label="Kể cả bên trong"
+          checked={subtree}
+          onChange={(on) => setSearchParams(on ? { subtree: '1' } : {}, { replace: true })}
+        />
         {!ready && <span className="text-muted-foreground">Đang tải đủ các danh sách…</span>}
       </div>
 

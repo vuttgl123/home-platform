@@ -1,11 +1,11 @@
 import { FileUpIcon, MapPinIcon, PlusIcon, TagsIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
 
+import { ButtonLink } from '@/components/common/ButtonLink'
+import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { FormError } from '@/components/form/FormError'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePlaceTypes, useSetupWorkspace } from '@/features/catalog'
 import { OverviewPage, useOverview } from '@/features/overview'
@@ -52,50 +52,44 @@ export function WorkspaceHomePage() {
     return <OverviewPage ws={workspaceId} overview={overview.data} />
   }
   return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <MapPinIcon aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle>Chọn một địa điểm trên cây</EmptyTitle>
-        <EmptyDescription>Thông tin, người ở và đồ đạc của địa điểm sẽ hiện ở đây.</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button onClick={() => setAdding(true)}>
-            <PlusIcon aria-hidden="true" />
-            Thêm địa điểm
-          </Button>
-          <Link to={`/w/${workspaceId}/import`} className={buttonVariants({ variant: 'outline' })}>
-            <FileUpIcon aria-hidden="true" />
-            Nhập từ Excel
-          </Link>
-        </div>
-      </EmptyContent>
+    <>
+      <EmptyState
+        icon={MapPinIcon}
+        title="Chọn một địa điểm trên cây"
+        description="Thông tin, người ở và đồ đạc của địa điểm sẽ hiện ở đây."
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button onClick={() => setAdding(true)}>
+              <PlusIcon aria-hidden="true" />
+              Thêm địa điểm
+            </Button>
+            <ButtonLink to={`/w/${workspaceId}/import`} variant="outline">
+              <FileUpIcon aria-hidden="true" />
+              Nhập từ Excel
+            </ButtonLink>
+          </div>
+        }
+      />
       <PlaceFormDialog ws={workspaceId} mode="create" parent={null} open={adding} onOpenChange={setAdding} />
-    </Empty>
+    </>
   )
 }
 
 function SetupNotice({ workspaceId }: { workspaceId: string }) {
   const setup = useSetupWorkspace(workspaceId)
   return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <TagsIcon aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle>Không gian chưa có danh mục</EmptyTitle>
-        <EmptyDescription>
-          Cần có loại địa điểm (toà nhà, tầng, phòng…) trước khi thêm địa điểm đầu tiên.
-        </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <FormError messages={setup.error ? [setup.error.detail] : []} />
-        <Button disabled={setup.isPending} onClick={() => setup.mutate()}>
-          Tạo danh mục mặc định
-        </Button>
-      </EmptyContent>
-    </Empty>
+    <EmptyState
+      icon={TagsIcon}
+      title="Không gian chưa có danh mục"
+      description="Cần có loại địa điểm (toà nhà, tầng, phòng…) trước khi thêm địa điểm đầu tiên."
+      action={
+        <>
+          <FormError messages={setup.error ? [setup.error.detail] : []} />
+          <Button disabled={setup.isPending} onClick={() => setup.mutate()}>
+            Tạo danh mục mặc định
+          </Button>
+        </>
+      }
+    />
   )
 }
