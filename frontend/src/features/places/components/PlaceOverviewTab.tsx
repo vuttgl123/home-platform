@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { InfoCard, InfoList } from '@/components/common/InfoCard'
+import { InfoCard, InfoList } from '@/components/page/InfoCard'
 import { AttributeView, useFieldDefs } from '@/features/catalog'
 import { formatDateTime } from '@/lib/format'
 

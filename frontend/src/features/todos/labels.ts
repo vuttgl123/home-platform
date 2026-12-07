@@ -1,6 +1,6 @@
 import { CalendarClockIcon, CalendarIcon, LogOutIcon, ShieldCheckIcon, WrenchIcon, type LucideIcon } from 'lucide-react'
 
-import type { Tone } from '@/components/common/ToneBadge'
+import type { Tone } from '@/components/data/ToneBadge'
 import { daysBetween } from '@/lib/dates'
 import { formatDate } from '@/lib/format'
 

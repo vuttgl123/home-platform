@@ -1,4 +1,4 @@
-import { NotFoundState } from '@/components/common/NotFoundState'
+import { NotFoundState } from '@/components/feedback/NotFoundState'
 
 /** Đường dẫn không ứng với trang nào. */
 export function NotFoundPage() {

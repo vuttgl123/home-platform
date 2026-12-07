@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 
 import { Spinner } from '@/components/ui/spinner'
 import { ExportButton } from '@/features/exports'
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 
 const ACCEPT = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 

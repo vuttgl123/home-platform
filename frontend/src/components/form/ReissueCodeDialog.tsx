@@ -1,6 +1,6 @@
 import type { ApiError } from '@/api'
-import { FormError } from '@/components/common/FormError'
-import { VersionConflictAlert } from '@/components/common/VersionConflictAlert'
+import { FormError } from '@/components/form/FormError'
+import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
 import {
   AlertDialog,
   AlertDialogAction,

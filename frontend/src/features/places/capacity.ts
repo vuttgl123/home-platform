@@ -1,4 +1,4 @@
-import type { Tone } from '@/components/common/ToneBadge'
+import type { Tone } from '@/components/data/ToneBadge'
 import { formatNumber } from '@/lib/format'
 
 /** Chữ mô tả sức chứa và số người đang ở; dùng cả ở trang in (không màu). */

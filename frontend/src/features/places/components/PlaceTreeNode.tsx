@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import { Link } from 'react-router'
 
 import type { CursorList } from '@/api'
-import { LoadMoreButton } from '@/components/common/LoadMoreButton'
+import { LoadMoreButton } from '@/components/data/LoadMoreButton'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 

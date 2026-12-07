@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { ToneBadge } from '@/components/common/ToneBadge'
+import { ToneBadge } from '@/components/data/ToneBadge'
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useItemQuickFind } from '@/features/items'

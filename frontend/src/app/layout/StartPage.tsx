@@ -1,6 +1,6 @@
 import { Navigate, useLocation, useNavigate } from 'react-router'
 
-import { ErrorState } from '@/components/common/ErrorState'
+import { ErrorState } from '@/components/feedback/ErrorState'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useMyWorkspaces, WorkspaceForm } from '@/features/workspaces'

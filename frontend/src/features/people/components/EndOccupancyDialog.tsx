@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { FormError } from '@/components/common/FormError'
-import { TextField } from '@/components/common/TextField'
+import { FormError } from '@/components/form/FormError'
+import { TextField } from '@/components/form/TextField'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toast'

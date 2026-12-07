@@ -1,4 +1,4 @@
-import { ToneBadge } from '@/components/common/ToneBadge'
+import { ToneBadge } from '@/components/data/ToneBadge'
 
 import { capacityText, capacityTone } from '../capacity'
 

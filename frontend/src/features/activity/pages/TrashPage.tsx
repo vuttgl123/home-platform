@@ -1,8 +1,8 @@
 import { Link, useParams, useSearchParams } from 'react-router'
 
 import { currentUserId } from '@/api'
-import { ErrorState } from '@/components/common/ErrorState'
-import { LoadMoreButton } from '@/components/common/LoadMoreButton'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { LoadMoreButton } from '@/components/data/LoadMoreButton'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatDateTime } from '@/lib/format'

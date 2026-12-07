@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { Link } from 'react-router'
 
 import { CoverImage } from '@/components/common/CoverImage'
-import { ToneBadge } from '@/components/common/ToneBadge'
+import { ToneBadge } from '@/components/data/ToneBadge'
 import { Badge } from '@/components/ui/badge'
 import {
   Breadcrumb,

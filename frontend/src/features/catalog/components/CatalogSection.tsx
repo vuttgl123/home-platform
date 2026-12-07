@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { ToneBadge } from '@/components/common/ToneBadge'
+import { ToneBadge } from '@/components/data/ToneBadge'
 
 /** Một phần của trang danh mục: tiêu đề, nút thêm, và bảng. */
 export function CatalogSection({

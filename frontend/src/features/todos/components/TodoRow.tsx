@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { ToneBadge } from '@/components/common/ToneBadge'
+import { ToneBadge } from '@/components/data/ToneBadge'
 import { todayInBusinessZone } from '@/lib/dates'
 
 import { TODO_KIND_ICON, TODO_KIND_LABEL, dueLabel, todoContext, todoHref } from '../labels'

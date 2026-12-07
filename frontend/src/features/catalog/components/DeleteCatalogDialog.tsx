@@ -1,4 +1,4 @@
-import { FormError } from '@/components/common/FormError'
+import { FormError } from '@/components/form/FormError'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,

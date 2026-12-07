@@ -1,9 +1,9 @@
 import { useState } from 'react'
 
-import { ToneBadge } from '@/components/common/ToneBadge'
+import { ToneBadge } from '@/components/data/ToneBadge'
 import { currentUserId } from '@/api'
-import { ErrorState } from '@/components/common/ErrorState'
-import { LoadMoreButton } from '@/components/common/LoadMoreButton'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { LoadMoreButton } from '@/components/data/LoadMoreButton'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'

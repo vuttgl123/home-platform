@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { InfoCard } from '@/components/common/InfoCard'
+import { InfoCard } from '@/components/page/InfoCard'
 import { WithTooltip } from '@/components/common/WithTooltip'
 import { todayInBusinessZone } from '@/lib/dates'
 import { cn } from 'cn'

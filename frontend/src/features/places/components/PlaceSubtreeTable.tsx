@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
 
-import { ToneBadge } from '@/components/common/ToneBadge'
-import { ErrorState } from '@/components/common/ErrorState'
-import { LoadMoreButton } from '@/components/common/LoadMoreButton'
+import { ToneBadge } from '@/components/data/ToneBadge'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { LoadMoreButton } from '@/components/data/LoadMoreButton'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePlaceTypes } from '@/features/catalog'
 

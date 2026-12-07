@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { FormError } from '@/components/common/FormError'
+import { FormError } from '@/components/form/FormError'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toast'

@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 
 const STEPS = ['Chọn file', 'Xem trước', 'Nhập'] as const
 

@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Controller, type Control, type FieldValues } from 'react-hook-form'
 
-import { DateInput } from '@/components/common/DateInput'
+import { DateInput } from '@/components/form/DateInput'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'

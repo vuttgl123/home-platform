@@ -1,8 +1,8 @@
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
-import { ErrorState } from '@/components/common/ErrorState'
-import { TextField } from '@/components/common/TextField'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { TextField } from '@/components/form/TextField'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
 

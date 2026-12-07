@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
-import { ErrorState } from '@/components/common/ErrorState'
-import { ToneBadge } from '@/components/common/ToneBadge'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { ToneBadge } from '@/components/data/ToneBadge'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import { usePhotos, useReorderPhotos, useUploadPhoto } from '../queries'

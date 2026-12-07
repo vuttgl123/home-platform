@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
-import { FormError } from '@/components/common/FormError'
-import { VersionConflictAlert } from '@/components/common/VersionConflictAlert'
+import { FormError } from '@/components/form/FormError'
+import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toast'

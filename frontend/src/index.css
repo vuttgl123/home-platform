@@ -51,6 +51,9 @@
   --chart-4: var(--info);
   --chart-5: var(--violet);
   --radius: 0.625rem;
+  /* Chiều cao của mọi nút, ô nhập, ô chọn. Màn hình cảm ứng có bản cao hơn ở khối `pointer: coarse`. */
+  --control-height: 2.25rem;
+  --control-height-sm: 2rem;
   /* Thanh bên luôn tối (nó mang lớp `dark`), nên các giá trị này ở khối `.dark` mới được dùng. */
   --sidebar: oklch(0.23 0.035 212);
   --sidebar-foreground: oklch(0.92 0.015 200);
@@ -113,6 +116,14 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Bấm bằng ngón tay: điều khiển cao 44px, bản nhỏ 40px. */
+@media (pointer: coarse) {
+  :root {
+    --control-height: 2.75rem;
+    --control-height-sm: 2.5rem;
+  }
 }
 
 /* Chế độ tối, và "đảo tối" của thanh bên ở mọi chế độ. Màu ngữ nghĩa sáng hơn để giữ tương phản. */

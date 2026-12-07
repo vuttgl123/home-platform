@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { useState } from 'react'
 
 import { currentUserId } from '@/api'
-import { FormError } from '@/components/common/FormError'
+import { FormError } from '@/components/form/FormError'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'

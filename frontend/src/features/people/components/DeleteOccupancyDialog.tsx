@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 
-import { FormError } from '@/components/common/FormError'
+import { FormError } from '@/components/form/FormError'
 import {
   AlertDialog,
   AlertDialogAction,

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { ReissueCodeDialog } from '@/components/common/ReissueCodeDialog'
+import { ReissueCodeDialog } from '@/components/form/ReissueCodeDialog'
 import { toast } from '@/components/ui/toast'
 
 import { useFetchFreshPlace, useReissuePlaceCode } from '../queries'

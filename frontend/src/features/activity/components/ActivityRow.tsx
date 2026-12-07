@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { ToneBadge } from '@/components/common/ToneBadge'
+import { ToneBadge } from '@/components/data/ToneBadge'
 import { Badge } from '@/components/ui/badge'
 import { ACTION_LABEL, ACTION_TONE } from '@/features/history'
 import { UserChip } from '@/features/users'

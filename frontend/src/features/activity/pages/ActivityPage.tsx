@@ -1,9 +1,9 @@
 import { useId } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 
-import { ErrorState } from '@/components/common/ErrorState'
-import { LoadMoreButton } from '@/components/common/LoadMoreButton'
-import { TextField } from '@/components/common/TextField'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { LoadMoreButton } from '@/components/data/LoadMoreButton'
+import { TextField } from '@/components/form/TextField'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'

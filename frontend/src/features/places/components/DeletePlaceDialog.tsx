@@ -2,9 +2,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { deletedToast } from '@/components/common/deletedToast'
-import { FormError } from '@/components/common/FormError'
-import { VersionConflictAlert } from '@/components/common/VersionConflictAlert'
+import { deletedToast } from '@/components/feedback/deletedToast'
+import { FormError } from '@/components/form/FormError'
+import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
 import {
   AlertDialog,
   AlertDialogAction,

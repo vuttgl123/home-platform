@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Link } from 'react-router'
 
-import { ErrorState } from '@/components/common/ErrorState'
+import { ErrorState } from '@/components/feedback/ErrorState'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import { useRecentActivity } from '../queries'
