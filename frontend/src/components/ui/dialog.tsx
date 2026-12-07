@@ -123,6 +123,17 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+/** Phần giữa nội dung và hàng nút: lỗi, cảnh báo. Không cuộn theo nội dung; không có gì thì ẩn. */
+function DialogNotice({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-notice"
+      className={cn("flex shrink-0 flex-col gap-2 px-5 pb-4 empty:hidden", className)}
+      {...props}
+    />
+  )
+}
+
 function DialogFooter({
   className,
   showCloseButton = false,
@@ -187,6 +198,7 @@ export {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogNotice,
   DialogOverlay,
   DialogPortal,
   DialogTitle,

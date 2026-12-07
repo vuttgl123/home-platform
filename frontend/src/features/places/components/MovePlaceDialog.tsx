@@ -1,9 +1,9 @@
 import { useState } from 'react'
 
-import { FormError } from '@/components/form/FormError'
-import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
+import { useReload } from '@/components/form/useReload'
+import { writeFailure } from '@/components/form/writeFailure'
 import { toast } from '@/components/ui/toast'
 
 import { useFetchFreshPlace, useMovePlace } from '../queries'
@@ -26,15 +26,15 @@ export function MovePlaceDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Di chuyển {place.name}</DialogTitle>
-          <DialogDescription>Mọi chỗ, người và đồ đạc bên trong đi theo nó.</DialogDescription>
-        </DialogHeader>
-        <MoveForm ws={ws} place={place} onDone={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="md"
+      title={`Di chuyển ${place.name}`}
+      description="Mọi chỗ, người và đồ đạc bên trong đi theo nó."
+    >
+      <MoveForm ws={ws} place={place} onDone={() => onOpenChange(false)} />
+    </FormDialog>
   )
 }
 
@@ -42,18 +42,10 @@ function MoveForm({ ws, place, onDone }: { ws: string; place: PlaceDetail; onDon
   const [target, setTarget] = useState<PlaceChoice | null>(null)
   const move = useMovePlace(ws)
   const fetchFresh = useFetchFreshPlace(ws)
-  const [reloading, setReloading] = useState(false)
-  const conflict = move.error?.isVersionConflict === true
-
-  async function reload() {
-    setReloading(true)
-    try {
-      await fetchFresh(place.id)
-      move.reset()
-    } finally {
-      setReloading(false)
-    }
-  }
+  const reload = useReload(async () => {
+    await fetchFresh(place.id)
+    move.reset()
+  })
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -70,7 +62,14 @@ function MoveForm({ ws, place, onDone }: { ws: string; place: PlaceDetail; onDon
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
+    <DialogForm
+      onSubmit={submit}
+      onCancel={onDone}
+      submitLabel="Chuyển"
+      pending={move.isPending}
+      disabled={target == null}
+      {...writeFailure(move.error, reload)}
+    >
       {/* Không gợi ý chính nó, cũng không gợi ý chỗ đang chứa nó (chuyển vào đó là không đổi gì). */}
       <PlacePicker
         ws={ws}
@@ -79,16 +78,6 @@ function MoveForm({ ws, place, onDone }: { ws: string; place: PlaceDetail; onDon
         value={target}
         onChange={setTarget}
       />
-      {conflict && <VersionConflictAlert onReload={() => void reload()} isReloading={reloading} />}
-      <FormError messages={move.error && !conflict ? [move.error.detail] : []} />
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Huỷ
-        </Button>
-        <Button type="submit" disabled={target == null || move.isPending || conflict}>
-          Chuyển
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   )
 }

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { FormDialog } from '@/components/form/FormDialog'
 
 import { WorkspaceForm } from './WorkspaceForm'
 
@@ -8,22 +8,20 @@ import { WorkspaceForm } from './WorkspaceForm'
 export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const navigate = useNavigate()
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Tạo không gian</DialogTitle>
-          <DialogDescription>
-            Mỗi không gian có cây địa điểm, người và đồ đạc riêng, cùng một bộ danh mục mặc định.
-          </DialogDescription>
-        </DialogHeader>
-        <WorkspaceForm
-          onCancel={() => onOpenChange(false)}
-          onCreated={(workspace) => {
-            onOpenChange(false)
-            void navigate(`/w/${workspace.id}`)
-          }}
-        />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="md"
+      title="Tạo không gian"
+      description="Mỗi không gian có cây địa điểm, người và đồ đạc riêng, cùng một bộ danh mục mặc định."
+    >
+      <WorkspaceForm
+        onCancel={() => onOpenChange(false)}
+        onCreated={(workspace) => {
+          onOpenChange(false)
+          void navigate(`/w/${workspace.id}`)
+        }}
+      />
+    </FormDialog>
   )
 }

@@ -1,9 +1,8 @@
 import { useState } from 'react'
 
-import { FormError } from '@/components/form/FormError'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
 import { TextField } from '@/components/form/TextField'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toast'
 import { todayInBusinessZone } from '@/lib/dates'
 import { formatDate } from '@/lib/format'
@@ -25,15 +24,15 @@ export function EndOwnershipDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{ownership.personFullName} thôi sở hữu</DialogTitle>
-          <DialogDescription>Không còn sở hữu {ownership.placeName}. Dòng vẫn được giữ trong lịch sử.</DialogDescription>
-        </DialogHeader>
-        <EndForm ws={ws} ownership={ownership} onDone={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="sm"
+      title={`${ownership.personFullName} thôi sở hữu`}
+      description={`Không còn sở hữu ${ownership.placeName}. Dòng vẫn được giữ trong lịch sử.`}
+    >
+      <EndForm ws={ws} ownership={ownership} onDone={() => onOpenChange(false)} />
+    </FormDialog>
   )
 }
 
@@ -66,7 +65,13 @@ function EndForm({ ws, ownership, onDone }: { ws: string; ownership: Ownership; 
 
   const serverError = end.error ? (end.error.isVersionConflict ? STALE_ROW : end.error.detail) : null
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <DialogForm
+      onSubmit={submit}
+      onCancel={onDone}
+      submitLabel="Thôi sở hữu"
+      pending={end.isPending}
+      errors={serverError ? [serverError] : []}
+    >
       <TextField
         label="Ngày cuối cùng còn sở hữu"
         type="date"
@@ -74,15 +79,6 @@ function EndForm({ ws, ownership, onDone }: { ws: string; ownership: Ownership; 
         onChange={(event) => setDate(event.target.value)}
         error={error ?? undefined}
       />
-      <FormError messages={serverError ? [serverError] : []} />
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Huỷ
-        </Button>
-        <Button type="submit" disabled={end.isPending}>
-          Thôi sở hữu
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   )
 }

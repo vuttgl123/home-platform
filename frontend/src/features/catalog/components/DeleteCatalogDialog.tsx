@@ -1,15 +1,4 @@
-import { FormError } from '@/components/form/FormError'
-import { Button } from '@/components/ui/button'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/form/ConfirmDialog'
 import { toast } from '@/components/ui/toast'
 
 import { useCatalogWrite } from '../queries'
@@ -35,50 +24,27 @@ export function DeleteCatalogDialog({
   const archiving = useCatalogWrite(ws, archive)
   const inUse = deletion.error?.status === 409
 
+  function confirm() {
+    const write = inUse ? archiving : deletion
+    write.mutate(undefined, {
+      onSuccess: () => {
+        toast.add({ title: `${inUse ? 'Đã lưu trữ' : 'Đã xoá'} ${name}`, type: 'success' })
+        onClose()
+      },
+    })
+  }
+
   return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Xoá {name}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Chỉ xoá được khi chưa bản ghi nào dùng nó. Mục tuỳ biến riêng của nó bị xoá theo.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <FormError messages={deletion.error ? [deletion.error.detail] : archiving.error ? [archiving.error.detail] : []} />
-        <AlertDialogFooter>
-          <AlertDialogCancel>Huỷ</AlertDialogCancel>
-          {inUse ? (
-            <Button
-              disabled={archiving.isPending}
-              onClick={() =>
-                archiving.mutate(undefined, {
-                  onSuccess: () => {
-                    toast.add({ title: `Đã lưu trữ ${name}`, type: 'success' })
-                    onClose()
-                  },
-                })
-              }
-            >
-              Lưu trữ thay vì xoá
-            </Button>
-          ) : (
-            <AlertDialogAction
-              variant="destructive"
-              disabled={deletion.isPending}
-              onClick={() =>
-                deletion.mutate(undefined, {
-                  onSuccess: () => {
-                    toast.add({ title: `Đã xoá ${name}`, type: 'success' })
-                    onClose()
-                  },
-                })
-              }
-            >
-              Xoá
-            </AlertDialogAction>
-          )}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={`Xoá ${name}?`}
+      description="Chỉ xoá được khi chưa bản ghi nào dùng nó. Mục tuỳ biến riêng của nó bị xoá theo."
+      confirmLabel={inUse ? 'Lưu trữ thay vì xoá' : 'Xoá'}
+      destructive={!inUse}
+      pending={deletion.isPending || archiving.isPending}
+      error={archiving.error ?? deletion.error}
+      onConfirm={confirm}
+    />
   )
 }

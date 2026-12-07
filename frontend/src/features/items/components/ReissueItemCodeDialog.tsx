@@ -1,10 +1,9 @@
-import { useState } from 'react'
-
 import { ReissueCodeDialog } from '@/components/form/ReissueCodeDialog'
 import { toast } from '@/components/ui/toast'
 
-import { useFetchFreshItem, useReissueItemCode } from '../queries'
+import { useReissueItemCode } from '../queries'
 import type { ItemDetail } from '../types'
+import { useItemReload } from './useItemReload'
 
 /** "Cấp mã mới" (hoặc "Cấp mã" khi chưa có) cho một món đồ chưa gỡ. */
 export function ReissueItemCodeDialog({
@@ -19,30 +18,17 @@ export function ReissueItemCodeDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const reissue = useReissueItemCode(ws)
-  const fetchFresh = useFetchFreshItem(ws)
-  const [reloading, setReloading] = useState(false)
-
-  async function reload() {
-    setReloading(true)
-    try {
-      await fetchFresh(item.id)
-      reissue.reset()
-    } finally {
-      setReloading(false)
-    }
-  }
+  const reload = useItemReload(ws, item, reissue.reset)
 
   return (
     <ReissueCodeDialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) reissue.reset()
-        onOpenChange(next)
-      }}
+      onOpenChange={onOpenChange}
       name={item.name}
       code={item.code ?? null}
-      isPending={reissue.isPending}
+      pending={reissue.isPending}
       error={reissue.error}
+      reload={reload}
       onConfirm={() =>
         reissue.mutate(item, {
           onSuccess: (updated) => {
@@ -51,8 +37,7 @@ export function ReissueItemCodeDialog({
           },
         })
       }
-      onReload={() => void reload()}
-      isReloading={reloading}
+      onClose={reissue.reset}
     />
   )
 }

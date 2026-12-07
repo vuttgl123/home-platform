@@ -1,7 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 import { photoAlt } from '../photoText'
 import type { Photo } from '../types'
@@ -31,7 +31,7 @@ export function PhotoViewer({
   return (
     <Dialog open={current != null} onOpenChange={(open) => !open && onIndexChange(null)}>
       <DialogContent
-        className="max-h-[95svh] gap-3 sm:max-w-4xl"
+        size="xl"
         onKeyDown={(event) => {
           if (event.key === 'ArrowRight') go(1)
           if (event.key === 'ArrowLeft') go(-1)
@@ -42,14 +42,12 @@ export function PhotoViewer({
             <DialogHeader>
               <DialogTitle className="tabular-nums">{`Ảnh ${index + 1} / ${photos.length}`}</DialogTitle>
             </DialogHeader>
-            <div className="flex min-h-0 items-center justify-center rounded-lg bg-muted">
-              <img
-                src={photoUrl(ws, current.fileId)}
-                alt={photoAlt(current, index)}
-                className="max-h-[70svh] w-auto max-w-full object-contain"
-              />
-            </div>
-            <div className="flex items-center justify-between gap-3">
+            <DialogBody>
+              <div className="flex items-center justify-center rounded-lg bg-muted">
+                <img src={photoUrl(ws, current.fileId)} alt={photoAlt(current, index)} className="max-h-[70svh] w-auto max-w-full object-contain" />
+              </div>
+            </DialogBody>
+            <DialogFooter className="items-center gap-3 max-sm:*:flex-initial sm:justify-between">
               <Button variant="outline" size="icon" aria-label="Ảnh trước" disabled={index === 0} onClick={() => go(-1)}>
                 <ChevronLeftIcon aria-hidden="true" />
               </Button>
@@ -63,7 +61,7 @@ export function PhotoViewer({
               >
                 <ChevronRightIcon aria-hidden="true" />
               </Button>
-            </div>
+            </DialogFooter>
           </>
         )}
       </DialogContent>

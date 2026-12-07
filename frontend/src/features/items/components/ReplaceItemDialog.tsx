@@ -3,15 +3,14 @@ import { useState } from 'react'
 import { useForm, type Resolver } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 
-import { FormError } from '@/components/form/FormError'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
+import { SwitchField } from '@/components/form/SwitchField'
 import { TextField } from '@/components/form/TextField'
-import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Switch } from '@/components/ui/switch'
+import { writeFailure } from '@/components/form/writeFailure'
 import { toast } from '@/components/ui/toast'
 import type { FieldDef } from '@/features/catalog'
-import { PlacePicker, type PlaceChoice } from '@/features/places'
+import { PlaceField, type PlaceSearchResult } from '@/features/places'
 import { todayInBusinessZone } from '@/lib/dates'
 
 import { useReplaceItem } from '../queries'
@@ -39,15 +38,14 @@ export function ReplaceItemDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Thay {item.name}</DialogTitle>
-          <DialogDescription>Món cũ được gỡ và trỏ tới món mới; cả hai đều còn trong lịch sử.</DialogDescription>
-        </DialogHeader>
-        <ReplaceForm ws={ws} item={item} onDone={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Thay ${item.name}`}
+      description="Món cũ được gỡ và trỏ tới món mới; cả hai đều còn trong lịch sử."
+    >
+      <ReplaceForm ws={ws} item={item} onDone={() => onOpenChange(false)} />
+    </FormDialog>
   )
 }
 
@@ -71,19 +69,18 @@ function ReplaceForm({ ws, item, onDone }: { ws: string; item: ItemDetail; onDon
   const [removedAt, setRemovedAt] = useState(todayInBusinessZone())
   const [dateError, setDateError] = useState<string | null>(null)
   const [elsewhere, setElsewhere] = useState(false)
-  const [target, setTarget] = useState<PlaceChoice | null>(null)
+  const [target, setTarget] = useState<PlaceSearchResult | null>(null)
   const [placeError, setPlaceError] = useState<string | null>(null)
   const replace = useReplaceItem(ws)
-  const conflict = replace.error?.isVersionConflict === true
-  const { reload, reloading } = useItemReload(ws, item, replace.reset)
+  const reload = useItemReload(ws, item, replace.reset)
 
   const submit = form.handleSubmit((values) => {
     const problem = removalDateError(removedAt, item)
     setDateError(problem)
-    const missingPlace = elsewhere && target?.kind !== 'place'
+    const missingPlace = elsewhere && target == null
     setPlaceError(missingPlace ? 'Chọn chỗ đặt món mới' : null)
     if (problem || missingPlace) return
-    const placeId = elsewhere && target?.kind === 'place' ? target.place.id : undefined
+    const placeId = elsewhere ? target?.id : undefined
     replace.mutate(
       { item, removedAt, replacement: { ...itemPayload(values, defs, null), placeId } },
       {
@@ -97,7 +94,14 @@ function ReplaceForm({ ws, item, onDone }: { ws: string; item: ItemDetail; onDon
   })
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <DialogForm
+      onSubmit={submit}
+      onCancel={onDone}
+      submitLabel="Thay"
+      pending={replace.isPending}
+      disabled={!loaded.ready}
+      {...writeFailure(replace.error, reload)}
+    >
       <ItemFields ws={ws} form={form} defs={defs} />
       {item.ownerName && <p className="text-sm text-muted-foreground">Món mới cũng là của {item.ownerName}.</p>}
       <TextField
@@ -107,26 +111,24 @@ function ReplaceForm({ ws, item, onDone }: { ws: string; item: ItemDetail; onDon
         onChange={(event) => setRemovedAt(event.target.value)}
         error={dateError ?? undefined}
       />
-      <label className="flex items-center gap-2 text-sm">
-        <Switch checked={elsewhere} onCheckedChange={setElsewhere} aria-label="Đặt món mới ở chỗ khác" />
+      <SwitchField label="Đặt món mới ở chỗ khác" checked={elsewhere} onChange={setElsewhere}>
         Đặt món mới ở chỗ khác (mặc định ở {item.placeName})
-      </label>
+      </SwitchField>
       {elsewhere && (
-        <div className="flex flex-col gap-1">
-          <PlacePicker ws={ws} exclude={[item.placeId]} value={target} onChange={setTarget} label="Tìm địa điểm" />
-          {placeError && <p className="text-sm text-destructive">{placeError}</p>}
-        </div>
+        <PlaceField
+          ws={ws}
+          label="Chỗ đặt món mới"
+          searchLabel="Tìm địa điểm"
+          required
+          exclude={[item.placeId]}
+          error={placeError ?? undefined}
+          value={target}
+          onChange={(place) => {
+            setTarget(place)
+            setPlaceError(null)
+          }}
+        />
       )}
-      {conflict && <VersionConflictAlert onReload={reload} isReloading={reloading} />}
-      <FormError messages={replace.error && !conflict ? [replace.error.detail] : []} />
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Huỷ
-        </Button>
-        <Button type="submit" disabled={replace.isPending || conflict || !loaded.ready}>
-          Thay
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   )
 }

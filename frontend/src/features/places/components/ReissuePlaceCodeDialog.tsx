@@ -1,6 +1,5 @@
-import { useState } from 'react'
-
 import { ReissueCodeDialog } from '@/components/form/ReissueCodeDialog'
+import { useReload } from '@/components/form/useReload'
 import { toast } from '@/components/ui/toast'
 
 import { useFetchFreshPlace, useReissuePlaceCode } from '../queries'
@@ -20,29 +19,20 @@ export function ReissuePlaceCodeDialog({
 }) {
   const reissue = useReissuePlaceCode(ws)
   const fetchFresh = useFetchFreshPlace(ws)
-  const [reloading, setReloading] = useState(false)
-
-  async function reload() {
-    setReloading(true)
-    try {
-      await fetchFresh(place.id)
-      reissue.reset()
-    } finally {
-      setReloading(false)
-    }
-  }
+  const reload = useReload(async () => {
+    await fetchFresh(place.id)
+    reissue.reset()
+  })
 
   return (
     <ReissueCodeDialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) reissue.reset()
-        onOpenChange(next)
-      }}
+      onOpenChange={onOpenChange}
       name={place.name}
       code={place.code ?? null}
-      isPending={reissue.isPending}
+      pending={reissue.isPending}
       error={reissue.error}
+      reload={reload}
       onConfirm={() =>
         reissue.mutate(place, {
           onSuccess: (updated) => {
@@ -51,8 +41,7 @@ export function ReissuePlaceCodeDialog({
           },
         })
       }
-      onReload={() => void reload()}
-      isReloading={reloading}
+      onClose={reissue.reset}
     />
   )
 }

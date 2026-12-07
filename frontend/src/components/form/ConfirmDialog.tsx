@@ -21,6 +21,7 @@ import { VersionConflictAlert } from './VersionConflictAlert'
  *
  * @param error lỗi của lệnh ghi, hoặc câu đã viết sẵn. Lỗi 409 "đã có người sửa" mà có `onReload` thì
  *   hiện nút "Tải bản mới" và khoá nút xác nhận.
+ * @param onClose chạy khi người dùng đóng hộp; đưa `reset` của lệnh ghi vào đây để lần mở sau không còn lỗi cũ
  * @param children nội dung thêm dưới mô tả
  */
 export function ConfirmDialog({
@@ -36,6 +37,7 @@ export function ConfirmDialog({
   onReload,
   isReloading = false,
   onConfirm,
+  onClose,
   children,
 }: {
   open: boolean
@@ -50,12 +52,19 @@ export function ConfirmDialog({
   onReload?: () => void
   isReloading?: boolean
   onConfirm: () => void
+  onClose?: () => void
   children?: ReactNode
 }) {
   const conflict = onReload != null && error != null && typeof error !== 'string' && error.isVersionConflict
   const message = error == null || conflict ? null : typeof error === 'string' ? error : error.detail
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose?.()
+        onOpenChange(next)
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>

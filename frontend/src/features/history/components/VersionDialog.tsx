@@ -1,12 +1,12 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 
+import { ViewDialog } from '@/components/common/ViewDialog'
+import { ListSkeleton } from '@/components/feedback/ListSkeleton'
 import { FormError } from '@/components/form/FormError'
+import { TextField } from '@/components/form/TextField'
+import { useReload } from '@/components/form/useReload'
 import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/components/ui/toast'
 
 import { useRestoreVersion, useVersion } from '../queries'
@@ -43,20 +43,13 @@ export function VersionDialog<Snapshot>({
   const restore = useRestoreVersion(ws, kind, id)
   const [confirming, setConfirming] = useState(false)
   const [note, setNote] = useState('')
-  const [reloading, setReloading] = useState(false)
-  const noteId = useId()
   const isCurrent = versionNo === currentVersion
   const conflict = restore.error?.isVersionConflict === true
 
-  async function reload() {
-    setReloading(true)
-    try {
-      await onReload()
-      restore.reset()
-    } finally {
-      setReloading(false)
-    }
-  }
+  const reload = useReload(async () => {
+    await onReload()
+    restore.reset()
+  })
 
   function confirm() {
     restore.mutate(
@@ -79,51 +72,47 @@ export function VersionDialog<Snapshot>({
       : []
 
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Bản v{versionNo}</DialogTitle>
-          {isCurrent && <DialogDescription>Đây là bản đang dùng.</DialogDescription>}
-        </DialogHeader>
-        {version.data && snapshotRows ? (
-          <div className="text-sm">
-            <SnapshotFields rows={snapshotRows(version.data.snapshot)} />
-          </div>
-        ) : version.error ? (
-          <FormError messages={[version.error.detail]} />
-        ) : (
-          <div className="flex flex-col gap-2" aria-label="Đang tải">
-            <Skeleton className="h-4 w-48" />
-            <Skeleton className="h-4 w-64" />
-          </div>
-        )}
-        {!isCurrent && confirming && (
-          <div className="flex flex-col gap-3 rounded-lg border p-3">
-            <p className="text-sm">Chỉ nội dung được khôi phục; chỗ đứng giữ nguyên.</p>
-            <Field>
-              <FieldLabel htmlFor={noteId}>Ghi chú</FieldLabel>
-              <Input id={noteId} maxLength={255} value={note} onChange={(event) => setNote(event.target.value)} />
-            </Field>
-          </div>
-        )}
-        {conflict && <VersionConflictAlert onReload={() => void reload()} isReloading={reloading} />}
-        <FormError messages={failure} />
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Đóng
+    <ViewDialog
+      onClose={() => onOpenChange(false)}
+      title={`Bản v${versionNo}`}
+      description={isCurrent ? 'Đây là bản đang dùng.' : undefined}
+      notice={
+        <>
+          {!isCurrent && confirming && (
+            <TextField
+              label="Ghi chú"
+              description="Chỉ nội dung được khôi phục; chỗ đứng giữ nguyên."
+              maxLength={255}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          )}
+          {conflict && <VersionConflictAlert {...reload} />}
+          <FormError messages={failure} />
+        </>
+      }
+      actions={
+        !isCurrent &&
+        (confirming ? (
+          <Button type="button" disabled={restore.isPending || conflict} onClick={confirm}>
+            Khôi phục
           </Button>
-          {!isCurrent &&
-            (confirming ? (
-              <Button type="button" disabled={restore.isPending || conflict} onClick={confirm}>
-                Khôi phục
-              </Button>
-            ) : (
-              <Button type="button" disabled={!version.data} onClick={() => setConfirming(true)}>
-                Khôi phục bản này
-              </Button>
-            ))}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        ) : (
+          <Button type="button" disabled={!version.data} onClick={() => setConfirming(true)}>
+            Khôi phục bản này
+          </Button>
+        ))
+      }
+    >
+      {version.data && snapshotRows ? (
+        <div className="text-sm">
+          <SnapshotFields rows={snapshotRows(version.data.snapshot)} />
+        </div>
+      ) : version.error ? (
+        <FormError messages={[version.error.detail]} />
+      ) : (
+        <ListSkeleton />
+      )}
+    </ViewDialog>
   )
 }

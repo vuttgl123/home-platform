@@ -96,3 +96,14 @@ test('savesDespiteTheWarning', async () => {
   await waitFor(() => expect(backend.writes).toHaveLength(1))
   expect(backend.writes[0]).toMatchObject({ method: 'POST', path: '/occupancies' })
 })
+
+test('asksForTheMissingPersonAtItsField', async () => {
+  const { backend } = setUp({ capacity: null, peak: 0, peakDate: null })
+  const { user, form } = await openAdd()
+
+  await user.click(form.getByRole('button', { name: 'Thêm' }))
+
+  const message = await form.findByText('Chọn một người, hoặc thêm người mới')
+  expect(message.closest('[data-slot="field"]')).toHaveAttribute('data-invalid', 'true')
+  expect(backend.writes).toHaveLength(0)
+})

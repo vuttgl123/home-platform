@@ -1,9 +1,8 @@
 import { useState } from 'react'
 
-import { FormError } from '@/components/form/FormError'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
 import { TextField } from '@/components/form/TextField'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 import { useSetCaption } from '../queries'
 import type { Photo, PhotoOwner } from '../types'
@@ -22,46 +21,35 @@ export function CaptionDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  return (
+    <FormDialog open={open} onOpenChange={onOpenChange} size="md" title="Sửa chú thích">
+      <CaptionForm ws={ws} owner={owner} photo={photo} onDone={() => onOpenChange(false)} />
+    </FormDialog>
+  )
+}
+
+function CaptionForm({ ws, owner, photo, onDone }: { ws: string; owner: PhotoOwner; photo: Photo; onDone: () => void }) {
   const [caption, setCaption] = useState(photo.caption ?? '')
   const save = useSetCaption(ws, owner)
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) save.reset()
-        onOpenChange(next)
+    <DialogForm
+      onSubmit={(event) => {
+        event.preventDefault()
+        save.mutate({ id: photo.id, caption }, { onSuccess: onDone })
       }}
+      onCancel={onDone}
+      submitLabel="Lưu"
+      pending={save.isPending}
+      errors={save.error ? [save.error.detail] : []}
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Sửa chú thích</DialogTitle>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            save.mutate({ id: photo.id, caption }, { onSuccess: () => onOpenChange(false) })
-          }}
-        >
-          <TextField
-            label="Chú thích"
-            value={caption}
-            maxLength={255}
-            autoComplete="off"
-            description="Để trống nếu không cần chú thích"
-            onChange={(event) => setCaption(event.target.value)}
-          />
-          <FormError messages={save.error ? [save.error.detail] : []} />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Huỷ
-            </Button>
-            <Button type="submit" disabled={save.isPending}>
-              Lưu
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <TextField
+        label="Chú thích"
+        value={caption}
+        maxLength={255}
+        autoComplete="off"
+        description="Để trống nếu không cần chú thích"
+        onChange={(event) => setCaption(event.target.value)}
+      />
+    </DialogForm>
   )
 }

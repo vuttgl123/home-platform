@@ -3,10 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 
 import { ApiError } from '@/api'
+import { Toaster } from '@/components/ui/toast'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { DialogForm } from './DialogForm'
 import { FormDialog } from './FormDialog'
+import { useReload } from './useReload'
+import { writeFailure } from './writeFailure'
 
 /** Lỗi như `ApiError` của một lệnh ghi. */
 function failure(detail: string, isVersionConflict = false) {
@@ -100,4 +103,44 @@ test('confirmDialogOffersTheFreshVersionOnConflict', async () => {
   expect(screen.getByRole('button', { name: 'Xoá' })).toBeDisabled()
   await user.click(screen.getByRole('button', { name: 'Tải bản mới' }))
   expect(onReload).toHaveBeenCalledOnce()
+})
+
+test('confirmDialogClearsTheOldErrorWhenClosed', async () => {
+  const user = userEvent.setup()
+  const onClose = vi.fn()
+  const onOpenChange = vi.fn()
+  render(
+    <ConfirmDialog open onOpenChange={onOpenChange} title="Xoá P101?" confirmLabel="Xoá" onConfirm={vi.fn()} onClose={onClose} />,
+  )
+  await user.click(screen.getByRole('button', { name: 'Huỷ' }))
+  expect(onClose).toHaveBeenCalledOnce()
+  expect(onOpenChange.mock.calls[0][0]).toBe(false)
+})
+
+test('writeFailureSplitsConflictsFromOtherErrors', () => {
+  const reload = { onReload: vi.fn(), isReloading: false }
+  expect(writeFailure(null, reload)).toEqual({ conflict: null, errors: [] })
+  expect(writeFailure(failure('Vẫn còn người ở'), reload)).toEqual({ conflict: null, errors: ['Vẫn còn người ở'] })
+  expect(writeFailure(failure('Version lệch', true), reload)).toEqual({ conflict: reload, errors: [] })
+})
+
+test('aFailedReloadSaysSoAndCanBeTriedAgain', async () => {
+  const user = userEvent.setup()
+  function Example() {
+    const reload = useReload(() => Promise.reject(new Error('Mất kết nối')))
+    return (
+      <DialogForm onSubmit={vi.fn()} onCancel={vi.fn()} submitLabel="Lưu" conflict={reload}>
+        <p />
+      </DialogForm>
+    )
+  }
+  render(
+    <>
+      <Example />
+      <Toaster />
+    </>,
+  )
+  await user.click(screen.getByRole('button', { name: 'Tải bản mới' }))
+  expect((await screen.findAllByText('Chưa tải được bản mới. Mất kết nối')).length).toBeGreaterThan(0)
+  expect(screen.getByRole('button', { name: 'Tải bản mới' })).toBeEnabled()
 })

@@ -1,14 +1,4 @@
-import { FormError } from '@/components/form/FormError'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/form/ConfirmDialog'
 
 import { useRemovePhoto } from '../queries'
 import type { Photo, PhotoOwner } from '../types'
@@ -31,37 +21,24 @@ export function RemovePhotoDialog({
 }) {
   const remove = useRemovePhoto(ws, owner)
   return (
-    <AlertDialog
+    <ConfirmDialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) remove.reset()
-        onOpenChange(next)
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Gỡ ảnh này?</AlertDialogTitle>
-          <AlertDialogDescription>Ảnh không còn hiện ở đây. Bản ghi vẫn giữ dấu vết ai đã gỡ và lúc nào.</AlertDialogDescription>
-        </AlertDialogHeader>
-        <FormError messages={remove.error ? [remove.error.detail] : []} />
-        <AlertDialogFooter>
-          <AlertDialogCancel>Huỷ</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={remove.isPending}
-            onClick={() =>
-              remove.mutate(photo.id, {
-                onSuccess: async () => {
-                  await onRemoved()
-                  onOpenChange(false)
-                },
-              })
-            }
-          >
-            Gỡ ảnh
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      onOpenChange={onOpenChange}
+      title="Gỡ ảnh này?"
+      description="Ảnh không còn hiện ở đây. Bản ghi vẫn giữ dấu vết ai đã gỡ và lúc nào."
+      confirmLabel="Gỡ ảnh"
+      destructive
+      pending={remove.isPending}
+      error={remove.error}
+      onConfirm={() =>
+        remove.mutate(photo.id, {
+          onSuccess: async () => {
+            await onRemoved()
+            onOpenChange(false)
+          },
+        })
+      }
+      onClose={remove.reset}
+    />
   )
 }

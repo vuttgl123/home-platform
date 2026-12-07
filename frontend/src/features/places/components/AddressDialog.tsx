@@ -1,13 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
-import { FormError } from '@/components/form/FormError'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
 import { TextField } from '@/components/form/TextField'
-import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
+import { useReload } from '@/components/form/useReload'
+import { writeFailure } from '@/components/form/writeFailure'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toast'
 
 import type { AddressBody } from '../api'
@@ -79,15 +79,14 @@ export function AddressDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Địa chỉ của {place.name}</DialogTitle>
-          <DialogDescription>Những chỗ bên trong chưa có địa chỉ riêng sẽ dùng địa chỉ này.</DialogDescription>
-        </DialogHeader>
-        <AddressForm ws={ws} place={place} onDone={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Địa chỉ của ${place.name}`}
+      description="Những chỗ bên trong chưa có địa chỉ riêng sẽ dùng địa chỉ này."
+    >
+      <AddressForm ws={ws} place={place} onDone={() => onOpenChange(false)} />
+    </FormDialog>
   )
 }
 
@@ -107,23 +106,26 @@ function AddressForm({ ws, place, onDone }: { ws: string; place: PlaceDetail; on
   const save = useSetAddress(ws)
   const remove = useRemoveAddress(ws)
   const fetchFresh = useFetchFreshPlace(ws)
-  const [reloading, setReloading] = useState(false)
-  const error = save.error ?? remove.error
-  const conflict = error?.isVersionConflict === true
-  const pending = save.isPending || remove.isPending
   const { errors } = form.formState
-
-  async function reload() {
-    setReloading(true)
-    try {
+  const failure = writeFailure(
+    save.error ?? remove.error,
+    useReload(async () => {
       // Trang nhận bản mới qua cache, nên `place` (và `version`) của hộp thoại đổi theo; chữ đã
       // nhập trong form giữ nguyên.
       await fetchFresh(place.id)
       save.reset()
       remove.reset()
-    } finally {
-      setReloading(false)
-    }
+    }),
+  )
+  const pending = save.isPending || remove.isPending
+
+  function removeAddress() {
+    remove.mutate(place, {
+      onSuccess: () => {
+        toast.add({ title: 'Đã gỡ địa chỉ', type: 'success' })
+        onDone()
+      },
+    })
   }
 
   const submit = form.handleSubmit((values) =>
@@ -139,7 +141,20 @@ function AddressForm({ ws, place, onDone }: { ws: string; place: PlaceDetail; on
   )
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <DialogForm
+      onSubmit={submit}
+      onCancel={onDone}
+      submitLabel="Lưu"
+      pending={pending}
+      {...failure}
+      extra={
+        old && (
+          <Button type="button" variant="destructive" disabled={pending || failure.conflict != null} onClick={removeAddress}>
+            Gỡ địa chỉ
+          </Button>
+        )
+      }
+    >
       <TextField
         label="Địa chỉ đầy đủ"
         required
@@ -154,37 +169,6 @@ function AddressForm({ ws, place, onDone }: { ws: string; place: PlaceDetail; on
         <TextField label="Vĩ độ" inputMode="decimal" error={errors.latitude?.message} {...form.register('latitude')} />
         <TextField label="Kinh độ" inputMode="decimal" error={errors.longitude?.message} {...form.register('longitude')} />
       </div>
-      {conflict && <VersionConflictAlert onReload={() => void reload()} isReloading={reloading} />}
-      <FormError messages={error && !conflict ? [error.detail] : []} />
-      <DialogFooter className="sm:justify-between">
-        {old ? (
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={pending || conflict}
-            onClick={() =>
-              remove.mutate(place, {
-                onSuccess: () => {
-                  toast.add({ title: 'Đã gỡ địa chỉ', type: 'success' })
-                  onDone()
-                },
-              })
-            }
-          >
-            Gỡ địa chỉ
-          </Button>
-        ) : (
-          <span />
-        )}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row">
-          <Button type="button" variant="outline" onClick={onDone}>
-            Huỷ
-          </Button>
-          <Button type="submit" disabled={pending || conflict}>
-            Lưu
-          </Button>
-        </div>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   )
 }

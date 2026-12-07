@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { FormError } from '@/components/form/FormError'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
 import { toast } from '@/components/ui/toast'
 
 import { useCatalogWrite } from '../queries'
@@ -31,38 +30,28 @@ export function CatalogEntryDialog({
   children: ReactNode
 }) {
   const write = useCatalogWrite(ws, save)
+  function submit(event: React.FormEvent) {
+    event.preventDefault()
+    if (!validate()) return
+    write.mutate(undefined, {
+      onSuccess: () => {
+        toast.add({ title: done, type: 'success' })
+        onClose()
+      },
+    })
+  }
+
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <form
-          noValidate
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!validate()) return
-            write.mutate(undefined, {
-              onSuccess: () => {
-                toast.add({ title: done, type: 'success' })
-                onClose()
-              },
-            })
-          }}
-        >
-          {children}
-          <FormError messages={write.error ? [write.error.detail] : []} />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Huỷ
-            </Button>
-            <Button type="submit" disabled={write.isPending}>
-              {submitLabel}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog open onOpenChange={(open) => !open && onClose()} size="md" title={title}>
+      <DialogForm
+        onSubmit={submit}
+        onCancel={onClose}
+        submitLabel={submitLabel}
+        pending={write.isPending}
+        errors={write.error ? [write.error.detail] : []}
+      >
+        {children}
+      </DialogForm>
+    </FormDialog>
   )
 }

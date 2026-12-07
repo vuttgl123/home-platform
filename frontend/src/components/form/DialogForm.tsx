@@ -1,7 +1,7 @@
 import type { FormEventHandler, ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { DialogBody, DialogFooter } from '@/components/ui/dialog'
+import { DialogBody, DialogFooter, DialogNotice } from '@/components/ui/dialog'
 
 import { FormError } from './FormError'
 import { VersionConflictAlert } from './VersionConflictAlert'
@@ -16,6 +16,8 @@ export type Conflict = { onReload: () => void; isReloading: boolean }
  * @param pending lệnh ghi đang chạy
  * @param disabled chưa gửi được vì lý do khác (chưa chọn, danh sách ô chưa tải xong)
  * @param errors lỗi không thuộc ô nào
+ * @param notice cảnh báo hay gợi ý phải thấy trước khi gửi, đặt ngay trên hàng nút
+ * @param extra một nút phụ ở đầu bên kia của hàng nút (ví dụ "Gỡ địa chỉ")
  */
 export function DialogForm({
   onSubmit,
@@ -26,6 +28,8 @@ export function DialogForm({
   disabled = false,
   conflict,
   errors = [],
+  notice,
+  extra,
   children,
 }: {
   onSubmit: FormEventHandler<HTMLFormElement>
@@ -36,18 +40,20 @@ export function DialogForm({
   disabled?: boolean
   conflict?: Conflict | null
   errors?: string[]
+  notice?: ReactNode
+  extra?: ReactNode
   children: ReactNode
 }) {
   return (
     <form noValidate onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
       <DialogBody>{children}</DialogBody>
-      {(conflict || errors.length > 0) && (
-        <div className="flex shrink-0 flex-col gap-2 px-5 pb-4">
-          {conflict && <VersionConflictAlert {...conflict} />}
-          <FormError messages={errors} />
-        </div>
-      )}
+      <DialogNotice>
+        {notice}
+        {conflict && <VersionConflictAlert {...conflict} />}
+        <FormError messages={errors} />
+      </DialogNotice>
       <DialogFooter>
+        {extra && <div className="flex *:flex-1 sm:mr-auto">{extra}</div>}
         <Button type="button" variant="outline" onClick={onCancel}>
           Huỷ
         </Button>

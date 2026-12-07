@@ -1,9 +1,8 @@
 import { useState } from 'react'
 
-import { FormError } from '@/components/form/FormError'
-import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
+import { writeFailure } from '@/components/form/writeFailure'
 import { toast } from '@/components/ui/toast'
 import type { PersonSummary } from '@/features/people'
 
@@ -26,14 +25,9 @@ export function ChangeOwnerDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Đổi chủ {item.name}</DialogTitle>
-        </DialogHeader>
-        <ChangeOwnerForm ws={ws} item={item} onDone={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog open={open} onOpenChange={onOpenChange} size="md" title={`Đổi chủ ${item.name}`}>
+      <ChangeOwnerForm ws={ws} item={item} onDone={() => onOpenChange(false)} />
+    </FormDialog>
   )
 }
 
@@ -44,39 +38,33 @@ function ChangeOwnerForm({ ws, item, onDone }: { ws: string; item: ItemDetail; o
       : { kind: 'place' },
   )
   const change = useChangeItemOwner(ws)
-  const conflict = change.error?.isVersionConflict === true
-  const { reload, reloading } = useItemReload(ws, item, change.reset)
+  const reload = useItemReload(ws, item, change.reset)
   const chosen = ownerIdOf(choice)
   const unchanged = chosen === (item.ownerPersonId ?? null) || (choice.kind === 'person' && chosen == null)
 
+  function submit(event: React.FormEvent) {
+    event.preventDefault()
+    change.mutate(
+      { item, ownerPersonId: chosen },
+      {
+        onSuccess: () => {
+          toast.add({ title: 'Đã đổi chủ', type: 'success' })
+          onDone()
+        },
+      },
+    )
+  }
+
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault()
-        change.mutate(
-          { item, ownerPersonId: chosen },
-          {
-            onSuccess: () => {
-              toast.add({ title: 'Đã đổi chủ', type: 'success' })
-              onDone()
-            },
-          },
-        )
-      }}
+    <DialogForm
+      onSubmit={submit}
+      onCancel={onDone}
+      submitLabel="Lưu"
+      pending={change.isPending}
+      disabled={unchanged}
+      {...writeFailure(change.error, reload)}
     >
       <OwnerField ws={ws} value={choice} onChange={setChoice} />
-      {conflict && <VersionConflictAlert onReload={reload} isReloading={reloading} />}
-      <FormError messages={change.error && !conflict ? [change.error.detail] : []} />
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Huỷ
-        </Button>
-        <Button type="submit" disabled={unchanged || change.isPending || conflict}>
-          Lưu
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   )
 }

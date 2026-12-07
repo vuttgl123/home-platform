@@ -1,10 +1,9 @@
 import { useState } from 'react'
 
-import { FormError } from '@/components/form/FormError'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
 import { TextField } from '@/components/form/TextField'
-import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { writeFailure } from '@/components/form/writeFailure'
 import { toast } from '@/components/ui/toast'
 import { todayInBusinessZone } from '@/lib/dates'
 
@@ -26,15 +25,15 @@ export function RemoveItemDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Gỡ {item.name}</DialogTitle>
-          <DialogDescription>Món vẫn hiện trong danh sách đã gỡ của {item.placeName}.</DialogDescription>
-        </DialogHeader>
-        <RemoveForm ws={ws} item={item} onDone={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="sm"
+      title={`Gỡ ${item.name}`}
+      description={`Món vẫn hiện trong danh sách đã gỡ của ${item.placeName}.`}
+    >
+      <RemoveForm ws={ws} item={item} onDone={() => onOpenChange(false)} />
+    </FormDialog>
   )
 }
 
@@ -42,8 +41,7 @@ function RemoveForm({ ws, item, onDone }: { ws: string; item: ItemDetail; onDone
   const remove = useRemoveItem(ws)
   const [date, setDate] = useState(todayInBusinessZone())
   const [error, setError] = useState<string | null>(null)
-  const conflict = remove.error?.isVersionConflict === true
-  const { reload, reloading } = useItemReload(ws, item, remove.reset)
+  const reload = useItemReload(ws, item, remove.reset)
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -62,18 +60,14 @@ function RemoveForm({ ws, item, onDone }: { ws: string; item: ItemDetail; onDone
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <DialogForm
+      onSubmit={submit}
+      onCancel={onDone}
+      submitLabel="Gỡ"
+      pending={remove.isPending}
+      {...writeFailure(remove.error, reload)}
+    >
       <TextField label="Ngày gỡ" type="date" value={date} onChange={(event) => setDate(event.target.value)} error={error ?? undefined} />
-      {conflict && <VersionConflictAlert onReload={reload} isReloading={reloading} />}
-      <FormError messages={remove.error && !conflict ? [remove.error.detail] : []} />
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Huỷ
-        </Button>
-        <Button type="submit" disabled={remove.isPending || conflict}>
-          Gỡ
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   )
 }

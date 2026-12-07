@@ -2,11 +2,10 @@ import { cn } from 'cn'
 import { useState } from 'react'
 
 import { currentUserId } from '@/api'
+import { ViewDialog } from '@/components/common/ViewDialog'
+import { ListSkeleton } from '@/components/feedback/ListSkeleton'
 import { FormError } from '@/components/form/FormError'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
+import { SwitchField } from '@/components/form/SwitchField'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDateTime } from '@/lib/format'
 
@@ -52,59 +51,41 @@ export function CompareDialog<Snapshot>({
     `v${version.versionNo} · ${ACTION_LABEL[version.action]} · ${formatDateTime(version.changedAt)} · ${version.changedBy === me ? 'Bạn' : 'Người dùng khác'}`
 
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>
-            So sánh v{olderNo} và v{newerNo}
-          </DialogTitle>
-        </DialogHeader>
-        <label className="flex items-center gap-2 text-sm">
-          <Switch checked={onlyChanged} onCheckedChange={setOnlyChanged} aria-label="Chỉ hiện trường khác" />
-          Chỉ hiện trường khác
-        </label>
-        {error ? (
-          <FormError messages={[error.detail]} />
-        ) : lines == null || older.data == null || newer.data == null ? (
-          <div className="flex flex-col gap-2" aria-label="Đang tải">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-          </div>
-        ) : (
-          <>
-            {lines.every((line) => !line.changed) && <p className="text-sm text-muted-foreground">Hai version này giống nhau</p>}
-            {shown.length > 0 && (
-              <Table className="text-sm">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Trường</TableHead>
-                    <TableHead>{heading(older.data)}</TableHead>
-                    <TableHead>{heading(newer.data)}</TableHead>
+    <ViewDialog onClose={() => onOpenChange(false)} size="xl" title={`So sánh v${olderNo} và v${newerNo}`}>
+      <SwitchField label="Chỉ hiện trường khác" checked={onlyChanged} onChange={setOnlyChanged} />
+      {error ? (
+        <FormError messages={[error.detail]} />
+      ) : lines == null || older.data == null || newer.data == null ? (
+        <ListSkeleton />
+      ) : (
+        <>
+          {lines.every((line) => !line.changed) && <p className="text-sm text-muted-foreground">Hai version này giống nhau</p>}
+          {shown.length > 0 && (
+            <Table className="text-sm">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Trường</TableHead>
+                  <TableHead>{heading(older.data)}</TableHead>
+                  <TableHead>{heading(newer.data)}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.map((line) => (
+                  <TableRow
+                    key={line.key}
+                    data-changed={line.changed || undefined}
+                    className={cn('align-top', line.changed && 'bg-warning/10 font-semibold')}
+                  >
+                    <TableCell className="text-muted-foreground">{line.label}</TableCell>
+                    <TableCell className="whitespace-normal">{blankAsDash(line.older)}</TableCell>
+                    <TableCell className="whitespace-normal">{blankAsDash(line.newer)}</TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {shown.map((line) => (
-                    <TableRow
-                      key={line.key}
-                      data-changed={line.changed || undefined}
-                      className={cn('align-top', line.changed && 'bg-warning/10 font-semibold')}
-                    >
-                      <TableCell className="text-muted-foreground">{line.label}</TableCell>
-                      <TableCell className="whitespace-normal">{blankAsDash(line.older)}</TableCell>
-                      <TableCell className="whitespace-normal">{blankAsDash(line.newer)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </>
-        )}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Đóng
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </>
+      )}
+    </ViewDialog>
   )
 }

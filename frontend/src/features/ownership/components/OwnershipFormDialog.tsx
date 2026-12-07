@@ -3,14 +3,12 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import type { ApiError } from '@/api'
-import { FormError } from '@/components/form/FormError'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
 import { TextField } from '@/components/form/TextField'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldLabel } from '@/components/ui/field'
 import { toast } from '@/components/ui/toast'
 import { PersonChoiceField, usePersonChoice } from '@/features/people'
-import { PlacePicker, type PlaceChoice } from '@/features/places'
+import { PlaceField, type PlaceSearchResult } from '@/features/places'
 import { todayInBusinessZone } from '@/lib/dates'
 
 import { useCreateOwnership, useUpdateOwnership } from '../queries'
@@ -26,6 +24,12 @@ function titleOf(mode: Mode): string {
   return mode.place ? 'Thêm chủ' : 'Thêm chỗ sở hữu'
 }
 
+/** Người hay địa điểm đã biết trước, đặt dưới tiêu đề. */
+function subjectOf(mode: Mode): string | undefined {
+  if (mode.mode === 'edit') return `${mode.ownership.personFullName} tại ${mode.ownership.placeName}`
+  return mode.place ? `Tại ${mode.place.name}` : mode.person?.fullName
+}
+
 /**
  * Hộp thoại thêm hoặc sửa một dòng sở hữu. Thêm từ một địa điểm thì chọn người (hoặc tạo người mới
  * ngay trong form); thêm từ trang một người thì chọn địa điểm.
@@ -37,14 +41,9 @@ export function OwnershipFormDialog({
   ...mode
 }: { ws: string; open: boolean; onOpenChange: (open: boolean) => void } & Mode) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{titleOf(mode)}</DialogTitle>
-        </DialogHeader>
-        <OwnershipForm ws={ws} onDone={() => onOpenChange(false)} {...mode} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog open={open} onOpenChange={onOpenChange} title={titleOf(mode)} description={subjectOf(mode)}>
+      <OwnershipForm ws={ws} onDone={() => onOpenChange(false)} {...mode} />
+    </FormDialog>
   )
 }
 
@@ -53,7 +52,8 @@ function OwnershipForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void
   const fixedPlace = mode.mode === 'create' ? mode.place : null
   const fixedPerson = mode.mode === 'create' ? mode.person : null
   const person = usePersonChoice(ws)
-  const [place, setPlace] = useState<PlaceChoice | null>(null)
+  const [place, setPlace] = useState<PlaceSearchResult | null>(null)
+  const [missing, setMissing] = useState<{ person?: string; place?: string }>({})
   const [formErrors, setFormErrors] = useState<string[]>([])
   const form = useForm<OwnershipFormValues>({
     resolver: zodResolver(ownershipFormSchema),
@@ -69,11 +69,21 @@ function OwnershipForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void
   })
   const create = useCreateOwnership(ws)
   const update = useUpdateOwnership(ws)
+  const placeId = fixedPlace?.id ?? place?.id
   const pending = person.isCreating || create.isPending || update.isPending
 
   function fail(error: unknown) {
     const apiError = error as ApiError
     setFormErrors([apiError.isVersionConflict ? STALE_ROW : (apiError.detail ?? String(error))])
+  }
+
+  /** Người và địa điểm phải chọn mà chưa chọn. */
+  function missingChoices() {
+    if (editing) return {}
+    return {
+      person: !fixedPerson && person.choice == null ? 'Chọn một người, hoặc thêm người mới' : undefined,
+      place: placeId == null ? 'Chọn một địa điểm' : undefined,
+    }
   }
 
   const submit = form.handleSubmit(async (values) => {
@@ -93,17 +103,10 @@ function OwnershipForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void
         onDone()
         return
       }
-      const placeId = fixedPlace?.id ?? (place?.kind === 'place' ? place.place.id : null)
-      const missing = [
-        placeId == null && 'Chọn một địa điểm',
-        !fixedPerson && person.choice == null && 'Chọn một người, hoặc thêm người mới',
-      ].filter((message): message is string => Boolean(message))
-      if (missing.length > 0) {
-        setFormErrors(missing)
-        return
-      }
-      const personId = fixedPerson?.id ?? (await person.resolve())!.id
-      const created = await create.mutateAsync({ ...common, placeId: placeId!, personId })
+      if (placeId == null) return
+      const personId = fixedPerson?.id ?? (await person.resolve())?.id
+      if (personId == null) return
+      const created = await create.mutateAsync({ ...common, placeId, personId })
       toast.add({ title: `Đã thêm ${created.personFullName} sở hữu ${created.placeName}`, type: 'success' })
       onDone()
     } catch (error) {
@@ -113,19 +116,30 @@ function OwnershipForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void
 
   const { errors } = form.formState
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      {editing && (
-        <p className="text-sm text-muted-foreground">
-          {editing.personFullName} tại {editing.placeName}
-        </p>
+    <DialogForm
+      onSubmit={(event) => {
+        // Kiểm người và địa điểm cùng lúc với các ô khác, để mọi chỗ thiếu hiện trong một lần bấm.
+        setMissing(missingChoices())
+        void submit(event)
+      }}
+      onCancel={onDone}
+      submitLabel={editing ? 'Lưu' : 'Thêm'}
+      pending={pending}
+      errors={formErrors}
+    >
+      {mode.mode === 'create' && !fixedPerson && (
+        <PersonChoiceField ws={ws} state={person} error={person.choice == null ? missing.person : undefined} />
       )}
-      {fixedPlace && <p className="text-sm text-muted-foreground">Tại {fixedPlace.name}</p>}
-      {mode.mode === 'create' && !fixedPerson && <PersonChoiceField ws={ws} state={person} />}
       {mode.mode === 'create' && !fixedPlace && (
-        <Field>
-          <FieldLabel>Địa điểm</FieldLabel>
-          <PlacePicker ws={ws} exclude={[]} value={place} onChange={setPlace} label="Tìm địa điểm" />
-        </Field>
+        <PlaceField
+          ws={ws}
+          label="Địa điểm"
+          searchLabel="Tìm địa điểm"
+          required
+          error={place == null ? missing.place : undefined}
+          value={place}
+          onChange={setPlace}
+        />
       )}
       <TextField
         label="Tỷ lệ (%)"
@@ -147,15 +161,6 @@ function OwnershipForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void
       </div>
       <TextField label="Số giấy tờ" autoComplete="off" error={errors.documentNo?.message} {...form.register('documentNo')} />
       <TextField label="Ghi chú" autoComplete="off" error={errors.note?.message} {...form.register('note')} />
-      <FormError messages={formErrors} />
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Huỷ
-        </Button>
-        <Button type="submit" disabled={pending}>
-          {editing ? 'Lưu' : 'Thêm'}
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   )
 }

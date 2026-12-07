@@ -2,18 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 
 import { deletedToast } from '@/components/feedback/deletedToast'
-import { FormError } from '@/components/form/FormError'
-import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/form/ConfirmDialog'
 
 import { forgetItem, undoDeleteItem, useDeleteItem } from '../queries'
 import type { ItemDetail } from '../types'
@@ -34,8 +23,7 @@ export function DeleteItemDialog({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const remove = useDeleteItem(ws)
-  const conflict = remove.error?.isVersionConflict === true
-  const { reload, reloading } = useItemReload(ws, item, remove.reset)
+  const reload = useItemReload(ws, item, remove.reset)
 
   function confirm() {
     remove.mutate(item, {
@@ -56,29 +44,18 @@ export function DeleteItemDialog({
   }
 
   return (
-    <AlertDialog
+    <ConfirmDialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) remove.reset()
-        onOpenChange(next)
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Xoá {item.name}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Chỉ dùng cho món nhập nhầm. Món hỏng hay bỏ đi thì dùng “Gỡ” để giữ lịch sử.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {conflict && <VersionConflictAlert onReload={reload} isReloading={reloading} />}
-        <FormError messages={remove.error && !conflict ? [remove.error.detail] : []} />
-        <AlertDialogFooter>
-          <AlertDialogCancel>Huỷ</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={remove.isPending || conflict} onClick={confirm}>
-            Xoá
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      onOpenChange={onOpenChange}
+      title={`Xoá ${item.name}?`}
+      description="Chỉ dùng cho món nhập nhầm. Món hỏng hay bỏ đi thì dùng “Gỡ” để giữ lịch sử."
+      confirmLabel="Xoá"
+      destructive
+      pending={remove.isPending}
+      error={remove.error}
+      {...reload}
+      onConfirm={confirm}
+      onClose={remove.reset}
+    />
   )
 }

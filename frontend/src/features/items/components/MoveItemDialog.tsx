@@ -1,9 +1,8 @@
 import { useState } from 'react'
 
-import { FormError } from '@/components/form/FormError'
-import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
+import { writeFailure } from '@/components/form/writeFailure'
 import { toast } from '@/components/ui/toast'
 import { PlacePicker, type PlaceChoice } from '@/features/places'
 
@@ -24,22 +23,16 @@ export function MoveItemDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Chuyển {item.name}</DialogTitle>
-        </DialogHeader>
-        <MoveForm ws={ws} item={item} onDone={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog open={open} onOpenChange={onOpenChange} size="md" title={`Chuyển ${item.name}`}>
+      <MoveForm ws={ws} item={item} onDone={() => onOpenChange(false)} />
+    </FormDialog>
   )
 }
 
 function MoveForm({ ws, item, onDone }: { ws: string; item: ItemDetail; onDone: () => void }) {
   const [target, setTarget] = useState<PlaceChoice | null>(null)
   const move = useMoveItem(ws)
-  const conflict = move.error?.isVersionConflict === true
-  const { reload, reloading } = useItemReload(ws, item, move.reset)
+  const reload = useItemReload(ws, item, move.reset)
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -56,18 +49,15 @@ function MoveForm({ ws, item, onDone }: { ws: string; item: ItemDetail; onDone: 
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
+    <DialogForm
+      onSubmit={submit}
+      onCancel={onDone}
+      submitLabel="Chuyển"
+      pending={move.isPending}
+      disabled={target?.kind !== 'place'}
+      {...writeFailure(move.error, reload)}
+    >
       <PlacePicker ws={ws} exclude={[item.placeId]} value={target} onChange={setTarget} label="Tìm địa điểm" />
-      {conflict && <VersionConflictAlert onReload={reload} isReloading={reloading} />}
-      <FormError messages={move.error && !conflict ? [move.error.detail] : []} />
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Huỷ
-        </Button>
-        <Button type="submit" disabled={target?.kind !== 'place' || move.isPending || conflict}>
-          Chuyển
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   )
 }

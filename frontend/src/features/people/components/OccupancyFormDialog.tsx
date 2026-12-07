@@ -1,18 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
 import type { ApiError } from '@/api'
-import { FormError } from '@/components/form/FormError'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
+import { SelectField } from '@/components/form/SelectField'
+import { TextareaField } from '@/components/form/TextareaField'
 import { TextField } from '@/components/form/TextField'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
-import { PlacePicker, type PlaceChoice } from '@/features/places'
+import { PlaceField, type PlaceSearchResult } from '@/features/places'
 import { todayInBusinessZone } from '@/lib/dates'
 
 import { RELATION_LABEL } from '../labels'
@@ -32,6 +30,12 @@ function titleOf(mode: Mode): string {
   return mode.place ? 'Thêm người ở' : 'Thêm nơi ở'
 }
 
+/** Người hay địa điểm đã biết trước, đặt dưới tiêu đề. */
+function subjectOf(mode: Mode): string | undefined {
+  if (mode.mode === 'edit') return `${mode.occupancy.personFullName} tại ${mode.occupancy.placeName}`
+  return mode.place ? `Tại ${mode.place.name}` : mode.person?.fullName
+}
+
 /**
  * Hộp thoại thêm hoặc sửa một dòng cư trú. Thêm từ một địa điểm thì chọn người (hoặc tạo người
  * mới ngay trong form); thêm từ trang một người thì chọn địa điểm.
@@ -43,14 +47,9 @@ export function OccupancyFormDialog({
   ...mode
 }: { ws: string; open: boolean; onOpenChange: (open: boolean) => void } & Mode) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{titleOf(mode)}</DialogTitle>
-        </DialogHeader>
-        <OccupancyForm ws={ws} onDone={() => onOpenChange(false)} {...mode} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog open={open} onOpenChange={onOpenChange} title={titleOf(mode)} description={subjectOf(mode)}>
+      <OccupancyForm ws={ws} onDone={() => onOpenChange(false)} {...mode} />
+    </FormDialog>
   )
 }
 
@@ -60,7 +59,8 @@ function OccupancyForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void
   const fixedPlace = mode.mode === 'create' ? mode.place : null
   const fixedPerson = mode.mode === 'create' ? mode.person : null
   const person = usePersonChoice(ws)
-  const [place, setPlace] = useState<PlaceChoice | null>(null)
+  const [place, setPlace] = useState<PlaceSearchResult | null>(null)
+  const [missing, setMissing] = useState<{ person?: string; place?: string }>({})
   const [formErrors, setFormErrors] = useState<string[]>([])
   const form = useForm<OccupancyFormValues>({
     resolver: zodResolver(occupancyFormSchema),
@@ -73,15 +73,13 @@ function OccupancyForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void
   // Địa điểm của dòng: đã cho sẵn, vừa chọn, hoặc của dòng đang sửa.
   const target = editing
     ? { id: editing.placeId, name: editing.placeName }
-    : (fixedPlace ?? (place?.kind === 'place' ? { id: place.place.id, name: place.place.name } : null))
+    : (fixedPlace ?? place)
   const [startDate, endDate] = useWatch({ control: form.control, name: ['startDate', 'endDate'] })
   const capacity = useCapacityCheck(ws, target?.id ?? null, {
     startDate,
     endDate: endDate || undefined,
     excludeOccupancyId: editing?.id,
   })
-  const relationId = useId()
-  const noteId = useId()
   const pending = person.isCreating || create.isPending || update.isPending
   // "Chủ" ghi ở phần Sở hữu; chỉ dòng cư trú cũ đang là "Chủ" còn giữ lựa chọn này khi sửa.
   const relations = (Object.keys(RELATION_LABEL) as Relation[]).filter(
@@ -98,9 +96,13 @@ function OccupancyForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void
     }
   }
 
-  async function personIdForCreate(): Promise<string | null> {
-    if (fixedPerson) return fixedPerson.id
-    return (await person.resolve())?.id ?? null
+  /** Người và địa điểm phải chọn mà chưa chọn. */
+  function missingChoices() {
+    if (editing) return {}
+    return {
+      person: !fixedPerson && person.choice == null ? 'Chọn một người, hoặc thêm người mới' : undefined,
+      place: target == null ? 'Chọn một địa điểm' : undefined,
+    }
   }
 
   const submit = form.handleSubmit(async (values) => {
@@ -118,17 +120,10 @@ function OccupancyForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void
         onDone()
         return
       }
-      const placeId = fixedPlace?.id ?? (place?.kind === 'place' ? place.place.id : null)
-      const missing = [
-        placeId == null && 'Chọn một địa điểm',
-        !fixedPerson && person.choice == null && 'Chọn một người, hoặc thêm người mới',
-      ].filter((message): message is string => Boolean(message))
-      if (missing.length > 0) {
-        setFormErrors(missing)
-        return
-      }
-      const personId = await personIdForCreate()
-      const created = await create.mutateAsync({ ...common, placeId: placeId!, personId: personId! })
+      if (target == null) return
+      const personId = fixedPerson?.id ?? (await person.resolve())?.id
+      if (personId == null) return
+      const created = await create.mutateAsync({ ...common, placeId: target.id, personId })
       toast.add({ title: `Đã thêm ${created.personFullName} ở ${created.placeName}`, type: 'success' })
       onDone()
     } catch (error) {
@@ -138,30 +133,37 @@ function OccupancyForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void
 
   const { errors } = form.formState
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      {editing && (
-        <p className="text-sm text-muted-foreground">
-          {editing.personFullName} tại {editing.placeName}
-        </p>
+    <DialogForm
+      onSubmit={(event) => {
+        // Kiểm người và địa điểm cùng lúc với các ô khác, để mọi chỗ thiếu hiện trong một lần bấm.
+        setMissing(missingChoices())
+        void submit(event)
+      }}
+      onCancel={onDone}
+      submitLabel={editing ? 'Lưu' : 'Thêm'}
+      pending={pending}
+      errors={formErrors}
+      notice={target && <CapacityWarning placeName={target.name} check={capacity.data} />}
+    >
+      {mode.mode === 'create' && !fixedPerson && (
+        <PersonChoiceField ws={ws} state={person} error={person.choice == null ? missing.person : undefined} />
       )}
-      {fixedPlace && <p className="text-sm text-muted-foreground">Tại {fixedPlace.name}</p>}
-      {mode.mode === 'create' && !fixedPerson && <PersonChoiceField ws={ws} state={person} />}
       {mode.mode === 'create' && !fixedPlace && (
-        <Field>
-          <FieldLabel>Địa điểm</FieldLabel>
-          <PlacePicker ws={ws} exclude={[]} value={place} onChange={setPlace} label="Tìm địa điểm" />
-        </Field>
+        <PlaceField
+          ws={ws}
+          label="Địa điểm"
+          searchLabel="Tìm địa điểm"
+          required
+          error={place == null ? missing.place : undefined}
+          value={place}
+          onChange={setPlace}
+        />
       )}
-      <Field>
-        <FieldLabel htmlFor={relationId}>Quan hệ</FieldLabel>
-        <NativeSelect id={relationId} className="w-full" {...form.register('relation')}>
-          {relations.map((relation) => (
-            <NativeSelectOption key={relation} value={relation}>
-              {RELATION_LABEL[relation]}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </Field>
+      <SelectField
+        label="Quan hệ"
+        options={relations.map((relation) => ({ value: relation, label: RELATION_LABEL[relation] }))}
+        {...form.register('relation')}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Từ ngày" type="date" required error={errors.startDate?.message} {...form.register('startDate')} />
         <TextField
@@ -172,21 +174,7 @@ function OccupancyForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void
           {...form.register('endDate')}
         />
       </div>
-      <Field data-invalid={errors.note ? true : undefined}>
-        <FieldLabel htmlFor={noteId}>Ghi chú</FieldLabel>
-        <Textarea id={noteId} rows={2} {...form.register('note')} />
-        {errors.note && <FieldError>{errors.note.message}</FieldError>}
-      </Field>
-      {target && <CapacityWarning placeName={target.name} check={capacity.data} />}
-      <FormError messages={formErrors} />
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Huỷ
-        </Button>
-        <Button type="submit" disabled={pending}>
-          {editing ? 'Lưu' : 'Thêm'}
-        </Button>
-      </DialogFooter>
-    </form>
+      <TextareaField label="Ghi chú" rows={2} error={errors.note?.message} {...form.register('note')} />
+    </DialogForm>
   )
 }

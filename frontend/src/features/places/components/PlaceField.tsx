@@ -7,6 +7,7 @@ import { PlacePicker } from './PlacePicker'
 /**
  * Ô chọn địa điểm trong một form. Nơi đã chọn luôn hiện dưới ô tìm, kể cả khi gõ tìm tiếp.
  * @param hint chữ khi chưa chọn gì
+ * @param exclude `id` của những nơi không gợi ý
  * @param onChange nhận `null` khi người dùng bỏ chọn
  */
 export function PlaceField({
@@ -15,6 +16,7 @@ export function PlaceField({
   searchLabel,
   hint,
   required = false,
+  exclude,
   error,
   value,
   onChange,
@@ -24,6 +26,7 @@ export function PlaceField({
   searchLabel: string
   hint?: string
   required?: boolean
+  exclude?: (string | null)[]
   error?: string
   value: PlaceSearchResult | null
   onChange: (place: PlaceSearchResult | null) => void
@@ -38,6 +41,7 @@ export function PlaceField({
       <PlacePicker
         ws={ws}
         label={searchLabel}
+        exclude={exclude}
         autoFocus={required}
         value={value ? { kind: 'place', place: value } : null}
         onChange={(choice) => onChange(choice.kind === 'place' ? choice.place : null)}

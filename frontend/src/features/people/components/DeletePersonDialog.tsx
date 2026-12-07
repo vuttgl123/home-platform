@@ -1,20 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { deletedToast } from '@/components/feedback/deletedToast'
-import { FormError } from '@/components/form/FormError'
-import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/form/ConfirmDialog'
+import { useReload } from '@/components/form/useReload'
 
 import { forgetPerson, undoDeletePerson, useDeletePerson, useFetchFreshPerson } from '../queries'
 import type { PersonDetail } from '../types'
@@ -35,8 +24,10 @@ export function DeletePersonDialog({
   const queryClient = useQueryClient()
   const remove = useDeletePerson(ws)
   const fetchFresh = useFetchFreshPerson(ws)
-  const [reloading, setReloading] = useState(false)
-  const conflict = remove.error?.isVersionConflict === true
+  const reload = useReload(async () => {
+    await fetchFresh(person.id)
+    remove.reset()
+  })
 
   function confirm() {
     remove.mutate(person, {
@@ -56,40 +47,19 @@ export function DeletePersonDialog({
     })
   }
 
-  async function reload() {
-    setReloading(true)
-    try {
-      await fetchFresh(person.id)
-      remove.reset()
-    } finally {
-      setReloading(false)
-    }
-  }
-
   return (
-    <AlertDialog
+    <ConfirmDialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next) remove.reset()
-        onOpenChange(next)
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Xoá {person.fullName}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Chỉ xoá được khi người này không còn đang ở hay sắp đến ở đâu. Những nơi đã rời vẫn còn trong lịch sử.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {conflict && <VersionConflictAlert onReload={() => void reload()} isReloading={reloading} />}
-        <FormError messages={remove.error && !conflict ? [remove.error.detail] : []} />
-        <AlertDialogFooter>
-          <AlertDialogCancel>Huỷ</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={remove.isPending || conflict} onClick={confirm}>
-            Xoá
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      onOpenChange={onOpenChange}
+      title={`Xoá ${person.fullName}?`}
+      description="Chỉ xoá được khi người này không còn đang ở hay sắp đến ở đâu. Những nơi đã rời vẫn còn trong lịch sử."
+      confirmLabel="Xoá"
+      destructive
+      pending={remove.isPending}
+      error={remove.error}
+      {...reload}
+      onConfirm={confirm}
+      onClose={remove.reset}
+    />
   )
 }

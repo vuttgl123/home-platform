@@ -1,10 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { FormError } from '@/components/form/FormError'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
 import { TextField } from '@/components/form/TextField'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toast'
 import { todayInBusinessZone } from '@/lib/dates'
 
@@ -25,15 +24,15 @@ export function EndOccupancyDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{occupancy.personFullName} chuyển đi</DialogTitle>
-          <DialogDescription>Rời {occupancy.placeName}. Dòng cư trú vẫn được giữ trong lịch sử.</DialogDescription>
-        </DialogHeader>
-        <EndForm ws={ws} occupancy={occupancy} onDone={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="sm"
+      title={`${occupancy.personFullName} chuyển đi`}
+      description={`Rời ${occupancy.placeName}. Dòng cư trú vẫn được giữ trong lịch sử.`}
+    >
+      <EndForm ws={ws} occupancy={occupancy} onDone={() => onOpenChange(false)} />
+    </FormDialog>
   )
 }
 
@@ -70,7 +69,13 @@ function EndForm({ ws, occupancy, onDone }: { ws: string; occupancy: Occupancy; 
 
   const serverError = end.error ? (end.error.isVersionConflict ? STALE_ROW : end.error.detail) : null
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <DialogForm
+      onSubmit={submit}
+      onCancel={onDone}
+      submitLabel="Chuyển đi"
+      pending={end.isPending}
+      errors={serverError ? [serverError] : []}
+    >
       <TextField
         label="Ngày chuyển đi"
         type="date"
@@ -78,15 +83,6 @@ function EndForm({ ws, occupancy, onDone }: { ws: string; occupancy: Occupancy; 
         onChange={(event) => setDate(event.target.value)}
         error={error ?? undefined}
       />
-      <FormError messages={serverError ? [serverError] : []} />
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Huỷ
-        </Button>
-        <Button type="submit" disabled={end.isPending}>
-          Chuyển đi
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   )
 }

@@ -1,17 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
 import type { ApiError } from '@/api'
-import { FormError } from '@/components/form/FormError'
+import { CheckField } from '@/components/form/CheckField'
+import { ChoiceList } from '@/components/form/ChoiceList'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
+import { TextareaField } from '@/components/form/TextareaField'
 import { TextField } from '@/components/form/TextField'
-import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useReload } from '@/components/form/useReload'
 import { Field, FieldLabel } from '@/components/ui/field'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
 import { useFetchFreshItem, type ItemDetail } from '@/features/items'
 import { todayInBusinessZone } from '@/lib/dates'
@@ -21,7 +20,7 @@ import { useCreateMaintenance, useUpdateMaintenance } from '../queries'
 import type { MaintenanceEntry, MaintenanceKind } from '../types'
 import { maintenanceFormSchema, STALE_ENTRY, type MaintenanceFormValues } from './maintenanceForm'
 
-const KINDS: MaintenanceKind[] = ['REPAIR', 'SERVICE']
+const KINDS = (['REPAIR', 'SERVICE'] as const).map((kind) => ({ id: kind, label: MAINTENANCE_KIND_LABEL[kind] }))
 
 /**
  * Hộp thoại ghi một lần sửa hay bảo trì, hoặc sửa một dòng đã ghi. Món đang hỏng thì mặc định là sửa chữa
@@ -41,24 +40,16 @@ export function MaintenanceDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{entry ? 'Sửa dòng bảo trì' : 'Ghi bảo trì'}</DialogTitle>
-        </DialogHeader>
-        {open && <MaintenanceForm ws={ws} item={item} entry={entry} onDone={() => onOpenChange(false)} />}
-      </DialogContent>
-    </Dialog>
+    <FormDialog open={open} onOpenChange={onOpenChange} title={entry ? 'Sửa dòng bảo trì' : 'Ghi bảo trì'} description={item.name}>
+      <MaintenanceForm ws={ws} item={item} entry={entry} onDone={() => onOpenChange(false)} />
+    </FormDialog>
   )
 }
 
 function MaintenanceForm({ ws, item, entry, onDone }: { ws: string; item: ItemDetail; entry?: MaintenanceEntry; onDone: () => void }) {
-  const kindLabelId = useId()
-  const noteId = useId()
   const [formErrors, setFormErrors] = useState<string[]>([])
   const [itemVersion, setItemVersion] = useState(item.version)
   const [stale, setStale] = useState(false)
-  const [reloading, setReloading] = useState(false)
   const fetchFresh = useFetchFreshItem(ws)
   const create = useCreateMaintenance(ws)
   const update = useUpdateMaintenance(ws)
@@ -72,15 +63,10 @@ function MaintenanceForm({ ws, item, entry, onDone }: { ws: string; item: ItemDe
   const markFixed = useWatch({ control: form.control, name: 'markFixed' })
   const canMarkFixed = !entry && item.status === 'BROKEN' && kind === 'REPAIR'
 
-  async function reload() {
-    setReloading(true)
-    try {
-      setItemVersion((await fetchFresh(item.id)).version)
-      setStale(false)
-    } finally {
-      setReloading(false)
-    }
-  }
+  const reload = useReload(async () => {
+    setItemVersion((await fetchFresh(item.id)).version)
+    setStale(false)
+  })
 
   const submit = form.handleSubmit(async (values) => {
     setFormErrors([])
@@ -113,46 +99,35 @@ function MaintenanceForm({ ws, item, entry, onDone }: { ws: string; item: ItemDe
 
   const { errors } = form.formState
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <DialogForm
+      onSubmit={submit}
+      onCancel={onDone}
+      submitLabel="Lưu"
+      pending={create.isPending || update.isPending}
+      conflict={stale ? reload : null}
+      errors={formErrors}
+    >
       <Field>
-        <FieldLabel id={kindLabelId}>Loại</FieldLabel>
-        <RadioGroup
-          aria-labelledby={kindLabelId}
+        <FieldLabel>Loại</FieldLabel>
+        <ChoiceList
+          inline
+          label="Loại"
+          choices={KINDS}
           value={kind}
-          onValueChange={(value) => form.setValue('kind', value as MaintenanceKind)}
-          className="flex flex-wrap gap-4"
-        >
-          {KINDS.map((value) => (
-            <label key={value} className="flex items-center gap-2 text-sm">
-              <RadioGroupItem value={value} />
-              {MAINTENANCE_KIND_LABEL[value]}
-            </label>
-          ))}
-        </RadioGroup>
+          onChange={(value) => form.setValue('kind', value as MaintenanceKind)}
+        />
       </Field>
       <TextField label="Ngày làm" type="date" required error={errors.doneOn?.message} {...form.register('doneOn')} />
       <TextField label="Việc đã làm" required autoComplete="off" error={errors.work?.message} {...form.register('work')} />
       <TextField label="Người làm" autoComplete="off" error={errors.doneBy?.message} {...form.register('doneBy')} />
-      <Field data-invalid={errors.note ? true : undefined}>
-        <FieldLabel htmlFor={noteId}>Ghi chú</FieldLabel>
-        <Textarea id={noteId} rows={2} {...form.register('note')} />
-      </Field>
+      <TextareaField label="Ghi chú" rows={2} error={errors.note?.message} {...form.register('note')} />
       {canMarkFixed && (
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={markFixed} onCheckedChange={(checked) => form.setValue('markFixed', checked === true)} />
-          Đã sửa xong, chuyển về Đang dùng
-        </label>
+        <CheckField
+          label="Đã sửa xong, chuyển về Đang dùng"
+          checked={markFixed}
+          onChange={(checked) => form.setValue('markFixed', checked)}
+        />
       )}
-      {stale && <VersionConflictAlert onReload={() => void reload()} isReloading={reloading} />}
-      <FormError messages={formErrors} />
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Huỷ
-        </Button>
-        <Button type="submit" disabled={create.isPending || update.isPending}>
-          Lưu
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   )
 }
