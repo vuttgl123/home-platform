@@ -36,17 +36,18 @@ export function PersonAvatar({
 }: {
   name: string | null | undefined
   photoUrl?: string | null
-  size?: 'sm' | 'default' | 'lg'
+  /** `xl` ở đầu trang của một người. */
+  size?: 'sm' | 'default' | 'lg' | 'xl'
   className?: string
 }) {
   const [failed, setFailed] = useState<string | null>(null)
   const showPhoto = photoUrl != null && failed !== photoUrl
   return (
-    <Avatar size={size} aria-hidden="true" className={className}>
+    <Avatar size={size === 'xl' ? 'lg' : size} aria-hidden="true" className={cn(size === 'xl' && 'data-[size=lg]:size-14', className)}>
       {showPhoto ? (
         <img src={photoUrl} alt="" onError={() => setFailed(photoUrl)} className="size-full rounded-full object-cover" />
       ) : (
-        <AvatarFallback className={cn('font-semibold', size === 'sm' ? 'text-[10px]' : 'text-xs', shadeOf(name ?? ''))}>
+        <AvatarFallback className={cn('font-semibold', size === 'sm' ? 'text-[10px]' : size === 'xl' ? 'text-lg' : 'text-xs', shadeOf(name ?? ''))}>
           {initials(name)}
         </AvatarFallback>
       )}

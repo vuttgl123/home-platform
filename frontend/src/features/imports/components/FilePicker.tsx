@@ -1,6 +1,7 @@
 import { FileSpreadsheetIcon, UploadIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 
+// oxlint-disable-next-line no-restricted-imports -- nhãn của ô chọn file trông như nút.
 import { buttonVariants } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { ExportButton } from '@/features/exports'
@@ -65,6 +66,7 @@ export function FilePicker({
             >
               <UploadIcon aria-hidden="true" />
               Chọn file .xlsx
+              {/* oxlint-disable-next-line react/forbid-elements -- ô chọn file ẩn. */}
               <input
                 id={inputId}
                 type="file"

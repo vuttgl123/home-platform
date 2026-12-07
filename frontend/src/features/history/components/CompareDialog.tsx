@@ -6,6 +6,7 @@ import { ViewDialog } from '@/components/common/ViewDialog'
 import { ListSkeleton } from '@/components/feedback/ListSkeleton'
 import { FormError } from '@/components/form/FormError'
 import { SwitchField } from '@/components/form/SwitchField'
+// oxlint-disable-next-line no-restricted-imports -- hai bản phải nằm cạnh nhau cả trên điện thoại; DataTable xếp dọc.
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDateTime } from '@/lib/format'
 

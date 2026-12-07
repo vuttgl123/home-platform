@@ -62,8 +62,7 @@ function PersonView({ ws, person, slots }: { ws: string; person: PersonDetail; s
           <PersonAvatar
             name={person.fullName}
             photoUrl={person.avatarFileId ? thumbnailUrl(ws, person.avatarFileId) : null}
-            size="lg"
-            className="size-14"
+            size="xl"
           />
         }
         title={person.fullName}

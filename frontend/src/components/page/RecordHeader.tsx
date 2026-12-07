@@ -6,7 +6,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 /**
  * Đầu trang của một bản ghi (địa điểm, người, món đồ).
  *
- * @param trail các nơi chứa nó, từ ngoài vào trong; tên của chính nó được thêm vào cuối
+ * @param trail danh sách nó thuộc về, rồi các nơi chứa nó từ ngoài vào trong; tên của chính nó được thêm vào cuối
  * @param media ảnh bìa hay ảnh đại diện
  * @param facts vài điều nhận ra nó ngay; nhãn chỉ để đọc màn hình, giá trị trống thì bỏ qua
  * @param children báo trước về bản ghi (ví dụ "Đã gỡ ngày …")
@@ -44,7 +44,7 @@ export function RecordHeader({
         </BreadcrumbList>
       </Breadcrumb>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="flex min-w-0 flex-1 basis-60 items-center gap-4">
+        <div className="flex min-w-0 flex-1 basis-48 items-center gap-4">
           {media}
           <div className="flex min-w-0 flex-col gap-1.5">
             <h1 className="text-2xl font-semibold tracking-tight break-words">{title}</h1>

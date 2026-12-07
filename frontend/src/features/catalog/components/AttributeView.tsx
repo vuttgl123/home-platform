@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { InfoList } from '@/components/page/InfoCard'
 
 import { attributeRows } from '../attributes'
 import type { FieldDef } from '../types'
@@ -9,14 +9,5 @@ export function AttributeView({ defs, values }: { defs: FieldDef[]; values: Reco
   if (rows.length === 0) {
     return null
   }
-  return (
-    <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(8rem,max-content)_1fr]">
-      {rows.map((row) => (
-        <div key={row.key} data-archived={row.archived || undefined} className={cn('contents', row.archived && '[&>*]:text-muted-foreground')}>
-          <dt className="text-muted-foreground">{row.label}</dt>
-          <dd className="mb-2 sm:mb-0">{row.display}</dd>
-        </div>
-      ))}
-    </dl>
-  )
+  return <InfoList rows={rows.map(({ key, label, display, archived }) => ({ key, label, value: display, muted: archived }))} />
 }

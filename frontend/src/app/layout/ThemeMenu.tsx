@@ -2,6 +2,7 @@ import { LaptopIcon, MoonIcon, SunIcon, SunMoonIcon } from 'lucide-react'
 
 import { WithTooltip } from '@/components/common/WithTooltip'
 import { Button } from '@/components/ui/button'
+// oxlint-disable-next-line no-restricted-imports -- menu chọn một trong nhiều, không phải menu thao tác.
 import {
   DropdownMenu,
   DropdownMenuContent,

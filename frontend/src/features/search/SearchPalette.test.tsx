@@ -74,12 +74,23 @@ test('searchButtonOpensIt', async () => {
   expect(await screen.findByRole('dialog', { name: 'Tìm nhanh' })).toBeInTheDocument()
 })
 
-test('emptyBoxOffersShortcuts', async () => {
+test('emptyBoxOffersEveryPageOfTheSidebar', async () => {
   mockSearch()
   const { palette } = await openPalette()
 
   const options = palette.getAllByRole('option').map((option) => option.textContent)
-  expect(options).toEqual(['Người', 'Địa điểm', 'Đồ đạc', 'Danh mục', 'Hoạt động', 'Thùng rác'])
+  expect(options).toEqual([
+    'Tổng quan',
+    'Việc cần làm',
+    'Địa điểm',
+    'Người',
+    'Đồ đạc',
+    'Chỗ trống',
+    'Danh mục',
+    'Nhập từ Excel',
+    'Hoạt động',
+    'Thùng rác',
+  ])
 })
 
 test('typingFastSendsOneRoundOfRequests', async () => {

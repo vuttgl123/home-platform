@@ -1,6 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+// oxlint-disable-next-line no-restricted-imports -- ảnh lớn chiếm cả hộp, không có tiêu đề và hàng nút như ViewDialog.
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 import { photoAlt } from '../photoText'

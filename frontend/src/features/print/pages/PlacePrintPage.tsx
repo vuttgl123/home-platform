@@ -6,8 +6,10 @@ import type { CursorList } from '@/api'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { NotFoundState } from '@/components/feedback/NotFoundState'
 import { SwitchField } from '@/components/form/SwitchField'
+import { InfoList } from '@/components/page/InfoCard'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+// oxlint-disable-next-line no-restricted-imports -- bảng trên giấy: không nền, không liên kết, xuống dòng thoải mái.
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AttributeView, useFieldDefs, usePlaceTypes } from '@/features/catalog'
 import { ITEM_STATUS_LABEL, useItemsAtPlace, useItemsInSubtree } from '@/features/items'
@@ -88,15 +90,18 @@ export function PlacePrintPage() {
       </div>
 
       <section className="flex flex-col gap-4">
+        {/* oxlint-disable-next-line react/forbid-elements -- tên hồ sơ trên giấy, không có nút hay đường dẫn. */}
         <h1 className="text-2xl font-semibold tracking-tight">{detail.name}</h1>
-        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(8rem,max-content)_1fr]">
-          <Field label="Mã" value={detail.code} />
-          <Field label="Loại" value={typeName} />
-          <Field label="Đường dẫn" value={path} />
-          <Field label="Trạng thái" value={PLACE_STATUS_LABEL[detail.status]} />
-          <Field label="Sức chứa" value={capacityText(detail.capacity, detail.occupantCount)} />
-          <Field label="Mô tả" value={detail.description} />
-        </dl>
+        <InfoList
+          rows={[
+            { label: 'Mã', value: detail.code },
+            { label: 'Loại', value: typeName },
+            { label: 'Đường dẫn', value: path },
+            { label: 'Trạng thái', value: PLACE_STATUS_LABEL[detail.status] },
+            { label: 'Sức chứa', value: capacityText(detail.capacity, detail.occupantCount) },
+            { label: 'Mô tả', value: detail.description },
+          ]}
+        />
         <AttributeView defs={defs} values={detail.attributes} />
       </section>
 
@@ -137,15 +142,6 @@ export function PlacePrintPage() {
 
       <footer className="text-xs text-muted-foreground">In lúc {formatDateTime(openedAt.toISOString())}</footer>
     </main>
-  )
-}
-
-function Field({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="contents">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="mb-2 sm:mb-0">{value == null || value === '' ? '—' : value}</dd>
-    </div>
   )
 }
 

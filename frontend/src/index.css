@@ -54,6 +54,8 @@
   /* Chiều cao của mọi nút, ô nhập, ô chọn. Màn hình cảm ứng có bản cao hơn ở khối `pointer: coarse`. */
   --control-height: 2.25rem;
   --control-height-sm: 2rem;
+  /* Chiều cao tối thiểu của một dòng chọn được: menu, ô chọn, ô tìm nhanh, cây địa điểm. */
+  --option-height: 1.75rem;
   /* Thanh bên luôn tối (nó mang lớp `dark`), nên các giá trị này ở khối `.dark` mới được dùng. */
   --sidebar: oklch(0.23 0.035 212);
   --sidebar-foreground: oklch(0.92 0.015 200);
@@ -118,11 +120,12 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Bấm bằng ngón tay: điều khiển cao 44px, bản nhỏ 40px. */
+/* Bấm bằng ngón tay: điều khiển và dòng chọn được cao 44px, bản nhỏ 40px. */
 @media (pointer: coarse) {
   :root {
     --control-height: 2.75rem;
     --control-height-sm: 2.5rem;
+    --option-height: 2.75rem;
   }
 }
 

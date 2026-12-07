@@ -6,7 +6,7 @@ import { ActionMenu } from '@/components/common/ActionMenu'
 import { CoverImage } from '@/components/common/CoverImage'
 import { PersonAvatar } from '@/components/common/PersonAvatar'
 import { ToneBadge } from '@/components/data/ToneBadge'
-import { InfoCard, InfoList } from '@/components/page/InfoCard'
+import { InfoCard, InfoGrid, InfoList } from '@/components/page/InfoCard'
 import { RecordHeader } from '@/components/page/RecordHeader'
 import { RecordView } from '@/components/page/RecordView'
 import { Stack } from '@/components/page/Stack'
@@ -173,7 +173,7 @@ function Owner({ ws, id, name }: { ws: string; id: string; name: string | null |
 function ItemInfo({ ws, item }: { ws: string; item: ItemDetail }) {
   const defs = useFieldDefs(ws, 'ITEM', item.categoryId ?? '0').data ?? []
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <InfoGrid>
       <InfoCard title="Thông tin">
         <InfoList
           rows={[
@@ -197,7 +197,7 @@ function ItemInfo({ ws, item }: { ws: string; item: ItemDetail }) {
           <AttributeView defs={defs} values={item.attributes} />
         </InfoCard>
       )}
-    </div>
+    </InfoGrid>
   )
 }
 

@@ -24,33 +24,33 @@
 5. Thêm đồ từ trang Đồ đạc mà chưa chọn nơi đặt: báo cạnh ô, không gửi (Task 4).
 
 ### Task 1: Token và component gốc
-- [ ] `index.css`: `--control-height`, `--control-height-sm`. `ui/{button,input,native-select,input-group,textarea,tabs,dialog,alert-dialog,sheet,table,select}`: lấy chiều cao từ token, nền `bg-card`, "Đóng" thay "Close"; `DialogContent` có `size`.
+- [x] `index.css`: `--control-height`, `--control-height-sm`. `ui/{button,input,native-select,input-group,textarea,tabs,dialog,alert-dialog,sheet,table,select}`: lấy chiều cao từ token, nền `bg-card`, "Đóng" thay "Close"; `DialogContent` có `size`.
 
 ### Task 2: Các mẫu, test trước
-- [ ] Chuyển file của `components/common` về `form/`, `data/`, `page/`, `feedback/` (`git mv`, sửa đường nhập).
-- [ ] `data/DataTable`: `Column<T> = { header, cell, align?, phone?: 'title' | 'aside' | 'line' | 'hidden' }`; test: tên cột, dòng, dòng tổng, bấm nút trong dòng không điều hướng.
-- [ ] `data/CursorListView<T>({ list, empty, children })`: đang tải, lỗi có "Thử lại", trống, "Tải thêm".
-- [ ] `data/FilterBar`, `data/FilterSelect`, `data/FilterCheck`; test: khổ rộng hiện mọi ô; khổ hẹp có nút "Bộ lọc, đang bật 2", mở ra có ô, "Bỏ lọc" gọi `onClear`.
-- [ ] `form/FormDialog`, `form/DialogForm`, `form/ConfirmDialog`, `form/SelectField`, `form/TextareaField`, `form/ChoiceList`; test: 409 hiện "Tải bản mới" và khoá nút gửi; lỗi khác hiện nguyên `detail`.
-- [ ] `page/PageHeader`, `page/RecordHeader`, `page/UrlTabs`, `page/Section`, `page/CollapsibleSection`; test `UrlTabs`: tab lạ về tab đầu, tab đầu không ghi lên URL.
-- [ ] `common/ActionMenu`, `feedback/EmptyState`, `feedback/ListSkeleton`.
+- [x] Chuyển file của `components/common` về `form/`, `data/`, `page/`, `feedback/` (`git mv`, sửa đường nhập).
+- [x] `data/DataTable`: `Column<T> = { header, cell, align?, phone?: 'title' | 'aside' | 'line' | 'hidden' }`; test: tên cột, dòng, dòng tổng, bấm nút trong dòng không điều hướng.
+- [x] `data/CursorListView<T>({ list, empty, children })`: đang tải, lỗi có "Thử lại", trống, "Tải thêm".
+- [x] `data/FilterBar`, `data/FilterSelect`, `data/FilterCheck`; test: khổ rộng hiện mọi ô; khổ hẹp có nút "Bộ lọc, đang bật 2", mở ra có ô, "Bỏ lọc" gọi `onClear`.
+- [x] `form/FormDialog`, `form/DialogForm`, `form/ConfirmDialog`, `form/SelectField`, `form/TextareaField`, `form/ChoiceList`; test: 409 hiện "Tải bản mới" và khoá nút gửi; lỗi khác hiện nguyên `detail`.
+- [x] `page/PageHeader`, `page/RecordHeader`, `page/UrlTabs`, `page/Section`, `page/CollapsibleSection`; test `UrlTabs`: tab lạ về tab đầu, tab đầu không ghi lên URL.
+- [x] `common/ActionMenu`, `feedback/EmptyState`, `feedback/ListSkeleton`.
 
 ### Task 3: Khung trang
-- [ ] `AppLayout`: ba nhóm, "Thiết lập" gập được (nhớ ở `localStorage` `hp.nav.settings`), tự mở khi đang ở trong. Test ở `app.test.tsx`.
+- [x] `AppLayout`: ba nhóm, "Thiết lập" gập được (nhớ ở `localStorage` `hp.nav.settings`), tự mở khi đang ở trong. Test ở `app.test.tsx`.
 
 ### Task 4: Trang danh sách
-- [ ] Địa điểm, Người, Đồ đạc, Chỗ trống, Việc cần làm, Hoạt động, Thùng rác; nút thêm ở Địa điểm và Đồ đạc, kèm test.
+- [x] Địa điểm, Người, Đồ đạc, Chỗ trống, Việc cần làm, Hoạt động, Thùng rác; nút thêm ở Địa điểm và Đồ đạc, kèm test.
 
 ### Task 5: Trang bản ghi và các tab
-- [ ] Địa điểm, Người, Đồ; tab Sở hữu, Người ở, Đồ đạc, Bên trong, Bảo trì, Lịch sử, Ảnh.
+- [x] Địa điểm, Người, Đồ; tab Sở hữu, Người ở, Đồ đạc, Bên trong, Bảo trì, Lịch sử, Ảnh.
 
 ### Task 6: Hộp thoại
-- [ ] 20 hộp thoại form và 9 hộp xác nhận sang `FormDialog`, `DialogForm`, `ConfirmDialog`.
+- [x] 20 hộp thoại form và 9 hộp xác nhận sang `FormDialog`, `DialogForm`, `ConfirmDialog`.
 
 ### Task 7: Danh mục, Nhập Excel, Tổng quan, trang bắt đầu
-- [ ] Bảng danh mục sang `DataTable`; bỏ màu `amber-*`; khối tổng quan dùng `Section`.
+- [x] Bảng danh mục sang `DataTable`; bỏ màu `amber-*`; khối tổng quan dùng `Section`.
 
 ### Task 8: Khoá và kiểm
-- [ ] `.oxlintrc.json`: cấm thẻ thô và nhập thẳng `ui` đã có mẫu; cấm nhập sâu vào feature khác, `features` nhập `app`. Test màu thô.
-- [ ] README mục Cấu trúc và Giao diện: bảng "cần gì dùng mẫu nào".
-- [ ] `npm test`, `npm run build`, `npm run lint`; ảnh chụp 1440 sáng, 1440 tối, 390.
+- [x] `.oxlintrc.json`: cấm thẻ thô và nhập thẳng `ui` đã có mẫu; cấm nhập sâu vào feature khác, `features` nhập `app`. Test màu thô.
+- [x] README mục Cấu trúc và Giao diện: bảng "cần gì dùng mẫu nào".
+- [x] `npm test`, `npm run build`, `npm run lint`; ảnh chụp 1440 sáng, 1440 tối, 390.

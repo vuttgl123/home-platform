@@ -1,0 +1,42 @@
+import {
+  ActivityIcon,
+  BedDoubleIcon,
+  Building2Icon,
+  FileUpIcon,
+  LayoutDashboardIcon,
+  ListChecksIcon,
+  PackageIcon,
+  TagsIcon,
+  Trash2Icon,
+  UsersIcon,
+} from 'lucide-react'
+
+import type { Destination } from '@/features/search'
+import { useTodoSummary } from '@/features/todos'
+
+/** Việc hằng ngày. `path` rỗng là trang chủ của không gian. */
+const DAILY: Destination[] = [
+  { path: '', label: 'Tổng quan', icon: LayoutDashboardIcon },
+  { path: 'todos', label: 'Việc cần làm', icon: ListChecksIcon },
+  { path: 'places', label: 'Địa điểm', icon: Building2Icon },
+  { path: 'people', label: 'Người', icon: UsersIcon },
+  { path: 'items', label: 'Đồ đạc', icon: PackageIcon },
+  { path: 'vacancies', label: 'Chỗ trống', icon: BedDoubleIcon },
+]
+
+/** Việc thỉnh thoảng mới làm. */
+const SETTINGS: Destination[] = [
+  { path: 'catalog', label: 'Danh mục', icon: TagsIcon },
+  { path: 'import', label: 'Nhập từ Excel', icon: FileUpIcon },
+  { path: 'activity', label: 'Hoạt động', icon: ActivityIcon },
+  { path: 'trash', label: 'Thùng rác', icon: Trash2Icon },
+]
+
+/**
+ * Các trang của một không gian, cho thanh bên và ô tìm nhanh: thêm trang ở đây thì cả hai cùng có.
+ * Registry cũ chưa có việc cần làm (`null`) thì bỏ mục đó.
+ */
+export function useDestinations(ws: string): { daily: Destination[]; settings: Destination[] } {
+  const todos = useTodoSummary(ws).data
+  return { daily: todos === null ? DAILY.filter(({ path }) => path !== 'todos') : DAILY, settings: SETTINGS }
+}

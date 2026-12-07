@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { InfoCard, InfoList } from '@/components/page/InfoCard'
+import { InfoCard, InfoGrid, InfoList } from '@/components/page/InfoCard'
 import { AttributeView, useFieldDefs } from '@/features/catalog'
 
 import { placeUrl } from '../routes'
@@ -21,7 +21,7 @@ export function PlaceOverviewTab({
   const parent = place.ancestors.at(-1)
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <InfoGrid>
       {/* Loại, mã, trạng thái đã ở đầu trang; khối này nói thêm nằm ở đâu và mô tả. */}
       <InfoCard title="Thông tin">
         <InfoList
@@ -45,11 +45,11 @@ export function PlaceOverviewTab({
         <AddressView ws={ws} place={place} />
       </InfoCard>
       {defs.length > 0 && (
-        <InfoCard title="Mục tuỳ biến" className="lg:col-span-2">
+        <InfoCard title="Mục tuỳ biến">
           <AttributeView defs={defs} values={place.attributes} />
         </InfoCard>
       )}
-    </div>
+    </InfoGrid>
   )
 }
 

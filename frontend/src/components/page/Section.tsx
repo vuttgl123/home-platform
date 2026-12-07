@@ -45,7 +45,7 @@ export function Section({
 /** Liên kết ở đầu một phần ("Xem tất cả"): vùng bấm cao như nút nhỏ mà không đẩy tiêu đề xuống. */
 export function SectionLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <ButtonLink to={to} variant="link" size="sm" className="-my-1.5 px-0">
+    <ButtonLink to={to} variant="link" size="sm" className="my-[calc((1.5rem-var(--control-height-sm))/2)] px-0">
       {children}
     </ButtonLink>
   )

@@ -18,7 +18,10 @@ export function PlaceHeader({ ws, place, actions }: { ws: string; place: PlaceDe
   const typeName = usePlaceTypes(ws).data?.find((type) => type.id === place.placeTypeId)?.name
   return (
     <RecordHeader
-      trail={place.ancestors.map((ancestor) => ({ label: ancestor.name, to: placeUrl(ws, ancestor.id) }))}
+      trail={[
+        { label: 'Địa điểm', to: `/w/${ws}/places` },
+        ...place.ancestors.map((ancestor) => ({ label: ancestor.name, to: placeUrl(ws, ancestor.id) })),
+      ]}
       media={<CoverImage src={place.coverFileId ? thumbnailUrl(ws, place.coverFileId) : null} alt={`Ảnh bìa của ${place.name}`} />}
       title={place.name}
       facts={[

@@ -2,6 +2,7 @@ import { PlusIcon, XIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+// oxlint-disable-next-line no-restricted-imports -- ba ô của một điều kiện đọc liền thành câu, không có nhãn nhìn thấy.
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 
 import { MAX_CONDITIONS, needsValue, opLabel, OPS_BY_TYPE, type AttributeCondition, type AttributeOp } from '../attributeFilters'

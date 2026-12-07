@@ -6,12 +6,12 @@ import { FormError } from '@/components/form/FormError'
 import { TextField } from '@/components/form/TextField'
 import { useReload } from '@/components/form/useReload'
 import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
+import { InfoList } from '@/components/page/InfoCard'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
 
 import { useRestoreVersion, useVersion } from '../queries'
 import type { EntityKind, SnapshotRow } from '../types'
-import { SnapshotFields } from './SnapshotFields'
 
 /**
  * Nội dung của một version, và lối khôi phục về nó (trừ version đang hiện hành). Khôi phục chỉ
@@ -106,7 +106,7 @@ export function VersionDialog<Snapshot>({
     >
       {version.data && snapshotRows ? (
         <div className="text-sm">
-          <SnapshotFields rows={snapshotRows(version.data.snapshot)} />
+          <InfoList rows={snapshotRows(version.data.snapshot)} />
         </div>
       ) : version.error ? (
         <FormError messages={[version.error.detail]} />

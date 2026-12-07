@@ -2,6 +2,7 @@ import { Building2Icon, CheckIcon, ChevronsUpDownIcon, PlusIcon } from 'lucide-r
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
+// oxlint-disable-next-line no-restricted-imports -- menu chọn một trong nhiều, không phải menu thao tác.
 import {
   DropdownMenu,
   DropdownMenuContent,

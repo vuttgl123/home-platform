@@ -12,6 +12,7 @@ import { useMyWorkspaces } from '@/features/workspaces'
 
 import { useWorkspaceId } from '../session/useSession'
 import { AppSidebar } from './AppSidebar'
+import { useDestinations } from './destinations'
 
 /**
  * Khung của mọi trang trong một không gian: thanh bên (`AppSidebar`), hàng trên cùng (tìm nhanh,
@@ -25,6 +26,7 @@ export function AppLayout() {
   const [searching, setSearching] = useState(false)
   const openSearch = useCallback(() => setSearching(true), [])
   useSearchShortcut(openSearch)
+  const { daily, settings } = useDestinations(workspaceId)
 
   // RequireWorkspace đã chặn không gian không phải của người dùng, nên ở đây luôn tìm thấy.
   const current = workspaces.data?.find((workspace) => workspace.id === workspaceId)
@@ -54,7 +56,13 @@ export function AppLayout() {
           </div>
         </header>
         {/* `key`: đổi không gian thì ô tìm bắt đầu lại. */}
-        <SearchPalette key={current.id} ws={current.id} open={searching} onOpenChange={setSearching} />
+        <SearchPalette
+          key={current.id}
+          ws={current.id}
+          destinations={[...daily, ...settings]}
+          open={searching}
+          onOpenChange={setSearching}
+        />
         <div className="flex-1 p-4 md:p-6">
           <Outlet />
         </div>

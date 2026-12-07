@@ -1,18 +1,4 @@
-import {
-  ActivityIcon,
-  BedDoubleIcon,
-  Building2Icon,
-  ChevronRightIcon,
-  FileUpIcon,
-  LayoutDashboardIcon,
-  ListChecksIcon,
-  PackageIcon,
-  Settings2Icon,
-  TagsIcon,
-  Trash2Icon,
-  UsersIcon,
-  type LucideIcon,
-} from 'lucide-react'
+import { ChevronRightIcon, Settings2Icon } from 'lucide-react'
 import { cn } from 'cn'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
@@ -33,31 +19,13 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { PlaceTree } from '@/features/places'
+import type { Destination } from '@/features/search'
 import { useTodoSummary } from '@/features/todos'
 import type { Workspace } from '@/features/workspaces'
 
+import { useDestinations } from './destinations'
 import { UserMenu } from './UserMenu'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
-
-type Destination = { path: string; label: string; icon: LucideIcon }
-
-/** Việc hằng ngày. `path` rỗng là trang chủ của không gian: chỉ sáng khi đang ở đúng trang đó. */
-const DAILY: Destination[] = [
-  { path: '', label: 'Tổng quan', icon: LayoutDashboardIcon },
-  { path: 'todos', label: 'Việc cần làm', icon: ListChecksIcon },
-  { path: 'places', label: 'Địa điểm', icon: Building2Icon },
-  { path: 'people', label: 'Người', icon: UsersIcon },
-  { path: 'items', label: 'Đồ đạc', icon: PackageIcon },
-  { path: 'vacancies', label: 'Chỗ trống', icon: BedDoubleIcon },
-]
-
-/** Việc thỉnh thoảng mới làm, gập lại để nhường chỗ cho cây địa điểm. */
-const SETTINGS: Destination[] = [
-  { path: 'catalog', label: 'Danh mục', icon: TagsIcon },
-  { path: 'import', label: 'Nhập từ Excel', icon: FileUpIcon },
-  { path: 'activity', label: 'Hoạt động', icon: ActivityIcon },
-  { path: 'trash', label: 'Thùng rác', icon: Trash2Icon },
-]
 
 const SETTINGS_KEY = 'hp.nav.settings'
 
@@ -65,10 +33,11 @@ const SETTINGS_KEY = 'hp.nav.settings'
 export function AppSidebar({ workspaces, current }: { workspaces: Workspace[]; current: Workspace }) {
   const { pathname } = useLocation()
   const base = `/w/${current.id}`
-  // Số việc cần làm; registry cũ chưa có việc cần làm (`null`) thì ẩn cả mục đó.
+  const { daily, settings } = useDestinations(current.id)
   const todos = useTodoSummary(current.id).data
   useCloseOnNavigate(pathname)
 
+  // Trang chủ (`path` rỗng) chỉ sáng khi đang ở đúng trang đó.
   const isActive = (path: string) => {
     const target = path === '' ? base : `${base}/${path}`
     return pathname === target || pathname === `${target}/` || (path !== '' && pathname.startsWith(`${target}/`))
@@ -94,7 +63,7 @@ export function AppSidebar({ workspaces, current }: { workspaces: Workspace[]; c
       </SidebarHeader>
       <SidebarContent className="gap-0">
         <SidebarGroup>
-          <SidebarMenu>{DAILY.filter(({ path }) => path !== 'todos' || todos !== null).map(row)}</SidebarMenu>
+          <SidebarMenu>{daily.map(row)}</SidebarMenu>
         </SidebarGroup>
         <SidebarSeparator />
         {/* Cây dài thì cuộn trong vùng của nó; điều hướng chính và người dùng luôn thấy. */}
@@ -106,7 +75,8 @@ export function AppSidebar({ workspaces, current }: { workspaces: Workspace[]; c
           </ScrollArea>
         </SidebarGroup>
         <SidebarSeparator />
-        <SettingsGroup here={SETTINGS.some(({ path }) => isActive(path))}>{SETTINGS.map(row)}</SettingsGroup>
+        {/* Gập được, để nhường chỗ cho cây địa điểm. */}
+        <SettingsGroup here={settings.some(({ path }) => isActive(path))}>{settings.map(row)}</SettingsGroup>
       </SidebarContent>
       <SidebarSeparator />
       <SidebarFooter>

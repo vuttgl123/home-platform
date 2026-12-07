@@ -44,7 +44,7 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
           </>
         }
       />
-      <ul aria-label="Số liệu chính" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <ul aria-label="Số liệu chính" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile icon={Building2Icon} tone="primary" value={overview.places} label="địa điểm" />
         <Tile
           icon={UsersIcon}
@@ -79,7 +79,7 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
           className="xl:col-span-2"
           actions={<SectionLink to={`/w/${ws}/vacancies`}>Xem chỗ trống</SectionLink>}
         >
-          <Card className="gap-3 p-4">
+          <Card className="flex-1 gap-3 p-4">
             <OccupancyChart types={overview.placeTypes} />
             <ul className="grid gap-x-6 text-sm sm:grid-cols-2">
               {overview.placeTypes.map((type) => (
@@ -97,7 +97,7 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
                   <li key={status}>
                     <Link to={itemsWith(status)} className="flex items-center justify-between gap-4 rounded-md px-2 py-1.5 hover:bg-muted">
                       <span className="inline-flex items-center gap-2">
-                        <span aria-hidden="true" className={cn('size-2 rounded-full', TONE_CLASS[ITEM_STATUS_TONE[status]], 'bg-current')} />
+                        <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: TONE_FILL[ITEM_STATUS_TONE[status]] }} />
                         {ITEM_STATUS_LABEL[status]}
                       </span>{' '}
                       <span className="font-medium tabular-nums">{formatNumber(overview.itemsByStatus[status])}</span>
@@ -133,7 +133,7 @@ function Tile({ icon: Icon, tone, value, label, to }: { icon: LucideIcon; tone: 
       </span>
     </>
   )
-  const box = 'flex h-full items-center gap-4 rounded-xl border bg-card p-4'
+  const box = 'flex h-full flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:gap-4'
   return (
     <li>
       {to ? (
@@ -168,17 +168,17 @@ function OccupancyRow({ name, total, occupied }: { name: string; total: number; 
 
 /** Cột chồng theo loại địa điểm: phần có người và phần trống. Chỉ để nhìn; số nằm ở danh sách. */
 function OccupancyChart({ types }: { types: Overview['placeTypes'] }) {
-  const config = { occupied: { label: 'Có người', color: 'var(--primary)' }, vacant: { label: 'Trống', color: 'var(--muted-foreground)' } } satisfies ChartConfig
+  const config = { occupied: { label: 'Có người', color: 'var(--primary)' }, vacant: { label: 'Trống', color: 'color-mix(in oklab, var(--muted-foreground) 35%, var(--card))' } } satisfies ChartConfig
   const data = types.map((type) => ({ name: type.name, occupied: type.occupied, vacant: type.total - type.occupied }))
   return (
-    <ChartContainer config={config} aria-hidden="true" className="aspect-auto h-56 w-full">
+    <ChartContainer config={config} aria-hidden="true" className="aspect-auto min-h-56 w-full flex-1">
       <BarChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
         <XAxis dataKey="name" tickLine={false} axisLine={false} />
         <YAxis allowDecimals={false} width={32} tickLine={false} axisLine={false} />
         <ChartTooltip content={<ChartTooltipContent />} />
         <ChartLegend content={<ChartLegendContent />} />
         <Bar dataKey="occupied" stackId="a" fill="var(--color-occupied)" isAnimationActive={false} />
-        <Bar dataKey="vacant" stackId="a" fill="var(--color-vacant)" fillOpacity={0.35} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        <Bar dataKey="vacant" stackId="a" fill="var(--color-vacant)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
       </BarChart>
     </ChartContainer>
   )

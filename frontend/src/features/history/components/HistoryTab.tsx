@@ -7,6 +7,7 @@ import { ToneBadge } from '@/components/data/ToneBadge'
 import { Toolbar } from '@/components/page/Section'
 import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
+// oxlint-disable-next-line no-restricted-imports -- ô chọn đầu dòng, không có chữ bên cạnh.
 import { Checkbox } from '@/components/ui/checkbox'
 import { formatDateTime } from '@/lib/format'
 

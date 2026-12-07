@@ -10,6 +10,7 @@ export function UploadButton({ onFiles, disabled }: { onFiles: (files: File[]) =
   const input = useRef<HTMLInputElement>(null)
   return (
     <>
+      {/* oxlint-disable-next-line react/forbid-elements -- ô chọn file ẩn. */}
       <input
         ref={input}
         type="file"

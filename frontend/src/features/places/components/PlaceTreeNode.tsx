@@ -107,18 +107,19 @@ function PlaceTreeNode({
     >
       <div
         className={cn(
-          'flex h-7 items-center rounded-md pr-1 text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+          'flex h-(--option-height) items-center rounded-md pr-1 text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
           isSelected && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
         )}
       >
         {isLeaf ? (
-          <span className="flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
+          <span className="flex w-6 shrink-0 items-center justify-center pointer-coarse:w-9" aria-hidden="true">
             <span className="size-1 rounded-full bg-muted-foreground/50" />
           </span>
         ) : (
+          // oxlint-disable-next-line react/forbid-elements -- mũi tên của cây, theo khổ dòng của cây.
           <button
             type="button"
-            className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md pointer-coarse:h-full pointer-coarse:w-9 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
             aria-label={`${isOpen ? 'Đóng' : 'Mở'} ${place.name}`}
             aria-expanded={isOpen}
             tabIndex={-1}
@@ -134,7 +135,7 @@ function PlaceTreeNode({
           to={placeUrl(ws, place.id)}
           aria-current={isSelected ? 'page' : undefined}
           tabIndex={-1}
-          className="min-w-0 flex-1 truncate rounded-sm py-1 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          className="min-w-0 flex-1 truncate rounded-sm leading-(--option-height) outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           {place.name}
         </Link>

@@ -45,7 +45,7 @@ test('archivedValueIsShownDimmed', () => {
   renderWithProviders(<AttributeView defs={defs} values={{ old: 'giá trị cũ' }} />)
 
   expect(screen.getByText('giá trị cũ')).toBeInTheDocument()
-  expect(screen.getByText('Mục cũ').closest('div')).toHaveAttribute('data-archived', 'true')
+  expect(screen.getByText('Mục cũ').closest('div')).toHaveAttribute('data-muted', 'true')
 })
 
 test('booleanFalseIsNo', () => {

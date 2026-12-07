@@ -8,8 +8,92 @@
   },
   "overrides": [
     {
-      "files": ["src/test/**", "**/*.test.tsx"],
-      "rules": { "react/only-export-components": "off" }
+      // Mã của shadcn: xuất `*Variants` và hook cùng file với component, đặt state trong effect.
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "react/only-export-components": "off",
+        "react/set-state-in-effect": "off",
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/**", "@/app/**", "@/components/page/**", "@/components/data/**", "@/components/form/**", "@/components/feedback/**", "@/components/common/**"],
+                "message": "components/ui là lớp dưới cùng, không biết gì về các lớp trên."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/components/page/**",
+        "src/components/data/**",
+        "src/components/form/**",
+        "src/components/feedback/**",
+        "src/components/common/**",
+        "src/hooks/**",
+        "src/lib/**",
+        "src/api/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          { "patterns": [{ "group": ["@/features/**", "@/app/**"], "message": "Phần dùng chung không nhập từ features hay app; nhận dữ liệu qua props." }] }
+        ]
+      }
+    },
+    {
+      // Trang và tính năng ghép từ các mẫu, không tự dựng lại. Cần ngoại lệ thì tắt đúng dòng đó và ghi lý do.
+      "files": ["src/features/**", "src/app/**"],
+      "rules": {
+        "react/forbid-elements": [
+          "error",
+          {
+            "forbid": [
+              { "element": "table", "message": "Dùng DataTable." },
+              { "element": "select", "message": "Dùng SelectField trong form, FilterSelect trong FilterBar." },
+              { "element": "textarea", "message": "Dùng TextareaField." },
+              { "element": "input", "message": "Dùng TextField, CheckField, SwitchField hoặc ô của FilterBar." },
+              { "element": "button", "message": "Dùng Button, ButtonLink hoặc RowListButton." },
+              { "element": "h1", "message": "Dùng PageHeader hoặc RecordHeader." },
+              { "element": "dl", "message": "Dùng InfoList." }
+            ]
+          }
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "@/components/ui/table", "message": "Dùng DataTable." },
+              { "name": "@/components/ui/dialog", "message": "Dùng FormDialog với DialogForm, hoặc ViewDialog." },
+              { "name": "@/components/ui/alert-dialog", "message": "Dùng ConfirmDialog." },
+              { "name": "@/components/ui/dropdown-menu", "message": "Dùng ActionMenu." },
+              { "name": "@/components/ui/native-select", "message": "Dùng SelectField trong form, FilterSelect trong FilterBar." },
+              { "name": "@/components/ui/select", "message": "Dùng SelectField trong form, FilterSelect trong FilterBar." },
+              { "name": "@/components/ui/switch", "message": "Dùng SwitchField." },
+              { "name": "@/components/ui/checkbox", "message": "Dùng CheckField trong form, FilterCheck trong FilterBar." },
+              { "name": "@/components/ui/textarea", "message": "Dùng TextareaField." },
+              { "name": "@/components/ui/tabs", "message": "Dùng UrlTabs cho trang bản ghi, FilterTabs cho danh sách." },
+              { "name": "@/components/ui/empty", "message": "Dùng EmptyState, EmptyNote, ErrorState hoặc NotFoundState." },
+              { "name": "@/components/ui/button", "importNames": ["buttonVariants"], "message": "Liên kết trông như nút thì dùng ButtonLink." }
+            ],
+            "patterns": [
+              { "group": ["@/features/*/**"], "message": "Nhập feature khác qua index.ts của nó: '@/features/<tên>'." },
+              { "group": ["@/app/**"], "message": "features không nhập từ app; trong app thì dùng đường dẫn tương đối." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/test/**", "**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "react/only-export-components": "off",
+        "react/forbid-elements": "off",
+        "no-restricted-imports": "off"
+      }
     }
   ]
 }

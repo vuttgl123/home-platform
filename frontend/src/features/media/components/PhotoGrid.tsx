@@ -29,6 +29,7 @@ export function PhotoGrid({
         <li key={photo.id} className="flex flex-col gap-1.5">
           <div className="relative overflow-hidden rounded-lg border bg-muted">
             <AspectRatio ratio={1}>
+              {/* oxlint-disable-next-line react/forbid-elements -- cả tấm ảnh là nút. */}
               <button
                 type="button"
                 className="size-full cursor-zoom-in outline-none focus-visible:ring-2 focus-visible:ring-ring"

@@ -79,9 +79,12 @@ src/
 │   ├── print/          trang in hồ sơ một địa điểm (`/w/:ws/places/:id/print`, ngoài khung trang)
 │   └── search/         ô tìm chung (Ctrl+K): địa điểm, người, đồ đạc theo tên và theo mã
 ├── components/
-│   ├── ui/         component shadcn, không sửa tay; thêm bằng `npx shadcn add <tên>`
-│   └── common/     component dùng chung tự viết: ô nhập có nhãn, lỗi, trạng thái trống, "Tải thêm",
-│                   nhãn có màu (ToneBadge), avatar chữ cái đầu, khối thông tin (InfoCard), chú thích (WithTooltip)
+│   ├── ui/         component shadcn, đã chỉnh theo dự án; thêm bằng `npx shadcn add <tên>`
+│   ├── page/       khung trang: đầu trang, đầu bản ghi, tab, phần có tiêu đề, khối thông tin
+│   ├── data/       danh sách: bảng, hàng lọc, "Tải thêm", nhãn có màu
+│   ├── form/       ô nhập có nhãn, hộp thoại form và xác nhận, lỗi, xung đột version
+│   ├── feedback/   đang tải, trống, lỗi, không tìm thấy, thông báo "Đã xoá" có Hoàn tác
+│   └── common/     menu thao tác, hộp xem, liên kết dạng nút, avatar, ảnh bìa, chú thích
 ├── hooks/, lib/    hook và hàm nhỏ dùng chung (định dạng ngày giờ, kiểm tra id)
 └── test/           cấu hình Vitest, server giả (MSW), dữ liệu mẫu, backend giả của địa điểm
 ```
@@ -116,7 +119,8 @@ Luật phụ thuộc:
 - `imports` chỉ nhập `exports` (`ExportButton` cho nút Tải mẫu). Trang Tổng quan và trang chủ của không gian
   trống chỉ dẫn link tới `/w/:ws/import`, không nhập `imports`.
 - `exports` chỉ nhập `workspaces` (tên không gian cho tên file); trang Đồ đạc và trang Người nhập `ExportButton`.
-- `components/ui` không biết gì về nghiệp vụ.
+- `features`, `app` → `components/{page,data,form,feedback,common}` → `components/ui`, một chiều. `npm run lint`
+  giữ chiều này và luật nhập feature qua `index.ts`.
 
 ## Cây địa điểm
 
@@ -180,7 +184,8 @@ nhập, "Tải bản mới" lấy bản mới nhất và dùng `version` của n
 2. Viết test trước (`*.test.tsx` cạnh code). Test dựng cả ứng dụng bằng `renderApp({ route, userId })`
    (`src/test/render.tsx`) và trả lời API bằng MSW (`server.use(...)`); request không có handler làm test
    hỏng. `mockShell()` (`src/test/handlers.ts`) trả lời những request mà khung trang luôn gọi.
-3. Thêm route trong `src/app/router.tsx`.
+3. Ghép trang từ các mẫu ở mục "Giao diện".
+4. Thêm route trong `src/app/router.tsx`.
 
 ## Tìm chung và hoàn tác
 
@@ -282,24 +287,55 @@ Thiết kế: `docs/superpowers/specs/2026-11-26-excel-import-design.md`.
 
 ## Giao diện
 
-Thiết kế: `docs/superpowers/specs/2026-11-20-ui-refresh-design.md`.
+Thiết kế: `docs/superpowers/specs/2026-11-20-ui-refresh-design.md` (màu, chữ) và
+`docs/superpowers/specs/2026-12-07-ui-foundation-design.md` (lớp mẫu dùng chung).
 
+Trang ghép từ các mẫu, không tự dựng bảng, hộp thoại hay ô nhập. Muốn đổi dáng thì sửa ở mẫu, mọi trang
+đổi theo.
+
+| Cần | Dùng |
+|---|---|
+| Đầu trang danh sách, trang chức năng | `PageHeader`, các phần bên dưới xếp trong `Stack` |
+| Trang một bản ghi | `RecordView` (tải, lỗi, 404), `RecordHeader`, `UrlTabs` |
+| Phần có tiêu đề; phần gập sẵn; hàng nút đầu tab | `Section` (`SectionLink` cho "Xem tất cả"); `CollapsibleSection`; `Toolbar` |
+| Nhãn và giá trị của một bản ghi | `InfoList`, trong `InfoCard`; nhiều thẻ thì xếp trong `InfoGrid` |
+| Danh sách có cột | `DataTable`; liên kết chính của dòng là `RowLink` (bấm chỗ trống của dòng cũng đi) |
+| Danh sách không cột | `RowList` với `RowListLink`, `RowListButton` |
+| Đang tải, lỗi, trống của danh sách | `CursorListView` (tải dần), `QueryListView` (tải một lần) |
+| Tìm và lọc | `FilterBar` với `FilterSelect`, `FilterCheck`, `FilterDate`; `FilterTabs`, `FilterChips` khi đó là cách lọc chính |
+| Trạng thái có màu | `ToneBadge`; màu cho thứ khác lấy từ `components/data/tones.ts` |
+| Thêm, sửa | `FormDialog` bọc `DialogForm`, ô là `TextField`, `SelectField`, `TextareaField`, `SwitchField`, `CheckField`, `ChoiceList` |
+| Hỏi lại trước khi làm | `ConfirmDialog` |
+| Chỉ xem | `ViewDialog` |
+| 409 "đã có người sửa" | `useReload` và `writeFailure`, trải vào `DialogForm` |
+| Các thao tác ít dùng | `ActionMenu`: `page` ở đầu trang, `row` ở dòng, `overlay` trên ảnh; xoá ở nhóm cuối |
+| Đi tới trang khác | `ButtonLink`; làm việc tại chỗ mới là `Button` |
+| Chỗ trống mời làm gì đó; chỉ báo trống | `EmptyState`; `EmptyNote` |
+| Cảnh báo không chặn | `Alert variant="warning"` |
+
+- **Luật được máy giữ**: `npm run lint` báo lỗi khi `features` hay `app` viết `<table>`, `<select>`, `<h1>`… hoặc nhập
+  thẳng primitive đã có mẫu. Cần ngoại lệ thì đặt `oxlint-disable-next-line <luật> -- <lý do>` ngay trên dòng đó.
+  `src/test/designRules.test.ts` tìm màu Tailwind thô trong mã nguồn.
+- **Sửa `components/ui` được**, và đã sửa: chiều cao điều khiển, `DialogContent` (`size`, phần giữa cuộn), chữ tiếng
+  Việt cho công cụ đọc màn hình, `Alert` `warning`. `npx shadcn add` một component đã có sẽ hỏi ghi đè: trả lời
+  không, hoặc xem lại bằng `git diff`.
 - **Màu** là token trong `src/index.css` (sáng ở `:root`, tối ở `.dark`): xanh cổ vịt là màu chính, nền
-  giấy lạnh, chữ màu mực. Không viết màu Tailwind thô (`amber-500`, `red-600`…) trong feature: dùng token.
+  giấy lạnh, chữ màu mực. Không viết màu Tailwind thô (`amber-500`, `red-600`…).
 - **Màu mang nghĩa** (`success`, `warning`, `danger`, `info`, `violet`, kèm bản `-foreground` để làm chữ
   trên nền nhạt `bg-success/12`). Bảng "trạng thái nào mang nghĩa nào" nằm cạnh bảng nhãn của feature:
   `ITEM_STATUS_TONE`, `PLACE_STATUS_TONE`, `OCCUPANCY_STATUS_TONE`, `OWNERSHIP_STATUS_TONE`, `ACTION_TONE`.
-  Hiện bằng `<ToneBadge tone=…>`: nhãn vẫn ghi đủ chữ, màu chỉ giúp quét mắt; `data-tone` để test.
+  Nhãn vẫn ghi đủ chữ, màu chỉ giúp quét mắt; `data-tone` để test.
+- **Cỡ điều khiển**: mọi nút, ô nhập, ô chọn cao `--control-height` (36px), màn hình cảm ứng 44px. Không đặt `h-*`
+  cho chúng ở trang. Dòng chọn được (menu, ô chọn, ô tìm nhanh, cây địa điểm) cao ít nhất `--option-height`: 28px,
+  màn hình cảm ứng 44px.
+- **Thêm một trang vào điều hướng**: `app/layout/destinations.ts`; thanh bên và ô tìm nhanh (Ctrl+K) cùng đọc nó.
 - **Chữ**: Be Vietnam Pro (`@fontsource/be-vietnam-pro`). Số đếm, mã, ngày dùng `tabular-nums`, không dùng
   font monospace.
 - **Chế độ sáng tối** (`app/theme.ts`): Sáng, Tối, Theo máy; nhớ ở `localStorage` (`hp.theme`), "Theo máy"
   đổi ngay khi máy đổi. Thanh bên luôn tối: phần tử `Sidebar` mang lớp `dark`, nên mọi thứ bên trong dùng
   bộ token tối.
-- **Component dùng chung**: `PersonAvatar` (chữ cái đầu, màu theo tên; ẩn với công cụ đọc màn hình),
-  `InfoCard` và `InfoList` (khối có tiêu đề trên trang chi tiết, là một vùng có tên), `WithTooltip` (bọc
-  nút chỉ có biểu tượng; nút vẫn cần `aria-label` cùng chữ), `UserChip` (feature users: "Bạn" hay "Người
-  dùng khác" kèm avatar), `PersonHoverCard` (feature people: tên người, rê chuột thấy số điện thoại, chỉ tải
-  hồ sơ khi mở), `DateInput` (ô ngày gõ được kèm nút lịch tiếng Việt; `TextField type="date"` tự dùng nó).
-- **Điện thoại**: danh sách đồ đạc thành thẻ dưới mốc `sm` (cùng một bảng, chỉ đổi CSS).
+- **Điện thoại**: dưới mốc `sm`, mỗi dòng của `DataTable` thành một thẻ (cùng một bảng, chỉ đổi CSS; cột khai `phone`
+  để chọn chỗ). Dưới mốc `md`, các ô của `FilterBar` nằm trong tấm trượt "Bộ lọc".
+- **Thuộc về một feature**: `UserChip` (users: "Bạn" hay "Người dùng khác" kèm avatar), `PersonHoverCard` (people: tên
+  người, rê chuột thấy số điện thoại, chỉ tải hồ sơ khi mở), `PlaceField`, `BuildingFilter` (places).
 - Trang in (`features/print`) giữ đen trắng.
-

@@ -1,8 +1,10 @@
+import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { ToneBadge } from '@/components/data/ToneBadge'
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+// oxlint-disable-next-line no-restricted-imports -- ô tìm nhanh chỉ có ô nhập và kết quả.
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useItemQuickFind } from '@/features/items'
 import { usePersonQuickFind } from '@/features/people'
@@ -12,14 +14,8 @@ import { MIN_SEARCH_LENGTH } from '@/lib/searchText'
 
 import { groupResults, type SearchRow } from '../groupResults'
 
-const SHORTCUTS = [
-  { label: 'Người', path: 'people' },
-  { label: 'Địa điểm', path: 'places' },
-  { label: 'Đồ đạc', path: 'items' },
-  { label: 'Danh mục', path: 'catalog' },
-  { label: 'Hoạt động', path: 'activity' },
-  { label: 'Thùng rác', path: 'trash' },
-]
+/** Một trang của không gian; `path` rỗng là trang chủ. */
+export type Destination = { path: string; label: string; icon: LucideIcon }
 
 /** Trang danh sách mở được với `?q=` (spec Đợt 11, S7), theo thứ tự hiện. */
 const CONTENT_SEARCHES = [
@@ -32,19 +28,35 @@ const CONTENT_SEARCHES = [
  * Ô tìm chung: địa điểm, người, đồ đạc theo tên (bắt đầu bằng) và theo mã (đúng mã). Gọi API sau khi
  * người dùng ngừng gõ 300 ms; mỗi loại một nhóm, lỗi của một loại không làm hỏng các loại khác. Từ 2
  * ký tự, cuối danh sách có "Tìm … trong" từng trang danh sách: tìm cả trong ghi chú, mô tả.
+ * @param destinations các trang để đi thẳng tới khi chưa gõ gì
  */
-export function SearchPalette({ ws, open, onOpenChange }: { ws: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function SearchPalette({
+  ws,
+  destinations,
+  open,
+  onOpenChange,
+}: {
+  ws: string
+  destinations: Destination[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="top-1/4 translate-y-0 overflow-hidden p-0 sm:max-w-xl" showCloseButton={false}>
+      {/* Trên điện thoại ô tìm dính mép trên (các hộp thoại khác dính đáy): bàn phím ảo không che nó. */}
+      <DialogContent
+        size="lg"
+        className="top-1/6 translate-y-0 max-sm:top-0 max-sm:bottom-auto max-sm:rounded-t-none max-sm:rounded-b-xl max-sm:data-open:slide-in-from-top-8"
+        showCloseButton={false}
+      >
         <DialogTitle className="sr-only">Tìm nhanh</DialogTitle>
-        <Palette ws={ws} onDone={() => onOpenChange(false)} />
+        <Palette ws={ws} destinations={destinations} onDone={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   )
 }
 
-function Palette({ ws, onDone }: { ws: string; onDone: () => void }) {
+function Palette({ ws, destinations, onDone }: { ws: string; destinations: Destination[]; onDone: () => void }) {
   const navigate = useNavigate()
   const [text, setText] = useState('')
   const typed = text.trim()
@@ -75,9 +87,10 @@ function Palette({ ws, onDone }: { ws: string; onDone: () => void }) {
       <CommandList>
         {typed === '' ? (
           <CommandGroup heading="Đi tới">
-            {SHORTCUTS.map((shortcut) => (
-              <CommandItem key={shortcut.path} value={`goto:${shortcut.path}`} onSelect={() => go(`/w/${ws}/${shortcut.path}`)}>
-                {shortcut.label}
+            {destinations.map(({ path, label, icon: Icon }) => (
+              <CommandItem key={path} value={`goto:${path}`} onSelect={() => go(path === '' ? `/w/${ws}` : `/w/${ws}/${path}`)}>
+                <Icon aria-hidden="true" />
+                {label}
               </CommandItem>
             ))}
           </CommandGroup>

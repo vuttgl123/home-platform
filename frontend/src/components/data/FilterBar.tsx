@@ -78,7 +78,7 @@ export function FilterBar({
           <SheetHeader>
             <SheetTitle>Bộ lọc</SheetTitle>
           </SheetHeader>
-          <div data-layout="sheet" className="group/filters flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pb-2">
+          <div data-layout="sheet" className="group/filters flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-2">
             {children}
           </div>
           <SheetFooter className="flex-row *:flex-1">
