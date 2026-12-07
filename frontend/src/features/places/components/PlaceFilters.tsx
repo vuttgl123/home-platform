@@ -1,14 +1,11 @@
-import { useId } from 'react'
-
-import { Checkbox } from '@/components/ui/checkbox'
-import { Field, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { FilterBar } from '@/components/data/FilterBar'
+import { FilterCheck } from '@/components/data/FilterCheck'
+import { FilterSelect } from '@/components/data/FilterSelect'
 import { AttributeFilters, usePlaceTypes, type FieldDef } from '@/features/catalog'
 
 import { PLACE_STATUS_LABEL } from '../labels'
-import { useTopLevelPlaces } from '../queries'
 import type { PlaceFilter, PlaceStatus } from '../types'
+import { BuildingFilter } from './BuildingFilter'
 
 const STATUSES: PlaceStatus[] = ['ACTIVE', 'INACTIVE']
 
@@ -28,78 +25,30 @@ export function PlaceFilters({
   const types = (usePlaceTypes(ws).data ?? [])
     .filter((type) => type.status === 'ACTIVE')
     .sort((a, b) => a.sortOrder - b.sortOrder)
-  const buildings = useTopLevelPlaces(ws).data ?? []
-  const typeId = useId()
-  const statusId = useId()
-  const buildingId = useId()
+  const chosen = [filter.placeTypeId, filter.status, filter.rootId].filter((value) => value != null).length
   return (
-    <div className="flex flex-col gap-4">
-      <Input
-        type="search"
-        aria-label="Tìm địa điểm"
-        placeholder="Tên, mã, mô tả…"
-        value={filter.q}
-        onChange={(event) => onChange({ ...filter, q: event.target.value })}
+    <FilterBar
+      search={{ label: 'Tìm địa điểm', placeholder: 'Tên, mã, mô tả…', value: filter.q, onChange: (q) => onChange({ ...filter, q }) }}
+      activeCount={chosen + (filter.hasRoom ? 1 : 0) + filter.conditions.length}
+      onClear={() => onChange({ q: filter.q, placeTypeId: null, status: null, rootId: null, hasRoom: false, conditions: [] })}
+    >
+      <FilterSelect
+        label="Loại"
+        any="Mọi loại"
+        options={types.map((type) => ({ value: type.id, label: type.name }))}
+        value={filter.placeTypeId}
+        onChange={(placeTypeId) => onChange({ ...filter, placeTypeId })}
       />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,14rem))_auto] lg:items-end">
-        <Field>
-          <FieldLabel htmlFor={typeId}>Loại</FieldLabel>
-          <NativeSelect
-            id={typeId}
-            className="w-full"
-            value={filter.placeTypeId ?? ''}
-            onChange={(event) => onChange({ ...filter, placeTypeId: event.target.value || null })}
-          >
-            <NativeSelectOption value="">Mọi loại</NativeSelectOption>
-            {types.map((type) => (
-              <NativeSelectOption key={type.id} value={type.id}>
-                {type.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
-        <Field>
-          <FieldLabel htmlFor={statusId}>Trạng thái</FieldLabel>
-          <NativeSelect
-            id={statusId}
-            className="w-full"
-            value={filter.status ?? ''}
-            onChange={(event) => onChange({ ...filter, status: (event.target.value || null) as PlaceStatus | null })}
-          >
-            <NativeSelectOption value="">Mọi trạng thái</NativeSelectOption>
-            {STATUSES.map((status) => (
-              <NativeSelectOption key={status} value={status}>
-                {PLACE_STATUS_LABEL[status]}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
-        <Field>
-          <FieldLabel htmlFor={buildingId}>Toà</FieldLabel>
-          <NativeSelect
-            id={buildingId}
-            className="w-full"
-            value={filter.rootId ?? ''}
-            onChange={(event) => onChange({ ...filter, rootId: event.target.value || null })}
-          >
-            <NativeSelectOption value="">Mọi toà</NativeSelectOption>
-            {buildings.map((building) => (
-              <NativeSelectOption key={building.id} value={building.id}>
-                {building.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
-        <label className="flex h-9 items-center gap-2 text-sm font-medium">
-          <Checkbox
-            aria-label="Còn chỗ"
-            checked={filter.hasRoom}
-            onCheckedChange={(checked) => onChange({ ...filter, hasRoom: checked === true })}
-          />
-          Còn chỗ
-        </label>
-      </div>
+      <FilterSelect
+        label="Trạng thái"
+        any="Mọi trạng thái"
+        options={STATUSES.map((status) => ({ value: status, label: PLACE_STATUS_LABEL[status] }))}
+        value={filter.status}
+        onChange={(status) => onChange({ ...filter, status })}
+      />
+      <BuildingFilter ws={ws} value={filter.rootId} onChange={(rootId) => onChange({ ...filter, rootId })} />
+      <FilterCheck label="Còn chỗ" checked={filter.hasRoom} onChange={(hasRoom) => onChange({ ...filter, hasRoom })} />
       <AttributeFilters defs={defs} value={filter.conditions} onChange={(conditions) => onChange({ ...filter, conditions })} />
-    </div>
+    </FilterBar>
   )
 }

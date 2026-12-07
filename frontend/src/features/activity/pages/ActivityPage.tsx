@@ -1,15 +1,15 @@
-import { useId } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 
-import { ErrorState } from '@/components/feedback/ErrorState'
-import { LoadMoreButton } from '@/components/data/LoadMoreButton'
-import { TextField } from '@/components/form/TextField'
-import { Button } from '@/components/ui/button'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { CursorListView } from '@/components/data/CursorListView'
+import { FilterBar } from '@/components/data/FilterBar'
+import { FilterCheck } from '@/components/data/FilterCheck'
+import { FilterDate } from '@/components/data/FilterDate'
+import { FilterSelect } from '@/components/data/FilterSelect'
+import { RowList } from '@/components/data/RowList'
+import { Page, PageHeader } from '@/components/page/PageHeader'
+import { LineTabsList } from '@/components/page/UrlTabs'
+import { FieldError } from '@/components/ui/field'
+import { Tabs } from '@/components/ui/tabs'
 import { ACTION_LABEL, type ChangeAction } from '@/features/history'
 
 import { ActivityRow } from '../components/ActivityRow'
@@ -18,7 +18,10 @@ import { ENTITY_LABEL } from '../labels'
 import { useActivity } from '../queries'
 import type { ActivityFilter, ActivityType } from '../types'
 
-const TABS: (ActivityType | 'ALL')[] = ['ALL', 'PLACE', 'PERSON', 'ITEM', 'MAINTENANCE']
+const TABS = [
+  { value: 'ALL', label: 'Tất cả' },
+  ...(['PLACE', 'PERSON', 'ITEM', 'MAINTENANCE'] as const).map((type) => ({ value: type, label: ENTITY_LABEL[type] })),
+]
 const ACTIONS: ChangeAction[] = ['CREATE', 'UPDATE', 'DELETE', 'RESTORE']
 
 /**
@@ -31,101 +34,57 @@ export function ActivityPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const filter = readFilter(searchParams)
   const validRange = rangeIsValid(filter)
-  const filtered = hasFilters(filter)
   const activity = useActivity(workspaceId, filter)
-  const actionId = useId()
 
   function update(change: Partial<ActivityFilter>) {
     setSearchParams(writeFilter({ ...filter, ...change }), { replace: true })
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Hoạt động</h1>
-        <p className="text-muted-foreground">Mọi lần tạo, sửa, xoá, khôi phục trong không gian này. Thứ đã xoá khôi phục được từ đây.</p>
-        <p className="text-sm text-muted-foreground">
-          Chỉ cần lấy lại thứ đã xoá?{' '}
-          <Link to={`/w/${workspaceId}/trash`} className="underline underline-offset-4">
-            Mở Thùng rác
-          </Link>
-          .
-        </p>
-      </header>
+    <Page>
+      <PageHeader
+        title="Hoạt động"
+        description={
+          <>
+            Mọi lần tạo, sửa, xoá, khôi phục trong không gian này. Chỉ cần lấy lại thứ đã xoá thì{' '}
+            <Link to={`/w/${workspaceId}/trash`} className="text-primary underline underline-offset-4">
+              mở Thùng rác
+            </Link>
+            .
+          </>
+        }
+      />
       <Tabs value={filter.type ?? 'ALL'} onValueChange={(value) => update({ type: value === 'ALL' ? null : (value as ActivityType) })}>
-        <TabsList variant="line" className="w-full justify-start overflow-x-auto overflow-y-hidden">
-          {TABS.map((tab) => (
-            <TabsTrigger key={tab} value={tab} className="flex-none">
-              {tab === 'ALL' ? 'Tất cả' : ENTITY_LABEL[tab]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <LineTabsList tabs={TABS} />
       </Tabs>
-      <div className="flex flex-col gap-3">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field>
-            <FieldLabel htmlFor={actionId}>Hành động</FieldLabel>
-            <NativeSelect
-              id={actionId}
-              className="w-full"
-              value={filter.action ?? ''}
-              onChange={(event) => update({ action: (event.target.value || null) as ChangeAction | null })}
-            >
-              <NativeSelectOption value="">Tất cả</NativeSelectOption>
-              {ACTIONS.map((action) => (
-                <NativeSelectOption key={action} value={action}>
-                  {ACTION_LABEL[action]}
-                </NativeSelectOption>
+      <FilterBar
+        activeCount={[filter.action, filter.from, filter.to].filter((value) => value != null).length + (filter.mine ? 1 : 0)}
+        onClear={() => update({ action: null, mine: false, from: null, to: null })}
+      >
+        <FilterSelect
+          label="Hành động"
+          any="Tất cả"
+          options={ACTIONS.map((action) => ({ value: action, label: ACTION_LABEL[action] }))}
+          value={filter.action}
+          onChange={(action) => update({ action })}
+        />
+        <FilterDate label="Từ ngày" value={filter.from} max={filter.to ?? undefined} onChange={(from) => update({ from })} />
+        <FilterDate label="Đến ngày" value={filter.to} min={filter.from ?? undefined} onChange={(to) => update({ to })} />
+        <FilterCheck label="Chỉ việc tôi làm" checked={filter.mine} onChange={(mine) => update({ mine })} />
+      </FilterBar>
+      {validRange ? (
+        <CursorListView list={activity} empty={hasFilters(filter) ? 'Không có hoạt động khớp bộ lọc.' : 'Chưa có hoạt động nào.'}>
+          {(entries) => (
+            <RowList ordered>
+              {entries.map((entry) => (
+                <ActivityRow key={entry.id} ws={workspaceId} entry={entry} />
               ))}
-            </NativeSelect>
-          </Field>
-          <TextField
-            label="Từ ngày"
-            type="date"
-            value={filter.from ?? ''}
-            max={filter.to ?? undefined}
-            onChange={(event) => update({ from: event.target.value || null })}
-          />
-          <TextField
-            label="Đến ngày"
-            type="date"
-            value={filter.to ?? ''}
-            min={filter.from ?? undefined}
-            onChange={(event) => update({ to: event.target.value || null })}
-          />
-        </div>
-        {!validRange && <FieldError>Từ ngày phải trước hoặc bằng Đến ngày</FieldError>}
-        <div className="flex min-h-8 flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2 text-sm">
-            <Switch checked={filter.mine} onCheckedChange={(mine) => update({ mine })} aria-label="Chỉ việc tôi làm" />
-            Chỉ việc tôi làm
-          </label>
-          {filtered && (
-            <Button variant="ghost" size="sm" onClick={() => update({ action: null, mine: false, from: null, to: null })}>
-              Bỏ lọc
-            </Button>
+            </RowList>
           )}
-        </div>
-      </div>
-      {!validRange ? null : activity.isLoading ? (
-        <div className="flex flex-col gap-2" aria-label="Đang tải">
-          <Skeleton className="h-12" />
-          <Skeleton className="h-12" />
-        </div>
-      ) : activity.error ? (
-        <ErrorState error={activity.error} onRetry={activity.refetch} />
-      ) : activity.items.length === 0 ? (
-        <p className="text-muted-foreground">{filtered ? 'Không có hoạt động khớp bộ lọc.' : 'Chưa có hoạt động nào.'}</p>
+        </CursorListView>
       ) : (
-        <div className="flex flex-col gap-3">
-          <ol className="flex flex-col divide-y rounded-lg border">
-            {activity.items.map((entry) => (
-              <ActivityRow key={entry.id} ws={workspaceId} entry={entry} />
-            ))}
-          </ol>
-          {activity.hasMore && <LoadMoreButton onClick={activity.loadMore} isLoading={activity.isLoadingMore} />}
-        </div>
+        <FieldError>Từ ngày phải trước hoặc bằng Đến ngày</FieldError>
       )}
-    </div>
+    </Page>
   )
 }

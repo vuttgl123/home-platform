@@ -194,7 +194,8 @@ test('sidebarAndOverviewLinkToTheImportPage', async () => {
   mockShell({ overview: { ...emptyOverview(), places: 3 } })
   server.use(http.get('/api/registry/activity', () => HttpResponse.json(page([]))))
 
-  renderApp({ route: '/w/7', userId: '42' })
+  const { user } = renderApp({ route: '/w/7', userId: '42' })
+  await user.click(await screen.findByRole('button', { name: 'Thiết lập' }))
 
   expect(await screen.findByRole('link', { name: 'Nhập từ Excel' })).toHaveAttribute('href', '/w/7/import')
   expect(await (await main()).findByRole('link', { name: 'Nhập Excel' })).toHaveAttribute('href', '/w/7/import')

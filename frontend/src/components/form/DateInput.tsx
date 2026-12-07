@@ -56,7 +56,7 @@ export function DateInput({ ref, pickerLabel, className, disabled, ...props }: C
         type="date"
         disabled={disabled}
         // Ẩn biểu tượng lịch của trình duyệt (Chrome, Edge): nút lịch bên phải thay cho nó.
-        className={`pr-9 [&::-webkit-calendar-picker-indicator]:hidden ${className ?? ''}`}
+        className={`pr-[calc(var(--control-height-sm)+0.25rem)] [&::-webkit-calendar-picker-indicator]:hidden ${className ?? ''}`}
         {...props}
       />
       <Popover

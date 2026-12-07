@@ -57,7 +57,7 @@ export function RestoreButton({
 
   return (
     <>
-      <Button variant="outline" size="xs" className="ml-auto" disabled={restore.isPending} onClick={run} aria-label={`Khôi phục ${name}`}>
+      <Button variant="outline" size="sm" className="ml-auto" disabled={restore.isPending} onClick={run} aria-label={`Khôi phục ${name}`}>
         Khôi phục
       </Button>
       {error && (

@@ -28,8 +28,8 @@ test('listsPeopleWithLoadMore', async () => {
   const view = await main()
 
   expect(await view.findByRole('link', { name: /An/ })).toHaveAttribute('href', '/w/7/people/1')
-  expect(view.getByRole('link', { name: /An/ })).toHaveTextContent('0909')
-  expect(view.getByRole('link', { name: /An/ })).toHaveTextContent('CCCD 001')
+  expect(view.getByRole('row', { name: /An/ })).toHaveTextContent('0909')
+  expect(view.getByRole('row', { name: /An/ })).toHaveTextContent('CCCD 001')
   await user.click(view.getByRole('button', { name: 'Tải thêm' }))
 
   expect(await view.findByRole('link', { name: /Cao Châu/ })).toBeInTheDocument()

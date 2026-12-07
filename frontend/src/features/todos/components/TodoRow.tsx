@@ -12,7 +12,7 @@ export function TodoRow({ ws, todo, onOpen, showNew = false }: { ws: string; tod
   const due = dueLabel(todo, todayInBusinessZone())
   const context = todoContext(todo)
   return (
-    <li className="flex items-start gap-3 px-3 py-2.5 text-sm">
+    <li className="flex items-start gap-3 px-4 py-2.5 text-sm">
       <span className="relative mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
         <Icon aria-hidden="true" className="size-4" />
         <span className="sr-only">{TODO_KIND_LABEL[todo.kind]}</span>

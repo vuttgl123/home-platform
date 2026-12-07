@@ -3,14 +3,14 @@ import { useState } from 'react'
 import { useForm, type Resolver } from 'react-hook-form'
 
 import type { ApiError } from '@/api'
-import { FormError } from '@/components/form/FormError'
 import { CodeNote } from '@/components/form/CodeNote'
+import { DialogForm } from '@/components/form/DialogForm'
+import { FormDialog } from '@/components/form/FormDialog'
 import { applyServerErrors } from '@/components/form/serverErrors'
-import { VersionConflictAlert } from '@/components/form/VersionConflictAlert'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useReload } from '@/components/form/useReload'
 import { toast } from '@/components/ui/toast'
 import type { FieldDef } from '@/features/catalog'
+import { PlaceField, type PlaceSearchResult } from '@/features/places'
 
 import { useCreateItem, useFetchFreshItem, useUpdateItem } from '../queries'
 import type { ItemDetail } from '../types'
@@ -20,7 +20,7 @@ import { OwnerField } from './OwnerField'
 import { ownerIdOf, type OwnerChoice } from './ownerChoice'
 import { useItemFieldDefs } from './useItemFieldDefs'
 
-type Mode = { mode: 'create'; place: { id: string; name: string } } | { mode: 'edit'; item: ItemDetail }
+type Mode = { mode: 'create'; place: { id: string; name: string } | 'choose' } | { mode: 'edit'; item: ItemDetail }
 
 const NO_DEFS: FieldDef[] = []
 const FIXED_FIELDS = new Set([
@@ -36,7 +36,11 @@ const FIXED_FIELDS = new Set([
   'description',
 ])
 
-/** Hộp thoại thêm một món vào một địa điểm, hoặc sửa một món chưa gỡ. */
+/**
+ * Hộp thoại thêm một món, hoặc sửa một món chưa gỡ.
+ *
+ * Thêm: `place` là nơi đặt; `'choose'` khi mở từ trang không thuộc địa điểm nào, form có ô chọn nơi đặt.
+ */
 export function ItemFormDialog({
   ws,
   open,
@@ -44,14 +48,14 @@ export function ItemFormDialog({
   ...mode
 }: { ws: string; open: boolean; onOpenChange: (open: boolean) => void } & Mode) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{mode.mode === 'create' ? 'Thêm đồ' : 'Sửa món đồ'}</DialogTitle>
-        </DialogHeader>
-        <ItemForm ws={ws} onDone={() => onOpenChange(false)} {...mode} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={mode.mode === 'create' ? 'Thêm đồ' : 'Sửa món đồ'}
+      description={mode.mode === 'create' && mode.place !== 'choose' ? `Đặt ở ${mode.place.name}` : undefined}
+    >
+      <ItemForm ws={ws} onDone={() => onOpenChange(false)} {...mode} />
+    </FormDialog>
   )
 }
 
@@ -72,7 +76,9 @@ function ItemForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void } & 
   const [formErrors, setFormErrors] = useState<string[]>([])
   const [conflict, setConflict] = useState(false)
   const [owner, setOwner] = useState<OwnerChoice>({ kind: 'place' })
-  const [reloading, setReloading] = useState(false)
+  const choosing = mode.mode === 'create' && mode.place === 'choose'
+  const [chosenPlace, setChosenPlace] = useState<PlaceSearchResult | null>(null)
+  const [placeError, setPlaceError] = useState<string>()
   const activeKeys = new Set(defs.filter((def) => def.status === 'ACTIVE').map((def) => def.fieldKey))
   const isField = (name: string) =>
     FIXED_FIELDS.has(name) || (name.startsWith('attributes.') && activeKeys.has(name.slice('attributes.'.length)))
@@ -85,19 +91,14 @@ function ItemForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void } & 
     setFormErrors(applyServerErrors(error, (name, value) => form.setError(name as keyof ItemFormValues, value), isField))
   }
 
-  async function reload() {
+  const reload = useReload(async () => {
     if (!base) return
-    setReloading(true)
-    try {
-      const fresh = await fetchFresh(base.id)
-      setBase(fresh)
-      form.reset(itemFormValues(fresh, defs), { keepDirtyValues: true })
-      setConflict(false)
-      update.reset()
-    } finally {
-      setReloading(false)
-    }
-  }
+    const fresh = await fetchFresh(base.id)
+    setBase(fresh)
+    form.reset(itemFormValues(fresh, defs), { keepDirtyValues: true })
+    setConflict(false)
+    update.reset()
+  })
 
   const submit = form.handleSubmit((values) => {
     setFormErrors([])
@@ -115,13 +116,15 @@ function ItemForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void } & 
         },
       )
     } else if (mode.mode === 'create') {
+      const place = mode.place === 'choose' ? chosenPlace : mode.place
+      if (!place) return
       if (owner.kind === 'person' && owner.person == null) {
         setFormErrors(['Chọn một người'])
         return
       }
       const ownerPersonId = ownerIdOf(owner) ?? undefined
       create.mutate(
-        { ...body, placeId: mode.place.id, ownerPersonId },
+        { ...body, placeId: place.id, ownerPersonId },
         {
           onSuccess: (created) => {
             toast.add({ title: created.code ? `Đã thêm ${created.name} (${created.code})` : `Đã thêm ${created.name}`, type: 'success' })
@@ -134,21 +137,36 @@ function ItemForm({ ws, onDone, ...mode }: { ws: string; onDone: () => void } & 
   })
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      {mode.mode === 'create' && <p className="text-sm text-muted-foreground">Đặt ở {mode.place.name}</p>}
-      <CodeNote code={base ? (base.code ?? null) : undefined} />
+    <DialogForm
+      onSubmit={(event) => {
+        // Kiểm nơi đặt cùng lúc với các ô khác, để mọi chỗ thiếu hiện trong một lần bấm.
+        setPlaceError(choosing && !chosenPlace ? 'Chọn nơi đặt' : undefined)
+        void submit(event)
+      }}
+      onCancel={onDone}
+      submitLabel={base ? 'Lưu' : 'Thêm'}
+      pending={create.isPending || update.isPending}
+      disabled={!loaded.ready}
+      conflict={conflict ? reload : null}
+      errors={formErrors}
+    >
+      {choosing && (
+        <PlaceField
+          ws={ws}
+          label="Nơi đặt"
+          searchLabel="Tìm nơi đặt"
+          required
+          error={placeError}
+          value={chosenPlace}
+          onChange={(place) => {
+            setChosenPlace(place)
+            setPlaceError(undefined)
+          }}
+        />
+      )}
       <ItemFields ws={ws} form={form} defs={defs} keep={base} />
+      <CodeNote code={base ? (base.code ?? null) : undefined} />
       {!base && <OwnerField ws={ws} value={owner} onChange={setOwner} />}
-      {conflict && <VersionConflictAlert onReload={() => void reload()} isReloading={reloading} />}
-      <FormError messages={formErrors} />
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Huỷ
-        </Button>
-        <Button type="submit" disabled={create.isPending || update.isPending || conflict || !loaded.ready}>
-          {base ? 'Lưu' : 'Thêm'}
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   )
 }

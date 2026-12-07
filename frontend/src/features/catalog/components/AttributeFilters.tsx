@@ -8,9 +8,9 @@ import { MAX_CONDITIONS, needsValue, opLabel, OPS_BY_TYPE, type AttributeConditi
 import type { FieldDef } from '../types'
 
 /**
- * Các điều kiện lọc theo mục tuỳ biến (spec Đợt 11, S2): mỗi hàng là mục, phép so, giá trị và nút
- * bỏ; tối đa 3 hàng, cùng đúng. `defs` là mục chọn được (`filterableDefs`); không có mục nào thì
- * không hiện gì.
+ * Các điều kiện lọc theo mục tuỳ biến (spec Đợt 11, S2), đặt trong `FilterBar`: nút "Thêm điều kiện"
+ * cùng hàng với các ô lọc, mỗi điều kiện một hàng riêng bên dưới (mục, phép so, giá trị, nút bỏ); tối
+ * đa 3 hàng, cùng đúng. `defs` là mục chọn được (`filterableDefs`); không có mục nào thì không hiện gì.
  */
 export function AttributeFilters({
   defs,
@@ -33,13 +33,17 @@ export function AttributeFilters({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <>
+      <Button type="button" variant="outline" disabled={value.length >= MAX_CONDITIONS} onClick={add}>
+        <PlusIcon aria-hidden="true" />
+        Thêm điều kiện
+      </Button>
       {value.map((condition, index) => {
         const def = defs.find((candidate) => candidate.fieldKey === condition.key)
         if (!def) return null
         const n = index + 1
         return (
-          <div key={index} className="flex flex-wrap items-center gap-2">
+          <div key={index} className="order-last flex basis-full flex-wrap items-center gap-2 group-data-[layout=sheet]/filters:order-none group-data-[layout=sheet]/filters:basis-auto">
             <NativeSelect
               aria-label={`Mục của điều kiện ${n}`}
               value={condition.key}
@@ -88,13 +92,7 @@ export function AttributeFilters({
           </div>
         )
       })}
-      <div>
-        <Button type="button" variant="outline" size="sm" disabled={value.length >= MAX_CONDITIONS} onClick={add}>
-          <PlusIcon aria-hidden="true" />
-          Thêm điều kiện
-        </Button>
-      </div>
-    </div>
+    </>
   )
 }
 

@@ -31,7 +31,7 @@ export function ActivityRow({ ws, entry }: { ws: string; entry: ActivityEntry })
   const entityType = entry.entityType
 
   return (
-    <li className="flex flex-col gap-1 px-3 py-2.5 text-sm">
+    <li className="flex flex-col gap-1 px-4 py-2.5 text-sm">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Badge variant="outline">{ENTITY_LABEL[entry.entityType]}</Badge>
         {href ? (

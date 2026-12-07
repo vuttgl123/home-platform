@@ -94,7 +94,8 @@ test('emptyTrashSaysSo', async () => {
 test('sidebarLinksToTheTrash', async () => {
   mockShell({ placeTypes: [placeType()] })
   mockTrashBackend({ entries: [] })
-  renderApp({ route: '/w/7', userId: '42' })
+  const { user } = renderApp({ route: '/w/7', userId: '42' })
+  await user.click(await screen.findByRole('button', { name: 'Thiết lập' }))
 
   expect(await screen.findByRole('link', { name: 'Thùng rác' })).toHaveAttribute('href', '/w/7/trash')
 })

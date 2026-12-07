@@ -310,3 +310,32 @@ test('newFiltersAreReadFromTheUrl', async () => {
   expect(first.getAll('attr')).toEqual(['bao_hanh:set:'])
   expect(view.getByRole('searchbox', { name: 'Tìm đồ' })).toHaveValue('tủ')
 })
+
+test('addingFromTheListNeedsAPlace', async () => {
+  setUp()
+  const posts: unknown[] = []
+  server.events.on('request:start', ({ request }) => {
+    if (request.method === 'POST' && new URL(request.url).pathname === '/api/registry/items') void request.clone().json().then((body) => posts.push(body))
+  })
+  const { user } = renderApp({ route: '/w/7/items', userId: '42' })
+  const view = await main()
+  await view.findByRole('link', { name: 'Bàn' })
+
+  await user.click(view.getByRole('button', { name: 'Thêm đồ' }))
+  const form = within(await screen.findByRole('dialog', { name: 'Thêm đồ' }))
+  await user.type(form.getByRole('textbox', { name: 'Tên' }), 'Máy giặt')
+  await waitFor(() => expect(form.getByRole('button', { name: 'Thêm' })).toBeEnabled())
+  await user.click(form.getByRole('button', { name: 'Thêm' }))
+
+  // Chưa chọn nơi đặt: báo cạnh ô, không gửi.
+  expect(await form.findByText('Chọn nơi đặt')).toBeInTheDocument()
+  expect(posts).toEqual([])
+
+  await user.type(form.getByRole('searchbox', { name: 'Tìm nơi đặt' }), 'P302')
+  await user.click(await form.findByRole('radio', { name: 'P302' }))
+  expect(form.queryByText('Chọn nơi đặt')).not.toBeInTheDocument()
+  await user.click(form.getByRole('button', { name: 'Thêm' }))
+
+  expect(await view.findByRole('link', { name: 'Máy giặt' })).toBeInTheDocument()
+  expect(posts).toEqual([expect.objectContaining({ name: 'Máy giặt', placeId: '302' })])
+})

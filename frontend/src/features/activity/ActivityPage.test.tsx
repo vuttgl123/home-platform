@@ -93,7 +93,7 @@ test('filtersAreReadFromTheUrl', async () => {
     to: new Date(2026, 10, 18).toISOString(),
   })
   expect(view.getByLabelText('Hành động')).toHaveValue('DELETE')
-  expect(view.getByRole('switch', { name: 'Chỉ việc tôi làm' })).toBeChecked()
+  expect(view.getByRole('checkbox', { name: 'Chỉ việc tôi làm' })).toBeChecked()
   expect(view.getByLabelText('Từ ngày')).toHaveValue('2026-11-01')
   expect(view.getByLabelText('Đến ngày')).toHaveValue('2026-11-17')
 })
@@ -106,7 +106,7 @@ test('changingAFilterUpdatesTheUrl', async () => {
 
   await user.selectOptions(await view.findByLabelText('Hành động'), 'Xoá')
   await waitFor(() => expect(router.state.location.search).toBe('?action=DELETE'))
-  await user.click(view.getByRole('switch', { name: 'Chỉ việc tôi làm' }))
+  await user.click(view.getByRole('checkbox', { name: 'Chỉ việc tôi làm' }))
   await waitFor(() => expect(router.state.location.search).toBe('?action=DELETE&mine=1'))
   await user.type(view.getByLabelText('Từ ngày'), '2026-11-01')
   await waitFor(() => expect(router.state.location.search).toBe('?action=DELETE&mine=1&from=2026-11-01'))
@@ -286,7 +286,7 @@ test('linksToTheTrash', async () => {
   mockActivity([])
   renderApp({ route: '/w/7/activity', userId: '42' })
 
-  expect(await (await main()).findByRole('link', { name: 'Mở Thùng rác' })).toHaveAttribute('href', '/w/7/trash')
+  expect(await (await main()).findByRole('link', { name: 'mở Thùng rác' })).toHaveAttribute('href', '/w/7/trash')
 })
 
 test('actionsHaveTheirTone', async () => {

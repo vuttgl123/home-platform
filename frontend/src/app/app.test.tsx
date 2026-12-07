@@ -254,6 +254,56 @@ test('navigationComesBeforeThePlaceTree', async () => {
   expect(tree.closest('[data-slot="scroll-area"]')).not.toBeNull()
 })
 
+test('settingsPagesAreFoldedAwayUntilAsked', async () => {
+  mockShell()
+  const { user } = renderApp({ route: '/w/7/nope', userId: '42' })
+
+  const toggle = await screen.findByRole('button', { name: 'Thiết lập' })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('link', { name: 'Danh mục' })).not.toBeInTheDocument()
+
+  await user.click(toggle)
+
+  for (const name of ['Danh mục', 'Nhập từ Excel', 'Hoạt động', 'Thùng rác']) {
+    expect(screen.getByRole('link', { name })).toBeInTheDocument()
+  }
+  // Nhớ cho lần sau.
+  expect(localStorage.getItem('hp.nav.settings')).toBe('open')
+})
+
+test('settingsOpenByThemselvesOnTheirPagesOnly', async () => {
+  mockShell()
+  server.use(http.get('/api/registry/trash', () => HttpResponse.json(page([]))))
+  const { router } = renderApp({ route: '/w/7/trash', userId: '42' })
+
+  expect(await screen.findByRole('link', { name: 'Thùng rác' })).toHaveAttribute('aria-current', 'page')
+  // Tự mở vì đang ở trang đó, không phải vì người dùng muốn: không nhớ.
+  expect(localStorage.getItem('hp.nav.settings')).toBeNull()
+
+  await router.navigate('/w/7/nope')
+
+  await screen.findByText('Không tìm thấy')
+  expect(screen.queryByRole('link', { name: 'Thùng rác' })).not.toBeInTheDocument()
+})
+
+test('phoneSidebarClosesAfterChoosingAPage', async () => {
+  const width = window.innerWidth
+  window.innerWidth = 390
+  try {
+    mockShell()
+    server.use(http.get('/api/registry/people', () => HttpResponse.json(page([]))))
+    const { user } = renderApp({ route: '/w/7', userId: '42' })
+
+    await user.click(await screen.findByRole('button', { name: 'Ẩn hoặc hiện thanh bên' }))
+    await user.click(await screen.findByRole('link', { name: 'Người' }))
+
+    expect(await screen.findByRole('heading', { name: 'Người' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Tổng quan' })).not.toBeInTheDocument())
+  } finally {
+    window.innerWidth = width
+  }
+})
+
 test('menusOpenedFromTheSidebarStayDark', async () => {
   mockShell()
   const { user } = renderApp({ route: '/w/7', userId: '42' })

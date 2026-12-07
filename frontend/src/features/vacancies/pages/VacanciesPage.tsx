@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 
+import { Page, PageHeader } from '@/components/page/PageHeader'
 import { OccupancyFormDialog } from '@/features/people'
 import { isId } from '@/lib/ids'
 
@@ -30,11 +31,8 @@ export function VacanciesPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Chỗ trống</h1>
-        <p className="text-muted-foreground">Những chỗ còn xếp thêm người được hôm nay.</p>
-      </header>
+    <Page>
+      <PageHeader title="Chỗ trống" description="Những chỗ còn xếp thêm người được hôm nay." />
       <VacancyFilters ws={workspaceId} filter={filter} onChange={update} />
       <VacancyList ws={workspaceId} list={list} onSeat={setSeat} />
       {seat && (
@@ -46,6 +44,6 @@ export function VacanciesPage() {
           place={{ id: seat.id, name: seat.name }}
         />
       )}
-    </div>
+    </Page>
   )
 }

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 
-import { fieldDef, placeType, problem } from '@/test/fixtures'
+import { fieldDef, page, placeType, problem } from '@/test/fixtures'
 import { mockShell } from '@/test/handlers'
 import { mockPlaceBackend } from '@/test/placeBackend'
 import { renderApp } from '@/test/render'
@@ -347,4 +347,54 @@ test('suggestedTypeArrivesWhenTypesLoadLate', async () => {
   await user.click(form.getByRole('button', { name: 'Thêm' }))
   await waitFor(() => expect(backend.writes).toHaveLength(1))
   expect(backend.writes[0].body).toMatchObject({ placeTypeId: '100' })
+})
+
+/** Trang Địa điểm, với form "Thêm địa điểm" đang mở. */
+async function addFromTheList() {
+  server.use(http.get('/api/registry/places/list', () => HttpResponse.json(page([]))))
+  const app = renderApp({ route: '/w/7/places', userId: '42' })
+  const view = await main()
+  await view.findByText('Chưa có địa điểm')
+  await app.user.click(view.getAllByRole('button', { name: 'Thêm địa điểm' })[0])
+  return { ...app, form: await dialog('Thêm địa điểm') }
+}
+
+test('addingFromTheListPutsThePlaceWhereTheUserChose', async () => {
+  const backend = setUp()
+  const { user, router, form } = await addFromTheList()
+  expect(form.getByRole('combobox', { name: 'Loại' })).toHaveValue('100')
+
+  await user.type(form.getByRole('searchbox', { name: 'Tìm nơi chứa' }), 'Tầng')
+  await user.click(await form.findByRole('radio', { name: 'Tầng 3' }))
+  // Trong một tầng thì gợi ý loại kế tiếp: phòng.
+  expect(form.getByRole('combobox', { name: 'Loại' })).toHaveValue('102')
+  await user.type(form.getByRole('textbox', { name: 'Tên' }), 'P399')
+  await waitFor(() => expect(form.getByRole('button', { name: 'Thêm' })).toBeEnabled())
+  await user.click(form.getByRole('button', { name: 'Thêm' }))
+
+  await waitFor(() => expect(router.state.location.pathname).not.toBe('/w/7/places'))
+  expect(backend.writes[0].body).toMatchObject({ name: 'P399', parentId: '13', placeTypeId: '102' })
+})
+
+test('addingFromTheListWithoutAParentMakesATopLevelPlace', async () => {
+  const backend = setUp()
+  const { user, router, form } = await addFromTheList()
+
+  await user.type(form.getByRole('textbox', { name: 'Tên' }), 'Toà Z')
+  await waitFor(() => expect(form.getByRole('button', { name: 'Thêm' })).toBeEnabled())
+  await user.click(form.getByRole('button', { name: 'Thêm' }))
+
+  await waitFor(() => expect(router.state.location.pathname).not.toBe('/w/7/places'))
+  expect(backend.writes[0].body).toEqual({ placeTypeId: '100', name: 'Toà Z', status: 'ACTIVE' })
+})
+
+test('aTypeChosenByHandSurvivesChoosingAParent', async () => {
+  setUp()
+  const { user, form } = await addFromTheList()
+
+  await user.selectOptions(form.getByRole('combobox', { name: 'Loại' }), 'Phòng')
+  await user.type(form.getByRole('searchbox', { name: 'Tìm nơi chứa' }), 'Toà')
+  await user.click(await form.findByRole('radio', { name: 'Toà A' }))
+
+  expect(form.getByRole('combobox', { name: 'Loại' })).toHaveValue('102')
 })
