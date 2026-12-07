@@ -110,7 +110,7 @@ kèm `note` (tối đa 255 ký tự) để ghi vào version.
 | `/workspaces/{ws}/files/{id}` | Nội dung ảnh gốc; `/thumbnail` là ảnh thu nhỏ JPEG cạnh dài tối đa 480 px, đã xoay đúng chiều. Không gian nằm trên đường dẫn vì `<img>` không gửi được header; `Cache-Control: private, max-age=31536000, immutable`. File khác không gian hay chưa xong là 404 |
 
 Kho file là thư mục `media.storage.root` (mặc định `data/media`, tính từ thư mục chạy service; git bỏ qua
-`data/`): ảnh gốc `workspaces/<ws>/files/<id>.bin`, ảnh thu nhỏ `…/<id>/thumb.bin`. File tải lên dở
+`data/media/`): ảnh gốc `workspaces/<ws>/files/<id>.bin`, ảnh thu nhỏ `…/<id>/thumb.bin`. File tải lên dở
 (PENDING quá 1 giờ) được dọn mỗi giờ. Chưa kiểm tra quyền: media tin header không gian như registry, tới
 khi có đăng nhập (Đợt 10).
 
