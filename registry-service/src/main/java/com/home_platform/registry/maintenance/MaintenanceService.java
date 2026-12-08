@@ -70,7 +70,8 @@ public class MaintenanceService {
 			requireFixable(item, request);
 		}
 		Maintenance stored = this.repository.insert(ctx, new Maintenance(0, 0, item.id(), request.kind(),
-				request.doneOn(), request.work(), request.doneBy(), request.note(), null, 0, null, 0, 0, null));
+				request.doneOn(), request.work(), request.doneBy(), request.note(), request.cost(), null, 0, null, 0, 0,
+				null));
 		record(ctx, stored, ChangeAction.CREATE);
 		if (request.markFixed()) {
 			this.items.markFixed(ctx, item.id(), request.itemVersion(), request.work());
@@ -88,7 +89,8 @@ public class MaintenanceService {
 			.withDoneOn(request.doneOn())
 			.withWork(request.work())
 			.withDoneBy(request.doneBy())
-			.withNote(request.note()));
+			.withNote(request.note())
+			.withCost(request.cost()));
 		record(ctx, stored, ChangeAction.UPDATE);
 		return stored;
 	}

@@ -138,6 +138,41 @@ class MaintenanceIT extends ItemTestData {
 		assertThat(this.history.get(WS_A, "MAINTENANCE", id, 4).action()).isEqualTo(ChangeAction.RESTORE);
 	}
 
+	/** Spec Đợt 12, C2: 0 là miễn phí, trống là không ghi; tiền là {@code long} nên JSON ghi thành chuỗi. */
+	@Test
+	void costIsSavedEditedAndVersioned() throws Exception {
+		long fridge = item(this.room, "Tủ lạnh");
+		String created = log("""
+				{"itemId": "%d", "kind": "REPAIR", "doneOn": "2026-03-01", "work": "Thay ron", "cost": 350000}"""
+			.formatted(fridge)).andExpect(status().isCreated())
+			.andExpect(jsonPath("$.cost").value("350000"))
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+		long id = Long.parseLong(JsonPath.read(created, "$.id"));
+
+		putEntry(id, "{\"version\": 1, \"kind\": \"REPAIR\", \"doneOn\": \"2026-03-01\", \"work\": \"Thay ron\", \"cost\": 0}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.cost").value("0"));
+		list(fridge).andExpect(jsonPath("$.items[0].cost").value("0"));
+		assertThat(this.history.get(WS_A, "MAINTENANCE", id, 1).snapshot().get("cost").asString()).isEqualTo("350000");
+		assertThat(this.history.get(WS_A, "MAINTENANCE", id, 2).snapshot().get("cost").asString()).isEqualTo("0");
+
+		putEntry(id, "{\"version\": 2, \"kind\": \"REPAIR\", \"doneOn\": \"2026-03-01\", \"work\": \"Thay ron\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.cost").doesNotExist());
+	}
+
+	@Test
+	void costOutOfRangeIs400() throws Exception {
+		long fridge = item(this.room, "Tủ lạnh");
+		for (String cost : new String[] { "-1", "1000000000000" }) {
+			log("""
+					{"itemId": "%d", "kind": "REPAIR", "doneOn": "2026-03-01", "work": "Sửa", "cost": %s}"""
+				.formatted(fridge, cost)).andExpect(status().isBadRequest());
+		}
+	}
+
 	@Test
 	void deletedItemHidesAndLocksItsLog() throws Exception {
 		long fridge = item(this.room, "Tủ lạnh");
