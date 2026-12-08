@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { PageHeader } from '@/components/page/PageHeader'
 import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
-import { AttributeFilters, filterableDefs, useAllFieldDefs, useItemCategories } from '@/features/catalog'
+import { AttributeFilters, CategoryFilter, filterableDefs, useAllFieldDefs } from '@/features/catalog'
 import { ExportButton } from '@/features/exports'
 import { BuildingFilter } from '@/features/places'
 import { useUrlFilter } from '@/hooks/use-url-filter'
@@ -30,7 +30,6 @@ export function ItemsPage() {
   const { filter, settled, settledParams, update } = useUrlFilter((params) => readItemFilter(params, defs), writeItemFilter)
   // Điều kiện trên URL chỉ đọc được khi đã có danh sách mục; chờ để không tải một lần không có chúng.
   const items = useAllItems(workspaceId, settled, !(settledParams.has('f') && fieldDefs.isPending))
-  const categories = useItemCategories(workspaceId).data ?? []
   const filtered = writeItemFilter(settled).toString() !== ''
   const [adding, setAdding] = useState(false)
 
@@ -70,16 +69,7 @@ export function ItemsPage() {
           value={filter.status}
           onChange={(status) => update({ ...filter, status })}
         />
-        <FilterSelect
-          label="Nhóm"
-          any="Mọi nhóm"
-          options={categories.map((category) => ({
-            value: category.id,
-            label: category.status === 'ARCHIVED' ? `${category.name} (đã lưu trữ)` : category.name,
-          }))}
-          value={filter.categoryId}
-          onChange={(categoryId) => update({ ...filter, categoryId })}
-        />
+        <CategoryFilter ws={workspaceId} value={filter.categoryId} onChange={(categoryId) => update({ ...filter, categoryId })} />
         <BuildingFilter ws={workspaceId} value={filter.rootId} onChange={(rootId) => update({ ...filter, rootId })} />
         <AttributeFilters
           defs={filterableDefs(defs, filter.categoryId)}

@@ -1,7 +1,6 @@
-import { Fragment, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import type { ReactNode } from 'react'
 
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
+import { Trail } from './Trail'
 
 /**
  * Đầu trang của một bản ghi (địa điểm, người, món đồ).
@@ -28,21 +27,7 @@ export function RecordHeader({
 }) {
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb aria-label="Đường dẫn">
-        <BreadcrumbList>
-          {trail.map((step) => (
-            <Fragment key={step.to}>
-              <BreadcrumbItem>
-                <BreadcrumbLink render={<Link to={step.to} />}>{step.label}</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-            </Fragment>
-          ))}
-          <BreadcrumbItem>
-            <BreadcrumbPage>{title}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      <Trail label="Đường dẫn" steps={trail} current={title} />
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 flex-1 basis-48 items-center gap-4">
           {media}

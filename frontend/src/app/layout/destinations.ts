@@ -9,6 +9,7 @@ import {
   TagsIcon,
   Trash2Icon,
   UsersIcon,
+  WalletIcon,
 } from 'lucide-react'
 
 import type { Destination } from '@/features/search'
@@ -21,6 +22,7 @@ const DAILY: Destination[] = [
   { path: 'places', label: 'Địa điểm', icon: Building2Icon },
   { path: 'people', label: 'Người', icon: UsersIcon },
   { path: 'items', label: 'Đồ đạc', icon: PackageIcon },
+  { path: 'costs', label: 'Chi phí', icon: WalletIcon },
   { path: 'vacancies', label: 'Chỗ trống', icon: BedDoubleIcon },
 ]
 

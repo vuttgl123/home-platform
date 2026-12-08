@@ -1,3 +1,5 @@
-export { COST_KINDS, type CostKind } from './labels'
+export { CostChart } from './components/CostChart'
+export { COST_KINDS, HOW_TO_RECORD_COSTS, type CostKind } from './labels'
+export { CostsPage } from './pages/CostsPage'
 export { useItemCosts } from './queries'
-export type { CostAmounts } from './types'
+export type { CostAmounts, CostItems, CostPlaces, CostTimeline } from './types'

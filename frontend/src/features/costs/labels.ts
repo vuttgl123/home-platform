@@ -1,5 +1,7 @@
 import type { Tone } from '@/components/data/tones'
 
+import type { CostPeriodChoice } from './costFilter'
+
 export type CostKind = 'purchase' | 'repair' | 'service'
 
 /**
@@ -11,3 +13,18 @@ export const COST_KINDS: { kind: CostKind; label: string; tone: Tone }[] = [
   { kind: 'repair', label: 'Sửa chữa', tone: 'warning' },
   { kind: 'service', label: 'Bảo trì', tone: 'info' },
 ]
+
+/** Chỉ chỗ ghi tiền, cho những nơi chưa có khoản chi nào. */
+export const HOW_TO_RECORD_COSTS = 'Thêm giá mua khi sửa một món đồ, hay chi phí khi ghi bảo trì.'
+
+/** Kỳ đang xem, viết giữa câu: "12 tháng gần nhất", "năm 2025", "mọi lúc". */
+export function choiceLabel(period: CostPeriodChoice): string {
+  if (period === '12m') return '12 tháng gần nhất'
+  return period === 'all' ? 'mọi lúc' : `năm ${period}`
+}
+
+/** `'2026-03'` → `'03/2026'`; năm giữ nguyên. */
+export function periodLabel(period: string): string {
+  const [year, month] = period.split('-')
+  return month ? `${month}/${year}` : year
+}

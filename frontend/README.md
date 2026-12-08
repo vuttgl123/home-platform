@@ -73,6 +73,8 @@ src/
 │   ├── media/          tab Ảnh dùng chung (lưới, tải nhiều ảnh, xem lớn, chú thích, sắp xếp, gỡ, ảnh bìa/đại diện)
 │   ├── vacancies/      trang Chỗ trống (`/w/:ws/vacancies`): chỗ còn xếp người, lọc theo loại và toà, nút Xếp người
 │   ├── maintenance/    tab Bảo trì của món đồ: nhật ký sửa chữa, bảo trì; ghi, sửa, xoá có Hoàn tác
+│   ├── costs/          trang Chi phí (`/w/:ws/costs`): tiền mua, sửa chữa, bảo trì theo thời gian, địa điểm, món;
+│   │                   biểu đồ dùng lại ở Tổng quan, tổng đã chi của một món
 │   ├── todos/          trang Việc cần làm (`/w/:ws/todos`), số trên thanh bên, chuông ở đầu trang
 │   ├── exports/        nút tải file Excel (`ExportButton`, cả file mẫu nhập) và tên file
 │   ├── imports/        trang Nhập từ Excel (`/w/:ws/import`): chọn file, xem trước từng dòng, nhập
@@ -115,6 +117,8 @@ Luật phụ thuộc:
   mới khoá `['vacancies', ws]` bằng chữ (không nhập `vacancies`) để không có vòng phụ thuộc.
 - `maintenance` nhập `items` (kiểu `ItemDetail`, `itemKeys`, `useFetchFreshItem`); trang món đồ không nhập nó,
   tab Bảo trì là slot `ItemTabSlots` ghép ở `app/router.tsx`.
+- `costs` đứng trên `places`, `catalog` và dưới `items`, `maintenance`, `overview` (chúng nhập tổng đã chi, biểu đồ):
+  nó không nhập ngược ba feature đó.
 - `todos` không nhập feature nào; `app/layout/AppLayout.tsx` gắn chuông và số trên thanh bên.
 - `imports` chỉ nhập `exports` (`ExportButton` cho nút Tải mẫu). Trang Tổng quan và trang chủ của không gian
   trống chỉ dẫn link tới `/w/:ws/import`, không nhập `imports`.

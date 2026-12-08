@@ -124,6 +124,7 @@ function ChartTooltipContent({
   labelFormatter,
   labelClassName,
   formatter,
+  formatValue = (value) => (typeof value === "number" ? value.toLocaleString() : String(value)),
   color,
   nameKey,
   labelKey,
@@ -134,6 +135,8 @@ function ChartTooltipContent({
     indicator?: "line" | "dot" | "dashed"
     nameKey?: string
     labelKey?: string
+    /** Đổi cách viết con số, giữ nguyên ô màu và nhãn (`formatter` thì thay cả dòng). */
+    formatValue?: (value: TooltipValueType) => string
   } & Omit<
     RechartsPrimitive.DefaultTooltipContentProps<
       TooltipValueType,
@@ -251,9 +254,7 @@ function ChartTooltipContent({
                       </div>
                       {item.value != null && (
                         <span className="font-mono font-medium text-foreground tabular-nums">
-                          {typeof item.value === "number"
-                            ? item.value.toLocaleString()
-                            : String(item.value)}
+                          {formatValue(item.value)}
                         </span>
                       )}
                     </div>

@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router'
 
 import { ActivityPage, TrashPage } from '@/features/activity'
 import { CatalogPage } from '@/features/catalog'
+import { CostsPage } from '@/features/costs'
 import { ItemPage, ItemsPage, PersonItemsTab, PlaceItemsTab, type ItemTabSlots } from '@/features/items'
 import { MaintenanceTab } from '@/features/maintenance'
 import { PeoplePage, PersonPage, PlaceOccupantsTab, type PersonTabSlots } from '@/features/people'
@@ -68,6 +69,7 @@ export const routes: RouteObject[] = [
               { path: 'vacancies', element: <VacanciesPage /> },
               { path: 'items', element: <ItemsPage /> },
               { path: 'items/:itemId', element: <ItemPage tabs={itemTabs} /> },
+              { path: 'costs', element: <CostsPage /> },
               { path: 'catalog', element: <CatalogPage /> },
               { path: 'import', element: <ImportPage /> },
               { path: 'activity', element: <ActivityPage /> },
