@@ -56,8 +56,7 @@ export function AppSidebar({ workspaces, current }: { workspaces: Workspace[]; c
   )
 
   return (
-    // Thanh bên luôn tối: lớp `dark` đổi mọi token bên trong nó sang bộ tối.
-    <Sidebar className="dark">
+    <Sidebar>
       <SidebarHeader>
         <WorkspaceSwitcher workspaces={workspaces} current={current} />
       </SidebarHeader>

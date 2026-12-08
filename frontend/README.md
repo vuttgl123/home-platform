@@ -287,7 +287,7 @@ Thiết kế: `docs/superpowers/specs/2026-11-26-excel-import-design.md`.
 
 ## Giao diện
 
-Thiết kế: `docs/superpowers/specs/2026-11-20-ui-refresh-design.md` (màu, chữ) và
+Thiết kế: `docs/superpowers/specs/2026-11-20-ui-refresh-design.md` (chữ), `2026-12-08-calm-colors-design.md` (màu) và
 `docs/superpowers/specs/2026-12-07-ui-foundation-design.md` (lớp mẫu dùng chung).
 
 Trang ghép từ các mẫu, không tự dựng bảng, hộp thoại hay ô nhập. Muốn đổi dáng thì sửa ở mẫu, mọi trang
@@ -319,12 +319,14 @@ Trang ghép từ các mẫu, không tự dựng bảng, hộp thoại hay ô nh�
 - **Sửa `components/ui` được**, và đã sửa: chiều cao điều khiển, `DialogContent` (`size`, phần giữa cuộn), chữ tiếng
   Việt cho công cụ đọc màn hình, `Alert` `warning`. `npx shadcn add` một component đã có sẽ hỏi ghi đè: trả lời
   không, hoặc xem lại bằng `git diff`.
-- **Màu** là token trong `src/index.css` (sáng ở `:root`, tối ở `.dark`): xanh cổ vịt là màu chính, nền
-  giấy lạnh, chữ màu mực. Không viết màu Tailwind thô (`amber-500`, `red-600`…).
+- **Màu** là token trong `src/index.css` (sáng ở `:root`, tối ở `.dark`): xanh cổ vịt là màu chính, nền,
+  chữ và thanh bên pha cùng sắc. Không viết màu Tailwind thô (`amber-500`, `red-600`…). Đổi số nào thì
+  `src/test/colours.test.ts` tính lại tương phản và độ hợp nhau.
 - **Màu mang nghĩa** (`success`, `warning`, `danger`, `info`, `violet`, kèm bản `-foreground` để làm chữ
   trên nền nhạt `bg-success/12`). Bảng "trạng thái nào mang nghĩa nào" nằm cạnh bảng nhãn của feature:
   `ITEM_STATUS_TONE`, `PLACE_STATUS_TONE`, `OCCUPANCY_STATUS_TONE`, `OWNERSHIP_STATUS_TONE`, `ACTION_TONE`.
-  Nhãn vẫn ghi đủ chữ, màu chỉ giúp quét mắt; `data-tone` để test.
+  Nhãn vẫn ghi đủ chữ, màu chỉ giúp quét mắt; `data-tone` để test. Chỉ `warning`, `danger` có nền màu
+  trong `ToneBadge`; nhãn khác mang màu ở cái chấm.
 - **Cỡ điều khiển**: mọi nút, ô nhập, ô chọn cao `--control-height` (36px), màn hình cảm ứng 44px. Không đặt `h-*`
   cho chúng ở trang. Dòng chọn được (menu, ô chọn, ô tìm nhanh, cây địa điểm) cao ít nhất `--option-height`: 28px,
   màn hình cảm ứng 44px.
@@ -332,8 +334,7 @@ Trang ghép từ các mẫu, không tự dựng bảng, hộp thoại hay ô nh�
 - **Chữ**: Be Vietnam Pro (`@fontsource/be-vietnam-pro`). Số đếm, mã, ngày dùng `tabular-nums`, không dùng
   font monospace.
 - **Chế độ sáng tối** (`app/theme.ts`): Sáng, Tối, Theo máy; nhớ ở `localStorage` (`hp.theme`), "Theo máy"
-  đổi ngay khi máy đổi. Thanh bên luôn tối: phần tử `Sidebar` mang lớp `dark`, nên mọi thứ bên trong dùng
-  bộ token tối.
+  đổi ngay khi máy đổi. Thanh bên theo cùng chế độ.
 - **Điện thoại**: dưới mốc `sm`, mỗi dòng của `DataTable` thành một thẻ (cùng một bảng, chỉ đổi CSS; cột khai `phone`
   để chọn chỗ). Dưới mốc `md`, các ô của `FilterBar` nằm trong tấm trượt "Bộ lọc".
 - **Thuộc về một feature**: `UserChip` (users: "Bạn" hay "Người dùng khác" kèm avatar), `PersonHoverCard` (people: tên

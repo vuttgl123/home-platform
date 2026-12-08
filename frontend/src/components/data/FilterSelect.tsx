@@ -37,7 +37,7 @@ export function FilterSelect<V extends string>({
         disabled={disabled}
         value={value ?? ''}
         onChange={(event) => onChange((event.target.value || null) as V | null)}
-        className="min-w-0 group-data-[layout=sheet]/filters:flex-1 [&>select]:h-full [&>select]:border-0 [&>select]:bg-transparent [&>select]:pl-2 [&>select]:font-medium [&>select]:focus-visible:ring-0 sm:[&>select]:max-w-48"
+        className="min-w-0 group-data-[layout=sheet]/filters:flex-1 [&>select]:h-full [&>select]:border-0 [&>select]:bg-transparent dark:[&>select]:bg-transparent [&>select]:pl-2 [&>select]:font-medium [&>select]:focus-visible:ring-0 sm:[&>select]:max-w-48"
       >
         <NativeSelectOption value="">{any}</NativeSelectOption>
         {options.map((option) => (

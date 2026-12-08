@@ -11,8 +11,8 @@ import type { Occupancy, OccupancyStatus } from '../types'
 
 /** Màu thanh theo trạng thái, như nhãn trạng thái cư trú (Đợt 5): đang ở, sắp đến, đã đi. */
 const BAR_CLASS: Record<OccupancyStatus, { solid: string; open: string }> = {
-  CURRENT: { solid: 'bg-success', open: 'bg-linear-to-r from-success from-60% to-success/15' },
-  UPCOMING: { solid: 'bg-warning', open: 'bg-linear-to-r from-warning from-60% to-warning/15' },
+  CURRENT: { solid: 'bg-success/75', open: 'bg-linear-to-r from-success/75 from-60% to-success/15' },
+  UPCOMING: { solid: 'bg-warning/75', open: 'bg-linear-to-r from-warning/75 from-60% to-warning/15' },
   PAST: { solid: 'bg-muted-foreground/45', open: 'bg-linear-to-r from-muted-foreground/45 from-60% to-transparent' },
 }
 

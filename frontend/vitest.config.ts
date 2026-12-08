@@ -11,7 +11,8 @@ export default mergeConfig(
     test: {
       environment: "jsdom",
       setupFiles: ["src/test/setup.ts"],
-      css: false,
+      // Component không cần CSS; chỉ các test đọc mã nguồn (`?raw`) cần nội dung file.
+      css: { include: [/\.css\?raw/] },
       // Mỗi test dựng cả ứng dụng và đi qua nhiều bước người dùng; chạy song song cả bộ trên máy
       // chậm, vài test vượt 5 giây mặc định dù chạy riêng chỉ mất hơn 1 giây.
       testTimeout: 15_000,

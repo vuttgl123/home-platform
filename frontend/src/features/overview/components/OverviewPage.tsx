@@ -48,12 +48,19 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
         <Tile icon={Building2Icon} tone="primary" value={overview.places} label="địa điểm" />
         <Tile
           icon={UsersIcon}
-          tone="success"
+          tone="primary"
           value={overview.peopleLiving}
           label={`người đang ở / ${formatNumber(overview.people)} hồ sơ`}
         />
-        <Tile icon={PackageCheckIcon} tone="success" value={overview.itemsByStatus.IN_USE} label="món đồ đang dùng" to={itemsWith('IN_USE')} />
-        <Tile icon={WrenchIcon} tone="danger" value={overview.itemsByStatus.BROKEN} label="món hỏng" to={itemsWith('BROKEN')} />
+        <Tile icon={PackageCheckIcon} tone="primary" value={overview.itemsByStatus.IN_USE} label="món đồ đang dùng" to={itemsWith('IN_USE')} />
+        {/* Chỉ mang màu đỏ khi thật sự có món hỏng. */}
+        <Tile
+          icon={WrenchIcon}
+          tone={overview.itemsByStatus.BROKEN > 0 ? 'danger' : 'primary'}
+          value={overview.itemsByStatus.BROKEN}
+          label="món hỏng"
+          to={itemsWith('BROKEN')}
+        />
       </ul>
       {missingCodes.places + missingCodes.items > 0 && (
         <Section title="Cần xử lý">
@@ -168,7 +175,7 @@ function OccupancyRow({ name, total, occupied }: { name: string; total: number; 
 
 /** Cột chồng theo loại địa điểm: phần có người và phần trống. Chỉ để nhìn; số nằm ở danh sách. */
 function OccupancyChart({ types }: { types: Overview['placeTypes'] }) {
-  const config = { occupied: { label: 'Có người', color: 'var(--primary)' }, vacant: { label: 'Trống', color: 'color-mix(in oklab, var(--muted-foreground) 35%, var(--card))' } } satisfies ChartConfig
+  const config = { occupied: { label: 'Có người', color: 'var(--primary)' }, vacant: { label: 'Trống', color: 'var(--chart-track)' } } satisfies ChartConfig
   const data = types.map((type) => ({ name: type.name, occupied: type.occupied, vacant: type.total - type.occupied }))
   return (
     <ChartContainer config={config} aria-hidden="true" className="aspect-auto min-h-56 w-full flex-1">
@@ -176,9 +183,9 @@ function OccupancyChart({ types }: { types: Overview['placeTypes'] }) {
         <XAxis dataKey="name" tickLine={false} axisLine={false} />
         <YAxis allowDecimals={false} width={32} tickLine={false} axisLine={false} />
         <ChartTooltip content={<ChartTooltipContent />} />
-        <ChartLegend content={<ChartLegendContent />} />
-        <Bar dataKey="occupied" stackId="a" fill="var(--color-occupied)" isAnimationActive={false} />
-        <Bar dataKey="vacant" stackId="a" fill="var(--color-vacant)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        <ChartLegend itemSorter={null} content={<ChartLegendContent />} />
+        <Bar dataKey="occupied" stackId="a" fill="var(--color-occupied)" maxBarSize={64} isAnimationActive={false} />
+        <Bar dataKey="vacant" stackId="a" fill="var(--color-vacant)" maxBarSize={64} radius={[4, 4, 0, 0]} isAnimationActive={false} />
       </BarChart>
     </ChartContainer>
   )
@@ -233,7 +240,7 @@ function ActivityChart({ days }: { days: DayActivity[] | undefined }) {
           <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" />
           <YAxis allowDecimals={false} width={32} tickLine={false} axisLine={false} />
           <ChartTooltip content={<ChartTooltipContent />} />
-          <ChartLegend content={<ChartLegendContent />} />
+          <ChartLegend itemSorter={null} content={<ChartLegendContent />} />
           {(['created', 'updated', 'deleted', 'restored'] as const).map((key, index, keys) => (
             <Bar key={key} dataKey={key} stackId="a" fill={`var(--color-${key})`} radius={index === keys.length - 1 ? [4, 4, 0, 0] : 0} isAnimationActive={false} />
           ))}

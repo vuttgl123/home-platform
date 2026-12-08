@@ -5,14 +5,12 @@ import { cn } from 'cn'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { initials } from '@/lib/initials'
 
-// Sắc nhạt cho nền avatar; cùng một tên luôn ra cùng một màu.
+// Sắc nhạt cho nền avatar; cùng một tên luôn ra cùng một màu. Không dùng vàng, đỏ: chúng nghĩa là cần chú ý.
 const SHADES = [
   'bg-primary/15 text-primary',
   'bg-success/15 text-success-foreground',
-  'bg-warning/18 text-warning-foreground',
   'bg-info/15 text-info-foreground',
   'bg-violet/15 text-violet-foreground',
-  'bg-danger/12 text-danger-foreground',
 ]
 
 function shadeOf(name: string): string {

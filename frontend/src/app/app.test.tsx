@@ -304,15 +304,16 @@ test('phoneSidebarClosesAfterChoosingAPage', async () => {
   }
 })
 
-test('menusOpenedFromTheSidebarStayDark', async () => {
+test('sidebarAndItsMenusFollowTheMode', async () => {
   mockShell()
   const { user } = renderApp({ route: '/w/7', userId: '42' })
 
-  // Menu nằm ngoài thanh bên (portal) nhưng mở từ thanh bên tối, nên cũng mang bộ màu tối.
+  // Ở chế độ sáng, thanh bên và menu mở từ nó cũng sáng, không tự mang bộ màu tối.
+  expect((await screen.findByRole('link', { name: 'Người' })).closest('.dark')).toBeNull()
   await user.click(await screen.findByRole('button', { name: 'Giao diện' }))
-  expect((await screen.findByRole('menu')).closest('.dark')).not.toBeNull()
+  expect((await screen.findByRole('menu')).closest('.dark')).toBeNull()
   await user.keyboard('{Escape}')
 
   await user.click(screen.getByRole('button', { name: /Nhà An/ }))
-  expect((await screen.findByRole('menu')).closest('.dark')).not.toBeNull()
+  expect((await screen.findByRole('menu')).closest('.dark')).toBeNull()
 })
