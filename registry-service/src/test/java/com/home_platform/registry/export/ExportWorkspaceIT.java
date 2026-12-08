@@ -104,7 +104,8 @@ class ExportWorkspaceIT extends RegistryIT {
 		assertThat(sheets.get(OWNERSHIPS).headers()).containsExactly("Địa điểm", "Mã địa điểm", "Người", "Tỷ lệ (%)",
 				"Từ ngày", "Đến ngày", "Số giấy tờ", "Ghi chú");
 		assertThat(sheets.get(ITEMS).headers()).containsExactly("Mã", "Tên", "Nhóm", "Ở đâu", "Số lượng", "Đơn vị",
-				"Trạng thái", "Ngày đặt", "Ngày gỡ", "Hết bảo hành", "Bảo trì (tháng)", "Chủ", "Mô tả");
+				"Trạng thái", "Ngày đặt", "Ngày gỡ", "Hết bảo hành", "Bảo trì (tháng)", "Giá mua", "Ngày mua", "Nơi mua",
+				"Chủ", "Mô tả");
 		assertThat(sheets).allSatisfy(sheet -> assertThat(sheet.dataRowCount()).isZero());
 	}
 
@@ -317,6 +318,25 @@ class ExportWorkspaceIT extends RegistryIT {
 		assertThat(sheet.cell(1, "Hết bảo hành").date()).isEqualTo(LocalDate.of(2027, 3, 12));
 		assertThat(sheet.cell(1, "Bảo trì (tháng)").isNumber()).isTrue();
 		assertThat(sheet.cell(1, "Bảo trì (tháng)").number()).isEqualByComparingTo("6");
+	}
+
+	@Test
+	void itemsSheetHasPurchaseColumns() throws Exception {
+		long a = place(this.building, null, "Toà A").id();
+		this.mvc.perform(asA(post("/items")).contentType(MediaType.APPLICATION_JSON).content("""
+				{"placeId": "%d", "name": "Máy lạnh", "purchasePrice": 999999999999, "purchasedOn": "2026-02-05",
+				 "purchasedFrom": "Chợ Nhật Tảo"}""".formatted(a))).andExpect(status().isCreated());
+		item(a, "Bàn");
+
+		XlsxSheet sheet = workspace().get(ITEMS);
+
+		assertThat(sheet.cell(0, "Giá mua").isBlank()).isTrue();
+		assertThat(sheet.cell(0, "Ngày mua").isBlank()).isTrue();
+		assertThat(sheet.cell(0, "Nơi mua").isBlank()).isTrue();
+		assertThat(sheet.cell(1, "Giá mua").isNumber()).isTrue();
+		assertThat(sheet.cell(1, "Giá mua").number()).isEqualByComparingTo("999999999999");
+		assertThat(sheet.cell(1, "Ngày mua").date()).isEqualTo(LocalDate.of(2026, 2, 5));
+		assertThat(sheet.cell(1, "Nơi mua").text()).isEqualTo("Chợ Nhật Tảo");
 	}
 
 	@Test

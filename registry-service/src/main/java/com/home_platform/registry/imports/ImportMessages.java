@@ -51,6 +51,7 @@ final class ImportMessages {
 			rule("Places can be nested at most (\\d+) levels deep", "Nằm trong",
 					m -> "Cây địa điểm không được sâu quá " + m.group(1) + " cấp"),
 			rule("removedAt must not be before placedAt", "Ngày gỡ", m -> "Ngày gỡ không được trước Ngày đặt"),
+			rule("purchasedOn must not be after today", "Ngày mua", m -> "Không được sau hôm nay"),
 			rule("Restore person \\d+ first", "Chủ", m -> "Chủ của món đã bị xoá"),
 			rule("Code (.+) is already in use(; try again)?", "Mã", m -> "Mã " + m.group(1) + " đã có"));
 

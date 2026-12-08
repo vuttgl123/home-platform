@@ -163,7 +163,7 @@ public class ExportRepository {
 		Map<String, Object> params = params(workspaceId, limit);
 		StringBuilder sql = new StringBuilder("SELECT i.id, i.place_id, p.path, i.category_id, i.code, i.name, "
 				+ "i.quantity, i.unit, i.status, i.placed_at, i.removed_at, i.warranty_until, i.service_every_months, "
-				+ "i.description, i.attributes, "
+				+ "i.purchase_price, i.purchased_on, i.purchased_from, i.description, i.attributes, "
 				+ "o.full_name AS owner_name FROM reg_item i "
 				+ "JOIN reg_place p ON p.workspace_id = i.workspace_id AND p.id = i.place_id "
 				+ "LEFT JOIN reg_person o ON o.workspace_id = i.workspace_id AND o.id = i.owner_person_id "
@@ -221,7 +221,9 @@ public class ExportRepository {
 				rs.getString("unit"), ItemStatus.valueOf(rs.getString("status")),
 				rs.getObject("placed_at", LocalDate.class), rs.getObject("removed_at", LocalDate.class),
 				rs.getObject("warranty_until", LocalDate.class), rs.getObject("service_every_months", Integer.class),
-				rs.getString("owner_name"), rs.getString("description"), attributes(rs));
+				nullableLong(rs, "purchase_price"), rs.getObject("purchased_on", LocalDate.class),
+				rs.getString("purchased_from"), rs.getString("owner_name"), rs.getString("description"),
+				attributes(rs));
 	}
 
 	@SuppressWarnings("unchecked")

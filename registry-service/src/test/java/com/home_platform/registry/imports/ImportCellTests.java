@@ -38,6 +38,33 @@ class ImportCellTests {
 		assertError(() -> ImportCell.number(COLUMN, new BigDecimal("10000")).integer(0, 9999), "Từ 0 tới 9999");
 	}
 
+	/** Spec Đợt 12, C11: không đoán nghĩa của dấu phẩy, dấu chấm đứng sai chỗ. */
+	@Test
+	void amountAcceptsWholeDongOnly() {
+		long max = 999_999_999_999L;
+		for (String number : new String[] { "1250000", "1250000.0", "1.25E6" }) {
+			assertThat(ImportCell.number(COLUMN, new BigDecimal(number)).amount(max)).isEqualTo(1_250_000L);
+		}
+		for (String text : new String[] { "1250000", "1.250.000", "1,250,000", "1 250 000", "1\u00a0250\u00a0000",
+				"1.250.000 đ", "1.250.000₫", "1250000 VND", "1.250.000 vnđ" }) {
+			assertThat(ImportCell.text(COLUMN, text).amount(max)).as(text).isEqualTo(1_250_000L);
+		}
+		assertThat(ImportCell.text(COLUMN, "0").amount(max)).isZero();
+		assertThat(ImportCell.text(COLUMN, "999.999.999.999").amount(max)).isEqualTo(max);
+		assertThat(ImportCell.blank(COLUMN).amount(max)).isNull();
+
+		String message = "Số tiền là số nguyên đồng, từ 0 tới 999.999.999.999";
+		for (String text : new String[] { "1,5", "12.50", "1.25.000", "1.250,000", "-5", "1.000.000.000.000", "một triệu",
+				"đ", "9".repeat(40) }) {
+			assertError(() -> ImportCell.text(COLUMN, text).amount(max), message);
+		}
+		for (String number : new String[] { "12.5", "-1", "1000000000000" }) {
+			assertError(() -> ImportCell.number(COLUMN, new BigDecimal(number)).amount(max), message);
+		}
+		assertError(() -> ImportCell.date(COLUMN, LocalDate.of(2026, 3, 5)).amount(max), message);
+		assertError(() -> ImportCell.uncomputed(COLUMN).amount(max), "Ô có công thức chưa tính");
+	}
+
 	@Test
 	void decimalAcceptsNumbersAndBothSeparators() {
 		assertThat(ImportCell.number(COLUMN, new BigDecimal("50.5")).decimal()).isEqualByComparingTo("50.5");

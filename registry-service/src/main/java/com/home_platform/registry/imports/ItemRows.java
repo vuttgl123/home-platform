@@ -35,7 +35,8 @@ class ItemRows implements SheetRows {
 			Map.entry("categoryId", "Nhóm"), Map.entry("placeId", "Ở đâu"), Map.entry("quantity", "Số lượng"),
 			Map.entry("unit", "Đơn vị"), Map.entry("status", "Trạng thái"), Map.entry("placedAt", "Ngày đặt"),
 			Map.entry("warrantyUntil", "Hết bảo hành"), Map.entry("serviceEveryMonths", "Bảo trì (tháng)"),
-			Map.entry("ownerPersonId", "Chủ"), Map.entry("description", "Mô tả"), Map.entry("removedAt", "Ngày gỡ"));
+			Map.entry("purchasePrice", "Giá mua"), Map.entry("purchasedOn", "Ngày mua"),
+			Map.entry("purchasedFrom", "Nơi mua"), Map.entry("ownerPersonId", "Chủ"), Map.entry("description", "Mô tả"), Map.entry("removedAt", "Ngày gỡ"));
 
 	private static final Map<String, ItemStatus> STATUSES = new LinkedHashMap<>();
 
@@ -111,7 +112,8 @@ class ItemRows implements SheetRows {
 			ItemRequest request = new ItemRequest(placeId, ownerId, categoryId, name,
 					reader.integer("Số lượng", 1, MAX_QUANTITY), reader.text("Đơn vị"),
 					removed ? ItemStatus.IN_USE : status, reader.date("Ngày đặt"), reader.date("Hết bảo hành"),
-					reader.integer("Bảo trì (tháng)", 1, 120), null, null, null, reader.text("Mô tả"),
+					reader.integer("Bảo trì (tháng)", 1, 120), reader.amount("Giá mua"), reader.date("Ngày mua"),
+					reader.text("Nơi mua"), reader.text("Mô tả"),
 					reader.hasErrorIn("Nhóm") ? AttributeCells.readShared(reader, attributes)
 							: AttributeCells.read(reader, attributes, categoryId, categoryName),
 					null, run.versionNote());

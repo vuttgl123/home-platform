@@ -38,7 +38,8 @@ public final class ExcelLayout {
 			"Từ ngày", "Đến ngày", "Số giấy tờ", "Ghi chú");
 
 	public static final List<String> ITEM_HEADERS = List.of("Mã", "Tên", "Nhóm", "Ở đâu", "Số lượng", "Đơn vị",
-			"Trạng thái", "Ngày đặt", "Ngày gỡ", "Hết bảo hành", "Bảo trì (tháng)", "Chủ", "Mô tả");
+			"Trạng thái", "Ngày đặt", "Ngày gỡ", "Hết bảo hành", "Bảo trì (tháng)", "Giá mua", "Ngày mua",
+			"Nơi mua", "Chủ", "Mô tả");
 
 	private ExcelLayout() {
 	}

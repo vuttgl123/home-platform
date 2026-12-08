@@ -79,9 +79,11 @@ class ImportItemsIT extends ImportTestData {
 			.id();
 
 		String report = report(commit(workbook().sheet("Đồ đạc", "Mã", "Tên", "Nhóm", "Ở đâu", "Số lượng", "Đơn vị",
-				"Trạng thái", "Ngày đặt", "Hết bảo hành", "Bảo trì (tháng)", "Chủ", "Mô tả", "Công suất")
+				"Trạng thái", "Ngày đặt", "Hết bảo hành", "Bảo trì (tháng)", "Giá mua", "Ngày mua", "Nơi mua", "Chủ", "Mô tả",
+				"Công suất")
 			.row("TL-01", "Tủ lạnh", "điện máy", "Toà A / P301", 2, "cái", "Hỏng", LocalDate.of(2026, 1, 5),
-					LocalDate.of(2027, 1, 5), 6, "Trần Bình", "Ngăn đá hỏng", 150)
+					LocalDate.of(2027, 1, 5), 6, 12_500_000, LocalDate.of(2026, 1, 3), "Điện máy Chợ Lớn", "Trần Bình",
+					"Ngăn đá hỏng", 150)
 			.build()));
 
 		assertThat((Boolean) read(report, "$.committed")).isTrue();
@@ -97,9 +99,42 @@ class ImportItemsIT extends ImportTestData {
 			.andExpect(jsonPath("$.placedAt").value("2026-01-05"))
 			.andExpect(jsonPath("$.warrantyUntil").value("2027-01-05"))
 			.andExpect(jsonPath("$.serviceEveryMonths").value(6))
+			.andExpect(jsonPath("$.purchasePrice").value("12500000"))
+			.andExpect(jsonPath("$.purchasedOn").value("2026-01-03"))
+			.andExpect(jsonPath("$.purchasedFrom").value("Điện máy Chợ Lớn"))
 			.andExpect(jsonPath("$.ownerPersonId").value(String.valueOf(owner)))
 			.andExpect(jsonPath("$.description").value("Ngăn đá hỏng"))
 			.andExpect(jsonPath("$.attributes.power").value(150));
+	}
+
+	@Test
+	void purchaseColumnsAreRead() throws Exception {
+		report(commit(workbook().sheet("Đồ đạc", "Tên", "Ở đâu", "Giá mua", "Ngày mua", "Nơi mua")
+			.row("Quạt", "P301", "1.250.000 đ", "05/02/2026", " Chợ Nhật Tảo ")
+			.row("Đèn", "P301", null, null, null)
+			.build()));
+
+		this.mvc.perform(asA(get("/items/" + itemId("Quạt"))))
+			.andExpect(jsonPath("$.purchasePrice").value("1250000"))
+			.andExpect(jsonPath("$.purchasedOn").value("2026-02-05"))
+			.andExpect(jsonPath("$.purchasedFrom").value("Chợ Nhật Tảo"));
+		this.mvc.perform(asA(get("/items/" + itemId("Đèn"))))
+			.andExpect(jsonPath("$.purchasePrice").doesNotExist())
+			.andExpect(jsonPath("$.purchasedOn").doesNotExist());
+	}
+
+	@Test
+	void badPurchaseColumnsAreRowErrors() throws Exception {
+		String report = report(commit(workbook().sheet("Đồ đạc", "Tên", "Ở đâu", "Giá mua", "Ngày mua")
+			.row("Quạt", "P301", "1,5", null)
+			.row("Đèn", "P301", 100_000, LocalDate.of(2999, 1, 1))
+			.build()));
+
+		assertThat((Boolean) read(report, "$.committed")).isFalse();
+		assertThat(messages(report, 0)).containsExactly("Số tiền là số nguyên đồng, từ 0 tới 999.999.999.999");
+		assertThat((String) read(report, "$.sheets[0].items[0].messages[0].column")).isEqualTo("Giá mua");
+		assertThat(messages(report, 1)).containsExactly("Không được sau hôm nay");
+		assertThat((String) read(report, "$.sheets[0].items[1].messages[0].column")).isEqualTo("Ngày mua");
 	}
 
 	@Test

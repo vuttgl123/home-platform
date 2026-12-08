@@ -14,8 +14,8 @@ import com.home_platform.registry.item.ItemStatus;
  */
 public record ExportItemRow(long id, long placeId, String placePath, Long categoryId, String code, String name,
 		int quantity, String unit, ItemStatus status, LocalDate placedAt, LocalDate removedAt,
-		LocalDate warrantyUntil, Integer serviceEveryMonths, String ownerName, String description,
-		Map<String, Object> attributes) {
+		LocalDate warrantyUntil, Integer serviceEveryMonths, Long purchasePrice, LocalDate purchasedOn,
+		String purchasedFrom, String ownerName, String description, Map<String, Object> attributes) {
 
 	/** Mốc để đọc các dòng đứng sau dòng này. */
 	ItemCursor cursor() {

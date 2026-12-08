@@ -42,6 +42,9 @@ final class ItemSheet {
 		this.writer.date(item.removedAt());
 		this.writer.date(item.warrantyUntil());
 		this.writer.number(item.serviceEveryMonths());
+		this.writer.number(item.purchasePrice());
+		this.writer.date(item.purchasedOn());
+		this.writer.text(item.purchasedFrom());
 		this.writer.text(item.ownerName());
 		this.writer.text(item.description());
 		this.attributes.write(this.writer, item.categoryId(), item.attributes());

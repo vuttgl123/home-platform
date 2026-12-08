@@ -119,7 +119,8 @@ class ImportRoundTripIT extends ImportTestData {
 		this.ownerships.create(CTX_A, new OwnershipCreateRequest(p102, cuc, new BigDecimal("100"),
 				LocalDate.of(2024, 1, 1), null, "GCN-9", null));
 		this.items.create(CTX_A, new ItemRequest(p101, an, c.appliances(), "Tủ lạnh", 2, "cái", ItemStatus.IN_USE,
-				LocalDate.of(2026, 1, 5), LocalDate.of(2027, 1, 5), 6, null, null, null, "Ngăn đá", Map.of("power", 150), null, null));
+				LocalDate.of(2026, 1, 5), LocalDate.of(2027, 1, 5), 6, 12_500_000L, LocalDate.of(2026, 1, 3), "Chợ Nhật Tảo",
+				"Ngăn đá", Map.of("power", 150), null, null));
 		this.items.create(CTX_A, new ItemRequest(floor, null, null, "Quạt", null, null, ItemStatus.BROKEN, null, null,
 				null, null, null, null, null, Map.of(), null, null));
 		Item washer = this.items.create(CTX_A, new ItemRequest(p102, null, c.appliances(), "Máy giặt", null, null, null,

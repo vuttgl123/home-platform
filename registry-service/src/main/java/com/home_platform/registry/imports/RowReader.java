@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import com.home_platform.registry.item.ItemService;
+
 /**
  * Đọc các ô của một dòng và gom mọi lỗi, cảnh báo của dòng đó, để một lần xem trước báo được hết
  * các ô sai chứ không chỉ ô đầu tiên. Ô sai thì lệnh đọc trả {@code null} và ghi lại lỗi.
@@ -45,6 +47,11 @@ final class RowReader {
 
 	Integer integer(String header, int min, int max) {
 		return read(() -> this.row.cell(header).integer(min, max));
+	}
+
+	/** Số tiền nguyên đồng, từ 0 tới {@link ItemService#MAX_AMOUNT}. */
+	Long amount(String header) {
+		return read(() -> this.row.cell(header).amount(ItemService.MAX_AMOUNT));
 	}
 
 	BigDecimal decimal(String header) {
