@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { todayInBusinessZone } from '@/lib/dates'
 import { formatDate } from '@/lib/format'
-import { groupDigits, parseMoneyText } from '@/lib/money'
+import { BAD_MONEY, groupDigits, parseMoneyText } from '@/lib/money'
 import { attributeDefaults, attributeErrors, attributePayload, type AttributeFormValues, type FieldDef } from '@/features/catalog'
 
 import type { ItemBody, ItemDetail, ItemStatus } from '../types'
@@ -46,7 +46,7 @@ export function itemFormSchema(defs: FieldDef[]) {
           (value) => value === '' || (WHOLE_NUMBER.test(value) && Number(value) >= 1 && Number(value) <= 120),
           'Số nguyên từ 1 tới 120',
         ),
-      purchasePrice: z.string().refine((value) => parseMoneyText(value) !== undefined, 'Số nguyên đồng, ví dụ 1.250.000'),
+      purchasePrice: z.string().refine((value) => parseMoneyText(value) !== undefined, BAD_MONEY),
       purchasedOn: z.string().refine((value) => value <= todayInBusinessZone(), 'Không được sau hôm nay'),
       purchasedFrom: z.string().trim().max(150, 'Tối đa 150 ký tự'),
       description: z.string().trim().max(10000, 'Tối đa 10000 ký tự'),

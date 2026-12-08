@@ -7,6 +7,7 @@ import { CheckField } from '@/components/form/CheckField'
 import { ChoiceList } from '@/components/form/ChoiceList'
 import { DialogForm } from '@/components/form/DialogForm'
 import { FormDialog } from '@/components/form/FormDialog'
+import { MoneyField } from '@/components/form/MoneyField'
 import { TextareaField } from '@/components/form/TextareaField'
 import { TextField } from '@/components/form/TextField'
 import { useReload } from '@/components/form/useReload'
@@ -14,6 +15,7 @@ import { Field, FieldLabel } from '@/components/ui/field'
 import { toast } from '@/components/ui/toast'
 import { useFetchFreshItem, type ItemDetail } from '@/features/items'
 import { todayInBusinessZone } from '@/lib/dates'
+import { groupDigits, parseMoneyText } from '@/lib/money'
 
 import { MAINTENANCE_KIND_LABEL } from '../labels'
 import { useCreateMaintenance, useUpdateMaintenance } from '../queries'
@@ -56,8 +58,24 @@ function MaintenanceForm({ ws, item, entry, onDone }: { ws: string; item: ItemDe
   const form = useForm<MaintenanceFormValues>({
     resolver: zodResolver(maintenanceFormSchema),
     defaultValues: entry
-      ? { kind: entry.kind, doneOn: entry.doneOn, work: entry.work, doneBy: entry.doneBy ?? '', note: entry.note ?? '', markFixed: false }
-      : { kind: item.status === 'BROKEN' ? 'REPAIR' : 'SERVICE', doneOn: todayInBusinessZone(), work: '', doneBy: '', note: '', markFixed: true },
+      ? {
+          kind: entry.kind,
+          doneOn: entry.doneOn,
+          work: entry.work,
+          doneBy: entry.doneBy ?? '',
+          cost: entry.cost != null ? groupDigits(entry.cost) : '',
+          note: entry.note ?? '',
+          markFixed: false,
+        }
+      : {
+          kind: item.status === 'BROKEN' ? 'REPAIR' : 'SERVICE',
+          doneOn: todayInBusinessZone(),
+          work: '',
+          doneBy: '',
+          cost: '',
+          note: '',
+          markFixed: true,
+        },
   })
   const kind = useWatch({ control: form.control, name: 'kind' })
   const markFixed = useWatch({ control: form.control, name: 'markFixed' })
@@ -70,11 +88,13 @@ function MaintenanceForm({ ws, item, entry, onDone }: { ws: string; item: ItemDe
 
   const submit = form.handleSubmit(async (values) => {
     setFormErrors([])
+    const cost = parseMoneyText(values.cost)
     const content = {
       kind: values.kind,
       doneOn: values.doneOn,
       work: values.work.trim(),
       ...(values.doneBy.trim() ? { doneBy: values.doneBy.trim() } : {}),
+      ...(cost != null ? { cost } : {}),
       ...(values.note.trim() ? { note: values.note.trim() } : {}),
     }
     try {
@@ -119,7 +139,10 @@ function MaintenanceForm({ ws, item, entry, onDone }: { ws: string; item: ItemDe
       </Field>
       <TextField label="Ngày làm" type="date" required error={errors.doneOn?.message} {...form.register('doneOn')} />
       <TextField label="Việc đã làm" required autoComplete="off" error={errors.work?.message} {...form.register('work')} />
-      <TextField label="Người làm" autoComplete="off" error={errors.doneBy?.message} {...form.register('doneBy')} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="Người làm" autoComplete="off" error={errors.doneBy?.message} {...form.register('doneBy')} />
+        <MoneyField form={form} name="cost" label="Chi phí" />
+      </div>
       <TextareaField label="Ghi chú" rows={2} error={errors.note?.message} {...form.register('note')} />
       {canMarkFixed && (
         <CheckField

@@ -4,6 +4,7 @@ import { expect, test } from 'vitest'
 
 import type { ItemDetail } from '@/features/items'
 import { addDays, todayInBusinessZone } from '@/lib/dates'
+import { costAmounts, mockCostBackend } from '@/test/costBackend'
 import { itemCategory, page, placeType } from '@/test/fixtures'
 import { mockShell } from '@/test/handlers'
 import { mockItemBackend } from '@/test/itemBackend'
@@ -25,8 +26,9 @@ function setUp(item: Partial<ItemDetail>, entries: Partial<MaintenanceEntry>[] =
   )
   const items = mockItemBackend({ items: [{ id: '900', placeId: '301', name: 'Tủ lạnh', ...item }], today: TODAY })
   const log = mockMaintenanceBackend({ entries, items: items.items })
+  const costs = mockCostBackend({})
   const app = renderApp({ route: '/w/7/items/900?tab=maintenance', userId: '42' })
-  return { ...app, items, log }
+  return { ...app, items, log, costs }
 }
 
 async function tab() {
@@ -168,4 +170,67 @@ test('removedItemStillTakesEntries', async () => {
   expect(dialog.getByRole('radio', { name: 'Bảo trì' })).toBeChecked()
   await user.click(dialog.getByRole('radio', { name: 'Sửa chữa' }))
   expect(dialog.queryByRole('checkbox', { name: 'Đã sửa xong, chuyển về Đang dùng' })).not.toBeInTheDocument()
+})
+
+test('costIsSentAndShown', async () => {
+  const { user, log } = setUp({}, [{ id: '7001', work: 'Vệ sinh', doneOn: '2026-03-01' }])
+  const dialog = await openLog(user)
+  await user.type(dialog.getByRole('textbox', { name: 'Việc đã làm' }), 'Thay block')
+  await user.type(dialog.getByRole('textbox', { name: 'Chi phí (₫)' }), '350000')
+  await user.click(dialog.getByRole('button', { name: 'Lưu' }))
+
+  await waitFor(() => expect(log.writes).toHaveLength(1))
+  expect(log.writes[0].body).toMatchObject({ work: 'Thay block', cost: '350000' })
+  const rows = await (await tab()).findAllByRole('listitem')
+  expect(within(rows[0]).getByText('350.000 ₫')).toBeInTheDocument()
+  expect(rows[1]).not.toHaveTextContent('₫')
+})
+
+/** 0 ₫ là miễn phí (còn bảo hành), khác với không ghi. */
+test('freeRepairShowsZeroAndEditKeepsIt', async () => {
+  const { user, log } = setUp({}, [{ id: '7001', work: 'Thay ron', cost: '0' }])
+  const panel = await tab()
+  expect(await panel.findByText('0 ₫')).toBeInTheDocument()
+
+  await user.click(panel.getByRole('button', { name: 'Thao tác với Thay ron' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Sửa' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Sửa dòng bảo trì' }))
+  expect(dialog.getByRole('textbox', { name: 'Chi phí (₫)' })).toHaveValue('0')
+  await user.click(dialog.getByRole('button', { name: 'Lưu' }))
+
+  await waitFor(() => expect(log.writes).toHaveLength(1))
+  expect(log.writes[0].body).toMatchObject({ cost: '0' })
+})
+
+test('badCostIsNotSent', async () => {
+  const { user, log } = setUp({})
+  const dialog = await openLog(user)
+  await user.type(dialog.getByRole('textbox', { name: 'Việc đã làm' }), 'Sửa')
+  await user.type(dialog.getByRole('textbox', { name: 'Chi phí (₫)' }), '1,5')
+  await user.click(dialog.getByRole('button', { name: 'Lưu' }))
+
+  expect(await dialog.findByText('Số nguyên đồng, ví dụ 1.250.000')).toBeInTheDocument()
+  expect(log.writes).toEqual([])
+})
+
+test('headerShowsRepairAndServiceSpent', async () => {
+  const { costs, user } = setUp({}, [{ id: '7001', work: 'Thay ron', cost: '300000', version: 1 }])
+  const panel = await tab()
+  expect(await panel.findByText('Những lần sửa chữa và bảo trì định kỳ của món này.')).toBeInTheDocument()
+
+  // Ghi thêm, xoá, hoàn tác đều làm số ở đầu tab đọc lại.
+  costs.answers.item = costAmounts({ purchase: 9_000_000, repair: 300_000, service: 50_000 })
+  const dialog = await openLog(user)
+  await user.type(dialog.getByRole('textbox', { name: 'Việc đã làm' }), 'Vệ sinh')
+  await user.click(dialog.getByRole('button', { name: 'Lưu' }))
+  expect(await panel.findByText('Đã chi: Sửa chữa 300.000 ₫, Bảo trì 50.000 ₫')).toBeInTheDocument()
+
+  costs.answers.item = costAmounts({ purchase: 9_000_000, service: 50_000 })
+  await user.click(await panel.findByRole('button', { name: 'Thao tác với Thay ron' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Xoá' }))
+  expect(await panel.findByText('Đã chi: Bảo trì 50.000 ₫')).toBeInTheDocument()
+
+  costs.answers.item = costAmounts({ purchase: 9_000_000, repair: 300_000, service: 50_000 })
+  await user.click(await screen.findByRole('button', { name: 'Hoàn tác' }))
+  expect(await panel.findByText('Đã chi: Sửa chữa 300.000 ₫, Bảo trì 50.000 ₫')).toBeInTheDocument()
 })

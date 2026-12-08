@@ -5,7 +5,7 @@ export const ENTITY_LABEL: Record<ActivityType, string> = { PLACE: 'Địa đi�
 /** Đoạn đường dẫn trang của từng loại bản ghi. */
 export const ENTITY_PATH: Record<EntityType, string> = { PLACE: 'places', PERSON: 'people', ITEM: 'items' }
 
-/** Nhãn của các trường thường gặp trong `changedFields`, chung cho ba loại bản ghi. */
+/** Nhãn của các trường thường gặp trong `changedFields`, chung cho mọi loại bản ghi. */
 export const FIELD_LABEL: Record<string, string> = {
   name: 'Tên',
   fullName: 'Họ tên',
@@ -33,6 +33,11 @@ export const FIELD_LABEL: Record<string, string> = {
   purchasePrice: 'Giá mua',
   purchasedOn: 'Ngày mua',
   purchasedFrom: 'Nơi mua',
+  kind: 'Loại',
+  doneOn: 'Ngày làm',
+  work: 'Việc đã làm',
+  doneBy: 'Người làm',
+  cost: 'Chi phí',
   placeId: 'Chỗ đặt',
   replacedByItemId: 'Món thay',
   ownerPersonId: 'Chủ',

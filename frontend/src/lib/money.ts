@@ -34,6 +34,9 @@ export function formatMoneyShort(amount: number): string {
   return short.format(amount)
 }
 
+/** Lời nhắn của form khi `parseMoneyText` không đọc được. */
+export const BAD_MONEY = 'Số nguyên đồng, ví dụ 1.250.000'
+
 /**
  * Đọc số tiền gõ tay thành chuỗi chữ số. Dấu đứng sai chỗ (`1,5`, `12.50`) là sai chứ không đoán nghĩa.
  * @returns `null` khi trống, `undefined` khi không đọc được hay quá lớn

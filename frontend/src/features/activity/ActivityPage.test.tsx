@@ -64,6 +64,20 @@ test('listsActivityNewestFirst', async () => {
   expect(screen.getByRole('link', { name: 'Hoạt động' })).toHaveAttribute('aria-current', 'page')
 })
 
+test('changedFieldsOfItemsAndMaintenanceHaveNames', async () => {
+  mockShell()
+  mockActivity([
+    entry({ entityType: 'ITEM', entityId: '900', action: 'UPDATE', changedFields: ['purchasePrice', 'purchasedOn', 'purchasedFrom'] }),
+    entry({ entityType: 'MAINTENANCE', entityId: '7001', action: 'UPDATE', changedFields: ['kind', 'doneOn', 'work', 'doneBy', 'cost'] }),
+  ])
+
+  renderApp({ route: '/w/7/activity', userId: '42' })
+
+  const [item, maintenance] = await rows()
+  expect(within(item).getByText('Đã đổi: Giá mua, Ngày mua, Nơi mua')).toBeInTheDocument()
+  expect(within(maintenance).getByText('Đã đổi: Loại, Ngày làm, Việc đã làm, Người làm, Chi phí')).toBeInTheDocument()
+})
+
 test('filterFollowsTheUrl', async () => {
   mockShell()
   const asked = mockActivity([entry({}), entry({ entityType: 'PERSON', entityId: '55', entityName: 'Nguyễn An' })])

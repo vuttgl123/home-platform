@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { todayInBusinessZone } from '@/lib/dates'
+import { BAD_MONEY, parseMoneyText } from '@/lib/money'
 
 import type { MaintenanceKind } from '../types'
 
@@ -9,6 +10,7 @@ export type MaintenanceFormValues = {
   doneOn: string
   work: string
   doneBy: string
+  cost: string
   note: string
   markFixed: boolean
 }
@@ -24,6 +26,7 @@ export const maintenanceFormSchema = z.object({
     .refine((value) => value <= todayInBusinessZone(), 'Không được sau hôm nay'),
   work: z.string().trim().min(1, 'Nhập việc đã làm').max(500, 'Tối đa 500 ký tự'),
   doneBy: z.string().trim().max(150, 'Tối đa 150 ký tự'),
+  cost: z.string().refine((value) => parseMoneyText(value) !== undefined, BAD_MONEY),
   note: z.string().trim().max(1000, 'Tối đa 1000 ký tự'),
   markFixed: z.boolean(),
 })

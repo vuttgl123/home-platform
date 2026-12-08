@@ -12,8 +12,10 @@ import { Toolbar } from '@/components/page/Section'
 import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
+import { COST_KINDS, useItemCosts } from '@/features/costs'
 import type { ItemDetail } from '@/features/items'
 import { formatDate } from '@/lib/format'
+import { formatMoney } from '@/lib/money'
 
 import { MAINTENANCE_KIND_LABEL, MAINTENANCE_KIND_TONE } from '../labels'
 import { undoDeleteMaintenance, useDeleteMaintenance, useMaintenance } from '../queries'
@@ -36,7 +38,7 @@ export function MaintenanceTab({ ws, item }: { ws: string; item: ItemDetail }) {
   return (
     <Stack>
       <Toolbar actions={addButton}>
-        <p className="text-sm text-muted-foreground">Những lần sửa chữa và bảo trì định kỳ của món này.</p>
+        <SpentLine ws={ws} itemId={item.id} />
       </Toolbar>
       <CursorListView list={log} empty={<EmptyState icon={WrenchIcon} title="Chưa có lần sửa hay bảo trì nào" />}>
         {(entries) => (
@@ -52,6 +54,19 @@ export function MaintenanceTab({ ws, item }: { ws: string; item: ItemDetail }) {
         <MaintenanceDialog ws={ws} item={item} entry={editing} open onOpenChange={(open) => !open && setEditing(null)} />
       )}
     </Stack>
+  )
+}
+
+/** Tiền sửa chữa, bảo trì đã chi cho món; chưa chi gì (hay chưa tải được) thì nói tab này là gì. */
+function SpentLine({ ws, itemId }: { ws: string; itemId: string }) {
+  const spent = useItemCosts(ws, itemId).data
+  const parts = COST_KINDS.filter(({ kind }) => kind !== 'purchase' && spent && spent[kind] !== '0')
+  return (
+    <p className="text-sm text-muted-foreground">
+      {spent && parts.length > 0
+        ? `Đã chi: ${parts.map(({ kind, label }) => `${label} ${formatMoney(spent[kind])}`).join(', ')}`
+        : 'Những lần sửa chữa và bảo trì định kỳ của món này.'}
+    </p>
   )
 }
 
@@ -72,6 +87,7 @@ function EntryRow({ ws, entry, onEdit }: { ws: string; entry: MaintenanceEntry; 
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="tabular-nums text-muted-foreground">{formatDate(entry.doneOn)}</span>
           <ToneBadge tone={MAINTENANCE_KIND_TONE[entry.kind]}>{MAINTENANCE_KIND_LABEL[entry.kind]}</ToneBadge>
+          {entry.cost != null && <span className="tabular-nums">{formatMoney(entry.cost)}</span>}
         </div>
         <p className="font-medium break-words">{entry.work}</p>
         {entry.doneBy && <p className="text-sm text-muted-foreground">Người làm: {entry.doneBy}</p>}
