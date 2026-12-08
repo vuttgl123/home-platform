@@ -77,6 +77,11 @@ export function mockItemBackend(options: {
       unit: (body.unit as string | undefined) ?? null,
       status: (body.status as ItemDetail['status'] | undefined) ?? 'IN_USE',
       placedAt: (body.placedAt as string | undefined) ?? null,
+      warrantyUntil: (body.warrantyUntil as string | undefined) ?? null,
+      serviceEveryMonths: (body.serviceEveryMonths as number | undefined) ?? null,
+      purchasePrice: (body.purchasePrice as string | undefined) ?? null,
+      purchasedOn: (body.purchasedOn as string | undefined) ?? null,
+      purchasedFrom: (body.purchasedFrom as string | undefined) ?? null,
       description: (body.description as string | undefined) ?? null,
       attributes: (body.attributes as Record<string, unknown> | undefined) ?? null,
       version: 1,
@@ -145,11 +150,17 @@ export function mockItemBackend(options: {
       const result = check(params.id as string, body.version)
       if (result.error) return result.error
       const { version: _version, note: _note, code: _code, ...fields } = body
+      // Như backend: lệnh sửa ghi đè cả bản ghi, trường không gửi thì mất.
       return HttpResponse.json(
         save(result.item, {
           categoryId: null,
           unit: null,
           placedAt: null,
+          warrantyUntil: null,
+          serviceEveryMonths: null,
+          purchasePrice: null,
+          purchasedOn: null,
+          purchasedFrom: null,
           description: null,
           attributes: null,
           coverFileId: null,

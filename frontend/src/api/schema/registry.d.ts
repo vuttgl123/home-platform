@@ -81,6 +81,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/costs/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["items_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/costs/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ofItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/costs/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["places"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/costs/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timeline_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/exports/items.xlsx": {
         parameters: {
             query?: never;
@@ -1338,6 +1402,56 @@ export interface components {
             /** Format: int32 */
             itemsWithoutCode?: number;
         };
+        CostAmounts: {
+            purchase?: string;
+            repair?: string;
+            service?: string;
+            total?: string;
+        };
+        CostBucket: {
+            period?: string;
+            purchase?: string;
+            repair?: string;
+            service?: string;
+            total?: string;
+        };
+        CostItemRow: {
+            itemId?: string;
+            code?: string;
+            name?: string;
+            placeId?: string;
+            placeName?: string;
+            removed?: boolean;
+            purchase?: string;
+            repair?: string;
+            service?: string;
+            total?: string;
+        };
+        CostItemsResponse: {
+            items?: components["schemas"]["CostItemRow"][];
+            more?: boolean;
+        };
+        CostPlaceRow: {
+            placeId?: string;
+            code?: string;
+            name?: string;
+            placeTypeName?: string;
+            hasChildren?: boolean;
+            purchase?: string;
+            repair?: string;
+            service?: string;
+            total?: string;
+        };
+        CostPlacesResponse: {
+            path?: components["schemas"]["PlaceRef"][];
+            here?: components["schemas"]["CostAmounts"];
+            places?: components["schemas"]["CostPlaceRow"][];
+        };
+        CostTimelineResponse: {
+            buckets?: components["schemas"]["CostBucket"][];
+            totals?: components["schemas"]["CostAmounts"];
+            undated?: components["schemas"]["UndatedPurchases"];
+        };
         CursorPageActivityResponse: {
             items?: components["schemas"]["ActivityResponse"][];
             nextCursor?: string;
@@ -1518,6 +1632,10 @@ export interface components {
             serviceEveryMonths?: number;
             /** Format: date */
             nextServiceOn?: string;
+            purchasePrice?: string;
+            /** Format: date */
+            purchasedOn?: string;
+            purchasedFrom?: string;
             /** Format: date */
             removedAt?: string;
             replacedByItemId?: string;
@@ -1583,6 +1701,10 @@ export interface components {
             warrantyUntil?: string;
             /** Format: int32 */
             serviceEveryMonths?: number;
+            purchasePrice?: string;
+            /** Format: date */
+            purchasedOn?: string;
+            purchasedFrom?: string;
             description?: string;
             attributes?: {
                 [key: string]: unknown;
@@ -1627,6 +1749,10 @@ export interface components {
             warrantyUntil?: string;
             /** Format: int32 */
             serviceEveryMonths?: number;
+            purchasePrice?: string;
+            /** Format: date */
+            purchasedOn?: string;
+            purchasedFrom?: string;
             /** Format: date */
             removedAt?: string;
             replacedByItemId?: string;
@@ -1655,6 +1781,10 @@ export interface components {
             warrantyUntil?: string;
             /** Format: int32 */
             serviceEveryMonths?: number;
+            purchasePrice?: string;
+            /** Format: date */
+            purchasedOn?: string;
+            purchasedFrom?: string;
             description?: string;
             attributes?: {
                 [key: string]: unknown;
@@ -1699,6 +1829,7 @@ export interface components {
             work: string;
             doneBy?: string;
             note?: string;
+            cost?: string;
             markFixed?: boolean;
             /** Format: int32 */
             itemVersion?: number;
@@ -1713,6 +1844,7 @@ export interface components {
             work?: string;
             doneBy?: string;
             note?: string;
+            cost?: string;
             /** Format: date-time */
             createdAt?: string;
             createdBy?: string;
@@ -1732,6 +1864,7 @@ export interface components {
             work: string;
             doneBy?: string;
             note?: string;
+            cost?: string;
         };
         MaintenanceVersionRequest: {
             /** Format: int32 */
@@ -1813,6 +1946,7 @@ export interface components {
             missingCodes?: components["schemas"]["MissingCodes"];
             activityByDay?: components["schemas"]["DayActivity"][];
             endingSoon?: components["schemas"]["EndingSoon"];
+            costs?: components["schemas"]["CostTimelineResponse"];
         };
         OwnershipCreateRequest: {
             placeId: string;
@@ -2301,6 +2435,11 @@ export interface components {
             /** Format: int32 */
             version?: number;
         };
+        UndatedPurchases: {
+            /** Format: int32 */
+            items?: number;
+            amount?: string;
+        };
         VacancyResponse: {
             placeId?: string;
             code?: string;
@@ -2535,6 +2674,169 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CodeStatusResponse"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    items_1: {
+        parameters: {
+            query?: {
+                /** @description Tháng dạng yyyy-MM; trống là không chặn đầu này */
+                from?: string;
+                /** @description Tháng dạng yyyy-MM; trống là không chặn đầu này */
+                to?: string;
+                /** @description Địa điểm, tính cả mọi nơi bên trong; trống là cả không gian */
+                rootId?: string;
+                categoryId?: string;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostItemsResponse"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    ofItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostAmounts"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    places: {
+        parameters: {
+            query?: {
+                /** @description Tháng dạng yyyy-MM; trống là không chặn đầu này */
+                from?: string;
+                /** @description Tháng dạng yyyy-MM; trống là không chặn đầu này */
+                to?: string;
+                /** @description Địa điểm, tính cả mọi nơi bên trong; trống là cả không gian */
+                rootId?: string;
+                categoryId?: string;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostPlacesResponse"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    timeline_1: {
+        parameters: {
+            query?: {
+                unit?: "MONTH" | "YEAR";
+                /** @description Tháng dạng yyyy-MM; trống là không chặn đầu này */
+                from?: string;
+                /** @description Tháng dạng yyyy-MM; trống là không chặn đầu này */
+                to?: string;
+                /** @description Địa điểm, tính cả mọi nơi bên trong; trống là cả không gian */
+                rootId?: string;
+                categoryId?: string;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostTimelineResponse"];
                 };
             };
             /** @description Error, described as Problem Details */

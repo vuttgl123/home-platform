@@ -418,6 +418,332 @@
         }
       }
     },
+    "/costs/items": {
+      "get": {
+        "tags": [
+          "cost-controller"
+        ],
+        "operationId": "items_1",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Tháng dạng yyyy-MM; trống là không chặn đầu này",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Tháng dạng yyyy-MM; trống là không chặn đầu này",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rootId",
+            "in": "query",
+            "description": "Địa điểm, tính cả mọi nơi bên trong; trống là cả không gian",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostItemsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/costs/items/{itemId}": {
+      "get": {
+        "tags": [
+          "cost-controller"
+        ],
+        "operationId": "ofItem",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostAmounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/costs/places": {
+      "get": {
+        "tags": [
+          "cost-controller"
+        ],
+        "operationId": "places",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Tháng dạng yyyy-MM; trống là không chặn đầu này",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Tháng dạng yyyy-MM; trống là không chặn đầu này",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rootId",
+            "in": "query",
+            "description": "Địa điểm, tính cả mọi nơi bên trong; trống là cả không gian",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostPlacesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/costs/timeline": {
+      "get": {
+        "tags": [
+          "cost-controller"
+        ],
+        "operationId": "timeline_1",
+        "parameters": [
+          {
+            "name": "unit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "MONTH",
+              "enum": [
+                "MONTH",
+                "YEAR"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Tháng dạng yyyy-MM; trống là không chặn đầu này",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Tháng dạng yyyy-MM; trống là không chặn đầu này",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rootId",
+            "in": "query",
+            "description": "Địa điểm, tính cả mọi nơi bên trong; trống là cả không gian",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostTimelineResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/exports/items.xlsx": {
       "get": {
         "tags": [
@@ -7443,6 +7769,161 @@
           }
         }
       },
+      "CostAmounts": {
+        "type": "object",
+        "properties": {
+          "purchase": {
+            "type": "string"
+          },
+          "repair": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          }
+        }
+      },
+      "CostBucket": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string"
+          },
+          "purchase": {
+            "type": "string"
+          },
+          "repair": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          }
+        }
+      },
+      "CostItemRow": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "placeName": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "purchase": {
+            "type": "string"
+          },
+          "repair": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          }
+        }
+      },
+      "CostItemsResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostItemRow"
+            }
+          },
+          "more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CostPlaceRow": {
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "placeTypeName": {
+            "type": "string"
+          },
+          "hasChildren": {
+            "type": "boolean"
+          },
+          "purchase": {
+            "type": "string"
+          },
+          "repair": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          }
+        }
+      },
+      "CostPlacesResponse": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceRef"
+            }
+          },
+          "here": {
+            "$ref": "#/components/schemas/CostAmounts"
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostPlaceRow"
+            }
+          }
+        }
+      },
+      "CostTimelineResponse": {
+        "type": "object",
+        "properties": {
+          "buckets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostBucket"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CostAmounts"
+          },
+          "undated": {
+            "$ref": "#/components/schemas/UndatedPurchases"
+          }
+        }
+      },
       "CursorPageActivityResponse": {
         "type": "object",
         "properties": {
@@ -8016,6 +8497,16 @@
             "type": "string",
             "format": "date"
           },
+          "purchasePrice": {
+            "type": "string"
+          },
+          "purchasedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "purchasedFrom": {
+            "type": "string"
+          },
           "removedAt": {
             "type": "string",
             "format": "date"
@@ -8200,6 +8691,18 @@
             "maximum": 120,
             "minimum": 1
           },
+          "purchasePrice": {
+            "type": "string"
+          },
+          "purchasedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "purchasedFrom": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 0
+          },
           "description": {
             "type": "string",
             "maxLength": 10000,
@@ -8324,6 +8827,16 @@
             "type": "integer",
             "format": "int32"
           },
+          "purchasePrice": {
+            "type": "string"
+          },
+          "purchasedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "purchasedFrom": {
+            "type": "string"
+          },
           "removedAt": {
             "type": "string",
             "format": "date"
@@ -8397,6 +8910,18 @@
             "format": "int32",
             "maximum": 120,
             "minimum": 1
+          },
+          "purchasePrice": {
+            "type": "string"
+          },
+          "purchasedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "purchasedFrom": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 0
           },
           "description": {
             "type": "string",
@@ -8542,6 +9067,9 @@
             "maxLength": 1000,
             "minLength": 0
           },
+          "cost": {
+            "type": "string"
+          },
           "markFixed": {
             "type": "boolean"
           },
@@ -8584,6 +9112,9 @@
             "type": "string"
           },
           "note": {
+            "type": "string"
+          },
+          "cost": {
             "type": "string"
           },
           "createdAt": {
@@ -8638,6 +9169,9 @@
             "type": "string",
             "maxLength": 1000,
             "minLength": 0
+          },
+          "cost": {
+            "type": "string"
           }
         },
         "required": [
@@ -8885,6 +9419,9 @@
           },
           "endingSoon": {
             "$ref": "#/components/schemas/EndingSoon"
+          },
+          "costs": {
+            "$ref": "#/components/schemas/CostTimelineResponse"
           }
         }
       },
@@ -10313,6 +10850,18 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "UndatedPurchases": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "string"
           }
         }
       },

@@ -18,6 +18,7 @@ export function maintenanceEntry(overrides: Partial<MaintenanceEntry> = {}): Mai
     work: 'Thay ron cửa',
     doneBy: null,
     note: null,
+    cost: null,
     createdAt: '2026-11-20T03:00:00Z',
     createdBy: '42',
     updatedAt: '2026-11-20T03:00:00Z',
@@ -67,6 +68,7 @@ export function mockMaintenanceBackend(options: { entries?: Partial<MaintenanceE
         work: String(body.work),
         doneBy: (body.doneBy as string | undefined) ?? null,
         note: (body.note as string | undefined) ?? null,
+        cost: (body.cost as string | undefined) ?? null,
       })
       entries.set(created.id, created)
       return HttpResponse.json(created, { status: 201 })
@@ -84,6 +86,7 @@ export function mockMaintenanceBackend(options: { entries?: Partial<MaintenanceE
         work: String(body.work),
         doneBy: (body.doneBy as string | undefined) ?? null,
         note: (body.note as string | undefined) ?? null,
+        cost: (body.cost as string | undefined) ?? null,
         version: entry.version + 1,
       }
       entries.set(updated.id, updated)
