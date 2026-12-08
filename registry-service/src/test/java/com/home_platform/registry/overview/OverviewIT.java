@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 
@@ -278,6 +279,27 @@ class OverviewIT extends RegistryIT {
 			.andExpect(jsonPath("$.itemsByStatus.REMOVED").value(1));
 		this.mvc.perform(asA(get("/items").param("status", "REMOVED"))).andExpect(jsonPath("$.items", hasSize(1)));
 		this.mvc.perform(asA(get("/items").param("status", "IN_USE"))).andExpect(jsonPath("$.items", hasSize(2)));
+	}
+
+	/** Spec Đợt 12, C10: tháng này và 11 tháng trước, cả không gian. */
+	@Test
+	void costsCoverTheLastTwelveMonths() throws Exception {
+		long room = place(type("ROOM", "Phòng", 1), null, "P1");
+		String created = this.mvc.perform(asA(post("/items")).contentType(MediaType.APPLICATION_JSON).content("""
+				{"placeId": "%d", "name": "Tủ lạnh", "purchasePrice": 500000, "purchasedOn": "%s"}""".formatted(room,
+				this.today))).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		this.mvc.perform(asA(post("/maintenance")).contentType(MediaType.APPLICATION_JSON).content("""
+				{"itemId": "%s", "kind": "REPAIR", "doneOn": "%s", "work": "Thay ron", "cost": 100000}"""
+			.formatted(JsonPath.<String>read(created, "$.id"), this.today.minusMonths(13))))
+			.andExpect(status().isCreated());
+
+		this.mvc.perform(asA(get("/overview")))
+			.andExpect(jsonPath("$.costs.buckets", hasSize(12)))
+			.andExpect(jsonPath("$.costs.buckets[0].period").value(YearMonth.from(this.today).minusMonths(11).toString()))
+			.andExpect(jsonPath("$.costs.buckets[11].period").value(YearMonth.from(this.today).toString()))
+			.andExpect(jsonPath("$.costs.buckets[11].purchase").value("500000"))
+			.andExpect(jsonPath("$.costs.totals.repair").value("0"))
+			.andExpect(jsonPath("$.costs.totals.total").value("500000"));
 	}
 
 	@Test

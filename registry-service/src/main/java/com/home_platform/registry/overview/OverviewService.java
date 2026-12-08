@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 import com.home_platform.registry.code.CodeBackfillService;
 import com.home_platform.registry.code.CodeStatusResponse;
+import com.home_platform.registry.cost.CostService;
 import com.home_platform.registry.support.BusinessDate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,11 +17,15 @@ public class OverviewService {
 
 	private final CodeBackfillService codes;
 
+	private final CostService costs;
+
 	private final BusinessDate businessDate;
 
-	OverviewService(OverviewRepository repository, CodeBackfillService codes, BusinessDate businessDate) {
+	OverviewService(OverviewRepository repository, CodeBackfillService codes, CostService costs,
+			BusinessDate businessDate) {
 		this.repository = repository;
 		this.codes = codes;
+		this.costs = costs;
 		this.businessDate = businessDate;
 	}
 
@@ -46,7 +51,8 @@ public class OverviewService {
 				this.repository.activityByDay(workspaceId, today.minusDays(ACTIVITY_DAYS - 1), today, this.businessDate.zone()),
 				new EndingSoon(this.repository.countEndingSoon(workspaceId, today, today.plusDays(ENDING_SOON_DAYS)),
 						this.repository.endingSoon(workspaceId, today, today.plusDays(ENDING_SOON_DAYS),
-								ENDING_SOON_ROWS)));
+								ENDING_SOON_ROWS)),
+				this.costs.lastTwelveMonths(workspaceId));
 	}
 
 }
