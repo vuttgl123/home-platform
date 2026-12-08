@@ -1,4 +1,5 @@
 import type { Present, RegistrySchemas } from '@/api'
+import type { CostTimeline } from '@/features/costs'
 import type { ItemStatus } from '@/features/items'
 
 /** Một loại địa điểm có ít nhất một chỗ: tổng số chỗ, và số chỗ có người đang ở hôm nay. */
@@ -32,4 +33,6 @@ export type Overview = {
   activityByDay?: DayActivity[]
   /** Người sắp chuyển đi: tổng số và tối đa 10 dòng gần nhất. Thiếu khi registry chạy bản cũ: thẻ ẩn đi. */
   endingSoon?: { total: number; rows: EndingSoonRow[] }
+  /** Tiền đã chi tháng này và 11 tháng trước. Thiếu khi registry chạy bản cũ: phần này ẩn đi. */
+  costs?: CostTimeline
 }

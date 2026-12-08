@@ -10,6 +10,8 @@ import type { Todo, TodoSummary } from '@/features/todos'
 import type { User } from '@/features/users'
 import type { Workspace } from '@/features/workspaces'
 
+import { costTimeline, months } from './costBackend'
+
 const AT = '2026-11-01T02:00:00Z'
 
 export function page<T>(items: T[], nextCursor: string | null = null) {
@@ -35,6 +37,7 @@ export function overview(overrides: Partial<Overview> = {}): Overview {
     missingCodes: { places: 4, items: 2 },
     activityByDay: activityDays(),
     endingSoon: { total: 0, rows: [] },
+    costs: costTimeline(months('2025-12', 12)),
     ...overrides,
   }
 }

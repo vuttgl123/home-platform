@@ -236,7 +236,7 @@ function Spent({ ws, itemId }: { ws: string; itemId: string }) {
     <span className="tabular-nums">
       <span className="font-medium">{formatMoney(spent.total)}</span>
       {!onlyPurchase && (
-        <span className="text-muted-foreground">{` (${parts.map(({ kind, label }) => `${label} ${formatMoney(spent[kind])}`).join(', ')})`}</span>
+        <span className="text-muted-foreground">{` (${parts.map(({ kind, label }) => `${label}\u00a0${formatMoney(spent[kind])}`).join(', ')})`}</span>
       )}
     </span>
   )

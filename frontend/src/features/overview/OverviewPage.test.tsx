@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 
 import { todayInBusinessZone } from '@/lib/dates'
+import { costTimeline, months } from '@/test/costBackend'
 import { mockDownloads } from '@/test/downloads'
 import { activityDays, overview, page, placeDetail, problem } from '@/test/fixtures'
 import { mockShell } from '@/test/handlers'
@@ -319,4 +320,33 @@ test('linksToVacancies', async () => {
   renderApp({ route: '/w/7', userId: '42' })
 
   expect((await main()).getByRole('link', { name: 'Xem chỗ trống' })).toHaveAttribute('href', '/w/7/vacancies')
+})
+
+test('costSectionShowsTwelveMonthsAndTotal', async () => {
+  setUp({ costs: costTimeline(months('2025-12', 12), { '2026-01': { purchase: 1_200_000 }, '2026-11': { repair: 500_000, service: 50_000 } }) })
+  renderApp({ route: '/w/7', userId: '42' })
+
+  const costs = within((await main()).getByRole('region', { name: 'Chi phí 12 tháng qua' }))
+
+  expect(costs.getByText('1.750.000 ₫')).toBeInTheDocument()
+  expect(costs.getByText('Tháng này: 550.000 ₫')).toBeInTheDocument()
+  expect(costs.getByRole('link', { name: 'Xem chi phí' })).toHaveAttribute('href', '/w/7/costs')
+})
+
+test('noSpendingExplainsHowToStart', async () => {
+  setUp()
+  renderApp({ route: '/w/7', userId: '42' })
+
+  const costs = within((await main()).getByRole('region', { name: 'Chi phí 12 tháng qua' }))
+
+  expect(
+    costs.getByText('Chưa có khoản chi nào trong 12 tháng qua. Thêm giá mua khi sửa một món đồ, hay chi phí khi ghi bảo trì.'),
+  ).toBeInTheDocument()
+})
+
+test('olderRegistryHidesCosts', async () => {
+  setUp({ costs: undefined })
+  renderApp({ route: '/w/7', userId: '42' })
+
+  expect((await main()).queryByRole('region', { name: 'Chi phí 12 tháng qua' })).not.toBeInTheDocument()
 })

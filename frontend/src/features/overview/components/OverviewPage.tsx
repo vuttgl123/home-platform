@@ -11,10 +11,12 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card } from '@/components/ui/card'
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { RecentActivity } from '@/features/activity'
+import { CostChart, HOW_TO_RECORD_COSTS, type CostTimeline } from '@/features/costs'
 import { ExportButton } from '@/features/exports'
 import { ITEM_STATUS_LABEL, ITEM_STATUS_TONE, type ItemStatus } from '@/features/items'
 import { daysBetween, todayInBusinessZone } from '@/lib/dates'
 import { formatNumber } from '@/lib/format'
+import { formatMoney } from '@/lib/money'
 
 import type { DayActivity, Overview } from '../types'
 
@@ -22,7 +24,7 @@ const STATUSES: ItemStatus[] = ['IN_USE', 'BROKEN', 'STORED', 'REMOVED']
 
 /**
  * Trang tổng quan của một không gian đã có địa điểm: các con số chính, chỗ ở theo loại, đồ đạc theo
- * trạng thái, việc cần xử lý và hoạt động gần đây. Mỗi số về đồ đạc là liên kết tới trang Đồ đạc đã
+ * trạng thái, chi phí 12 tháng qua, việc cần xử lý và hoạt động gần đây. Mỗi số về đồ đạc là liên kết tới trang Đồ đạc đã
  * lọc đúng trạng thái đó, để số bấm vào khớp với danh sách mở ra.
  */
 export function OverviewPage({ ws, overview }: { ws: string; overview: Overview }) {
@@ -116,11 +118,20 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
           </Section>
           {overview.endingSoon && <EndingSoon ws={ws} endingSoon={overview.endingSoon} />}
         </div>
-        <Section title="Hoạt động 14 ngày qua" className="xl:col-span-2">
-          <Card className="gap-3 p-4">
-            <ActivityChart days={overview.activityByDay} />
-          </Card>
-        </Section>
+        <div className="flex flex-col gap-6 xl:col-span-2">
+          {overview.costs && (
+            <Section title="Chi phí 12 tháng qua" actions={<SectionLink to={`/w/${ws}/costs`}>Xem chi phí</SectionLink>}>
+              <Card className="gap-3 p-4">
+                <Costs costs={overview.costs} />
+              </Card>
+            </Section>
+          )}
+          <Section title="Hoạt động 14 ngày qua">
+            <Card className="gap-3 p-4">
+              <ActivityChart days={overview.activityByDay} />
+            </Card>
+          </Section>
+        </div>
         <RecentActivity ws={ws} />
       </div>
     </div>
@@ -246,6 +257,22 @@ function ActivityChart({ days }: { days: DayActivity[] | undefined }) {
           ))}
         </BarChart>
       </ChartContainer>
+    </>
+  )
+}
+
+/** Tổng 12 tháng, tiền của tháng này và biểu đồ; chưa chi gì thì chỉ chỗ ghi tiền. */
+function Costs({ costs }: { costs: CostTimeline }) {
+  if (costs.totals.total === '0') {
+    return <p className="text-sm text-muted-foreground">{`Chưa có khoản chi nào trong 12 tháng qua. ${HOW_TO_RECORD_COSTS}`}</p>
+  }
+  return (
+    <>
+      <p className="flex flex-wrap gap-x-4 text-sm text-muted-foreground tabular-nums">
+        <span className="font-semibold text-foreground">{formatMoney(costs.totals.total)}</span>
+        <span>{`Tháng này: ${formatMoney(costs.buckets.at(-1)?.total ?? '0')}`}</span>
+      </p>
+      <CostChart buckets={costs.buckets} />
     </>
   )
 }
