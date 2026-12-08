@@ -15,10 +15,12 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { AttributeView, useFieldDefs } from '@/features/catalog'
+import { COST_KINDS, useItemCosts } from '@/features/costs'
 import { thumbnailUrl } from '@/features/media'
 import { placeUrl, usePlace } from '@/features/places'
 import { todayInBusinessZone } from '@/lib/dates'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { formatMoney, perUnit } from '@/lib/money'
 
 import { ChangeOwnerDialog } from '../components/ChangeOwnerDialog'
 import { DeleteItemDialog } from '../components/DeleteItemDialog'
@@ -192,12 +194,51 @@ function ItemInfo({ ws, item }: { ws: string; item: ItemDetail }) {
           ]}
         />
       </InfoCard>
+      <InfoCard title="Mua và chi phí">
+        <InfoList
+          rows={[
+            { label: 'Giá mua', value: item.purchasePrice != null ? <Price item={item} price={item.purchasePrice} /> : null },
+            { label: 'Ngày mua', value: item.purchasedOn && formatDate(item.purchasedOn) },
+            { label: 'Nơi mua', value: item.purchasedFrom },
+            { label: 'Đã chi', value: <Spent ws={ws} itemId={item.id} /> },
+          ]}
+        />
+      </InfoCard>
       {defs.length > 0 && (
         <InfoCard title="Mục tuỳ biến">
           <AttributeView defs={defs} values={item.attributes} />
         </InfoCard>
       )}
     </InfoGrid>
+  )
+}
+
+/** Giá mua là tiền của cả dòng (spec Đợt 12, C1); nhiều cái thì kèm giá một cái. */
+function Price({ item, price }: { item: ItemDetail; price: string }) {
+  return (
+    <span className="tabular-nums">
+      {formatMoney(price)}
+      {item.quantity > 1 && price !== '0' && (
+        <span className="text-muted-foreground">{` (≈ ${formatMoney(perUnit(price, item.quantity))}/${item.unit ?? 'cái'})`}</span>
+      )}
+    </span>
+  )
+}
+
+/** Tiền đã chi cho món, mọi lúc, chia theo loại. Chỉ có tiền mua thì không chia: dòng Giá mua đã nói. */
+function Spent({ ws, itemId }: { ws: string; itemId: string }) {
+  const { data: spent, isError } = useItemCosts(ws, itemId)
+  if (!spent) return isError ? <span className="text-muted-foreground">Không tải được</span> : '…'
+  if (spent.total === '0') return '—'
+  const parts = COST_KINDS.filter(({ kind }) => spent[kind] !== '0')
+  const onlyPurchase = parts.length === 1 && parts[0].kind === 'purchase'
+  return (
+    <span className="tabular-nums">
+      <span className="font-medium">{formatMoney(spent.total)}</span>
+      {!onlyPurchase && (
+        <span className="text-muted-foreground">{` (${parts.map(({ kind, label }) => `${label} ${formatMoney(spent[kind])}`).join(', ')})`}</span>
+      )}
+    </span>
   )
 }
 

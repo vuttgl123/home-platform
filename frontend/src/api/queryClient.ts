@@ -8,6 +8,14 @@ function isTransient(error: unknown): boolean {
 }
 
 /**
+ * Làm cũ mọi câu đọc có `meta: { refreshAfterWrites: true }`. Lệnh ghi qua `useMutation` tự gọi; lệnh ghi không qua
+ * đó (nút "Hoàn tác") thì tự gọi hàm này.
+ */
+export function refreshAfterWrites(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ predicate: (query) => query.meta?.refreshAfterWrites === true })
+}
+
+/**
  * Cache dữ liệu server của ứng dụng.
  *
  * - Dữ liệu được coi là mới trong 30 giây; sau một lệnh ghi, hook của lệnh đó tự làm cũ những
@@ -21,9 +29,7 @@ function isTransient(error: unknown): boolean {
 export function createQueryClient(): QueryClient {
   const queryClient: QueryClient = new QueryClient({
     mutationCache: new MutationCache({
-      onSuccess: () => {
-        void queryClient.invalidateQueries({ predicate: (query) => query.meta?.refreshAfterWrites === true })
-      },
+      onSuccess: () => refreshAfterWrites(queryClient),
     }),
     queryCache: new QueryCache({
       onError: (error) => {

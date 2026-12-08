@@ -6,6 +6,7 @@ import { HistoryTab, type SnapshotRow } from '@/features/history'
 import { usePerson } from '@/features/people'
 import { PlaceName } from '@/features/places'
 import { formatDate } from '@/lib/format'
+import { formatMoney } from '@/lib/money'
 
 import { ITEM_STATUS_LABEL } from '../labels'
 import { refreshItems, useFetchFreshItem, useItem } from '../queries'
@@ -23,6 +24,9 @@ const FIELD_LABELS: Record<string, string> = {
   placedAt: 'Ngày đặt',
   warrantyUntil: 'Hết bảo hành',
   serviceEveryMonths: 'Bảo trì (tháng)',
+  purchasePrice: 'Giá mua',
+  purchasedOn: 'Ngày mua',
+  purchasedFrom: 'Nơi mua',
   removedAt: 'Ngày gỡ',
   placeId: 'Chỗ đặt',
   replacedByItemId: 'Món thay',
@@ -93,6 +97,19 @@ function useItemSnapshotRows(ws: string): ((snapshot: ItemSnapshot) => SnapshotR
       value: snapshot.serviceEveryMonths != null ? `Mỗi ${snapshot.serviceEveryMonths} tháng` : null,
       raw: snapshot.serviceEveryMonths ?? null,
     },
+    {
+      key: 'purchasePrice',
+      label: 'Giá mua',
+      value: snapshot.purchasePrice != null ? formatMoney(snapshot.purchasePrice) : null,
+      raw: snapshot.purchasePrice ?? null,
+    },
+    {
+      key: 'purchasedOn',
+      label: 'Ngày mua',
+      value: snapshot.purchasedOn ? formatDate(snapshot.purchasedOn) : null,
+      raw: snapshot.purchasedOn ?? null,
+    },
+    { key: 'purchasedFrom', label: 'Nơi mua', value: snapshot.purchasedFrom, raw: snapshot.purchasedFrom ?? null },
     { key: 'description', label: 'Mô tả', value: snapshot.description, raw: snapshot.description },
     // Chuyển chỗ, đổi chủ, gỡ, thay cũng là một version: không có các dòng này thì hai bản trông giống hệt.
     { key: 'placeId', label: 'Chỗ đặt', value: snapshot.placeId ? <PlaceName ws={ws} id={snapshot.placeId} /> : null, raw: snapshot.placeId ?? null },

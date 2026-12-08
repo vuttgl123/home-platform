@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
-import { useCursorList, type ApiError, type CursorList } from '@/api'
+import { refreshAfterWrites, useCursorList, type ApiError, type CursorList } from '@/api'
 import { isId } from '@/lib/ids'
 
 import {
@@ -185,6 +185,7 @@ export function useDeleteItem(ws: string) {
 export async function undoDeleteItem(queryClient: QueryClient, ws: string, id: string, deletedVersion: number): Promise<ItemDetail> {
   const restored = await restoreItem(ws, id, deletedVersion + 1)
   refreshItems(queryClient, ws, restored)
+  refreshAfterWrites(queryClient)
   return restored
 }
 
@@ -220,6 +221,11 @@ export function useSetItemCover(ws: string) {
         unit: item.unit ?? undefined,
         status: item.status,
         placedAt: item.placedAt ?? undefined,
+        warrantyUntil: item.warrantyUntil ?? undefined,
+        serviceEveryMonths: item.serviceEveryMonths ?? undefined,
+        purchasePrice: item.purchasePrice ?? undefined,
+        purchasedOn: item.purchasedOn ?? undefined,
+        purchasedFrom: item.purchasedFrom ?? undefined,
         description: item.description ?? undefined,
         attributes: (item.attributes ?? undefined) as ItemUpdateBody['attributes'],
         coverFileId: fileId ?? undefined,

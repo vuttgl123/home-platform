@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
-import { useCursorList, type ApiError, type CursorList } from '@/api'
+import { refreshAfterWrites, useCursorList, type ApiError, type CursorList } from '@/api'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { isId } from '@/lib/ids'
 
@@ -218,6 +218,7 @@ export function useDeleteOccupancy(ws: string) {
 export async function undoDeletePerson(queryClient: QueryClient, ws: string, id: string, deletedVersion: number): Promise<PersonDetail> {
   const restored = await restorePerson(ws, id, deletedVersion + 1)
   refreshAfterPersonWrite(queryClient, ws, restored)
+  refreshAfterWrites(queryClient)
   return restored
 }
 

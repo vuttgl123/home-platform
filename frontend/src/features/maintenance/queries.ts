@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
-import { useCursorList, type ApiError, type CursorList } from '@/api'
+import { refreshAfterWrites, useCursorList, type ApiError, type CursorList } from '@/api'
 import { itemKeys } from '@/features/items'
 
 import { createMaintenance, deleteMaintenance, listMaintenance, restoreMaintenance, updateMaintenance } from './api'
@@ -50,4 +50,5 @@ export function useDeleteMaintenance(ws: string) {
 export async function undoDeleteMaintenance(queryClient: QueryClient, ws: string, entry: MaintenanceEntry): Promise<void> {
   await restoreMaintenance(ws, entry.id, entry.version + 1)
   refresh(queryClient, ws, entry.itemId)
+  refreshAfterWrites(queryClient)
 }

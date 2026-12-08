@@ -203,3 +203,47 @@ test('compareShowsWarrantyAndServiceInterval', async () => {
     ['Bảo trì (tháng)', '—', 'Mỗi 6 tháng'],
   ])
 })
+
+test('comparingVersionsShowsThePurchase', async () => {
+  mockShell({ placeTypes: [placeType()] })
+  server.use(http.get('/api/registry/item-categories', () => HttpResponse.json([])))
+  mockItemBackend({ items: [{ id: '900', name: 'Máy lạnh', version: 2 }] })
+  const summary = (no: number) => ({
+    versionNo: no,
+    action: no === 1 ? 'CREATE' : 'UPDATE',
+    changedFields: no === 1 ? null : ['purchasePrice', 'purchasedOn', 'purchasedFrom'],
+    changedBy: '42',
+    changedAt: '2026-11-01T03:00:00Z',
+    note: null,
+  })
+  const snapshot = { id: '900', name: 'Máy lạnh', status: 'IN_USE' }
+  server.use(
+    http.get('/api/registry/items/900/versions', () => HttpResponse.json({ items: [summary(2), summary(1)], nextCursor: null })),
+    http.get('/api/registry/items/900/versions/1', () => HttpResponse.json({ ...summary(1), snapshot: { ...snapshot, purchasePrice: '0' } })),
+    http.get('/api/registry/items/900/versions/2', () =>
+      HttpResponse.json({
+        ...summary(2),
+        snapshot: { ...snapshot, purchasePrice: '700000', purchasedOn: '2026-02-05', purchasedFrom: 'Chợ Nhật Tảo' },
+      }),
+    ),
+  )
+  const { user } = renderApp({ route: '/w/7/items/900?tab=history', userId: '42' })
+  const main = within(await screen.findByRole('main'))
+  expect(await main.findByText('Đã đổi: Giá mua, Ngày mua, Nơi mua')).toBeInTheDocument()
+  await user.click(await main.findByRole('checkbox', { name: 'Chọn v2 để so sánh' }))
+  await user.click(main.getByRole('checkbox', { name: 'Chọn v1 để so sánh' }))
+
+  await user.click(main.getByRole('button', { name: 'So sánh' }))
+
+  const dialog = within(await screen.findByRole('dialog', { name: 'So sánh v1 và v2' }))
+  expect(
+    dialog
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent)),
+  ).toEqual([
+    ['Giá mua', '0\u00a0₫', '700.000\u00a0₫'],
+    ['Ngày mua', '—', '05/02/2026'],
+    ['Nơi mua', '—', 'Chợ Nhật Tảo'],
+  ])
+})

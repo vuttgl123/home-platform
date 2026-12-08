@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
+import { todayInBusinessZone } from '@/lib/dates'
 import { formatDate } from '@/lib/format'
+import { groupDigits, parseMoneyText } from '@/lib/money'
 import { attributeDefaults, attributeErrors, attributePayload, type AttributeFormValues, type FieldDef } from '@/features/catalog'
 
 import type { ItemBody, ItemDetail, ItemStatus } from '../types'
@@ -14,6 +16,9 @@ export type ItemFormValues = {
   placedAt: string
   warrantyUntil: string
   serviceEveryMonths: string
+  purchasePrice: string
+  purchasedOn: string
+  purchasedFrom: string
   description: string
   attributes: AttributeFormValues
 }
@@ -41,6 +46,9 @@ export function itemFormSchema(defs: FieldDef[]) {
           (value) => value === '' || (WHOLE_NUMBER.test(value) && Number(value) >= 1 && Number(value) <= 120),
           'Số nguyên từ 1 tới 120',
         ),
+      purchasePrice: z.string().refine((value) => parseMoneyText(value) !== undefined, 'Số nguyên đồng, ví dụ 1.250.000'),
+      purchasedOn: z.string().refine((value) => value <= todayInBusinessZone(), 'Không được sau hôm nay'),
+      purchasedFrom: z.string().trim().max(150, 'Tối đa 150 ký tự'),
       description: z.string().trim().max(10000, 'Tối đa 10000 ký tự'),
       attributes: z.record(z.string(), z.union([z.string(), z.boolean()])),
     })
@@ -61,6 +69,9 @@ export function emptyItemForm(): ItemFormValues {
     placedAt: '',
     warrantyUntil: '',
     serviceEveryMonths: '',
+    purchasePrice: '',
+    purchasedOn: '',
+    purchasedFrom: '',
     description: '',
     attributes: {},
   }
@@ -76,6 +87,9 @@ export function itemFormValues(item: ItemDetail, defs: FieldDef[]): ItemFormValu
     placedAt: item.placedAt ?? '',
     warrantyUntil: item.warrantyUntil ?? '',
     serviceEveryMonths: item.serviceEveryMonths != null ? String(item.serviceEveryMonths) : '',
+    purchasePrice: item.purchasePrice != null ? groupDigits(item.purchasePrice) : '',
+    purchasedOn: item.purchasedOn ?? '',
+    purchasedFrom: item.purchasedFrom ?? '',
     description: item.description ?? '',
     attributes: attributeDefaults(defs, item.attributes),
   }
@@ -97,6 +111,9 @@ export function itemPayload(
     placedAt: or(values.placedAt),
     warrantyUntil: or(values.warrantyUntil),
     serviceEveryMonths: values.serviceEveryMonths.trim() ? Number(values.serviceEveryMonths) : undefined,
+    purchasePrice: parseMoneyText(values.purchasePrice) ?? undefined,
+    purchasedOn: or(values.purchasedOn),
+    purchasedFrom: or(values.purchasedFrom),
     description: or(values.description),
     attributes: attributePayload(defs, values.attributes, stored?.attributes ?? null) ?? undefined,
   }

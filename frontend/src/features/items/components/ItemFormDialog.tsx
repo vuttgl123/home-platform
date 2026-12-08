@@ -33,6 +33,9 @@ const FIXED_FIELDS = new Set([
   'placedAt',
   'warrantyUntil',
   'serviceEveryMonths',
+  'purchasePrice',
+  'purchasedOn',
+  'purchasedFrom',
   'description',
 ])
 

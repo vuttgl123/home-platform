@@ -1,6 +1,7 @@
 import { useId } from 'react'
-import { Controller, type UseFormReturn } from 'react-hook-form'
+import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 
+import { MoneyField } from '@/components/form/MoneyField'
 import { SelectField } from '@/components/form/SelectField'
 import { TextareaField } from '@/components/form/TextareaField'
 import { TextField } from '@/components/form/TextField'
@@ -34,6 +35,7 @@ export function ItemFields({
     .map((category) => ({ value: category.id, label: category.status === 'ARCHIVED' ? `${category.name} (đã lưu trữ)` : category.name }))
   const { errors } = form.formState
   const unitList = useId()
+  const [quantity, unit] = useWatch({ control: form.control, name: ['quantity', 'unit'] })
 
   return (
     <FieldGroup className="gap-4">
@@ -67,6 +69,16 @@ export function ItemFields({
           {...form.register('serviceEveryMonths')}
         />
       </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <MoneyField
+          form={form}
+          name="purchasePrice"
+          label="Giá mua"
+          description={Number(quantity) > 1 ? `Tiền của cả ${quantity.trim()} ${unit.trim() || 'cái'}` : undefined}
+        />
+        <TextField label="Ngày mua" type="date" error={errors.purchasedOn?.message} {...form.register('purchasedOn')} />
+      </div>
+      <TextField label="Nơi mua" autoComplete="off" error={errors.purchasedFrom?.message} {...form.register('purchasedFrom')} />
       <TextareaField label="Mô tả" rows={2} error={errors.description?.message} {...form.register('description')} />
       <AttributeFields defs={defs} control={form.control} stored={keep?.attributes} />
     </FieldGroup>

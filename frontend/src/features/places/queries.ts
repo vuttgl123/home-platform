@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
-import { fetchAllPages, useCursorList, type ApiError, type CursorList } from '@/api'
+import { fetchAllPages, refreshAfterWrites, useCursorList, type ApiError, type CursorList } from '@/api'
 import { isId } from '@/lib/ids'
 
 import {
@@ -232,6 +232,7 @@ export function useReissuePlaceCode(ws: string) {
 export async function undoDeletePlace(queryClient: QueryClient, ws: string, id: string, deletedVersion: number): Promise<PlaceDetail> {
   const restored = await restorePlace(ws, id, deletedVersion + 1)
   refreshAfterWrite(queryClient, ws, restored, 'self')
+  refreshAfterWrites(queryClient)
   return restored
 }
 

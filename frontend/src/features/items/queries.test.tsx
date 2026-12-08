@@ -10,7 +10,7 @@ import { itemCategory } from '@/test/fixtures'
 import { mockItemBackend } from '@/test/itemBackend'
 import { server } from '@/test/server'
 
-import { useItemsAtPlace, useItemsInSubtree, useMoveItem } from './queries'
+import { useItemsAtPlace, useItemsInSubtree, useMoveItem, useSetItemCover } from './queries'
 
 function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={createQueryClient()}>{children}</QueryClientProvider>
@@ -74,4 +74,28 @@ test('categoriesAreSortedForPickers', async () => {
   const { result } = renderHook(() => useItemCategories('7'), { wrapper })
 
   await waitFor(() => expect(result.current.data?.map((category) => category.name)).toEqual(['Nội thất', 'Điện tử']))
+})
+
+/** Lệnh sửa ghi đè cả bản ghi: đặt ảnh bìa mà gửi thiếu trường nào thì món mất trường đó. */
+test('settingTheCoverKeepsEveryOtherField', async () => {
+  setCurrentUser('42')
+  const fields = {
+    categoryId: '600',
+    quantity: 2,
+    unit: 'cái',
+    placedAt: '2026-01-10',
+    warrantyUntil: '2027-01-10',
+    serviceEveryMonths: 6,
+    purchasePrice: '0',
+    purchasedOn: '2026-01-05',
+    purchasedFrom: 'Chợ Nhật Tảo',
+    description: 'Hai cánh',
+    attributes: { power_w: 150 },
+  }
+  const backend = mockItemBackend({ items: [{ id: '900', name: 'Tủ lạnh', ...fields }] })
+  const { result } = renderHook(() => useSetItemCover('7'), { wrapper })
+
+  await act(() => result.current(backend.items.get('900')!, '77'))
+
+  expect(backend.items.get('900')).toMatchObject({ ...fields, coverFileId: '77', version: 2 })
 })

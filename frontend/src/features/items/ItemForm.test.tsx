@@ -5,6 +5,7 @@ import { expect, test } from 'vitest'
 
 import { setCurrentUser } from '@/api'
 import { Toaster } from '@/components/ui/toast'
+import { addDays, todayInBusinessZone } from '@/lib/dates'
 import { fieldDef, itemCategory, page, person } from '@/test/fixtures'
 import { mockItemBackend } from '@/test/itemBackend'
 import { renderWithProviders } from '@/test/render'
@@ -312,6 +313,80 @@ test('editKeepsWarrantyAndInterval', async () => {
 
   await waitFor(() => expect(backend.writes).toHaveLength(1))
   expect(backend.writes[0].body).toMatchObject({ warrantyUntil: '2027-03-12', serviceEveryMonths: 6 })
+})
+
+test('sendsPurchaseFields', async () => {
+  const backend = mockItemBackend({})
+  const { user, form } = await openCreate()
+
+  await user.type(form.getByRole('textbox', { name: 'Tên' }), 'Máy lạnh')
+  await user.type(form.getByRole('textbox', { name: 'Giá mua (₫)' }), '1.250.000')
+  await user.type(form.getByLabelText('Ngày mua'), '2026-02-05')
+  await user.type(form.getByRole('textbox', { name: 'Nơi mua' }), ' Chợ Nhật Tảo ')
+  await user.click(form.getByRole('button', { name: 'Thêm' }))
+
+  await waitFor(() => expect(backend.writes).toHaveLength(1))
+  expect(backend.writes[0].body).toMatchObject({ purchasePrice: '1250000', purchasedOn: '2026-02-05', purchasedFrom: 'Chợ Nhật Tảo' })
+})
+
+test('zeroPriceIsSentAndBlankIsNot', async () => {
+  const backend = mockItemBackend({})
+  const { user, form } = await openCreate()
+  const price = form.getByRole('textbox', { name: 'Giá mua (₫)' })
+
+  await user.type(form.getByRole('textbox', { name: 'Tên' }), 'Ghế')
+  await user.type(price, '0')
+  await user.click(form.getByRole('button', { name: 'Thêm' }))
+  await waitFor(() => expect(backend.writes).toHaveLength(1))
+  expect(backend.writes[0].body).toMatchObject({ purchasePrice: '0' })
+
+  await user.clear(price)
+  await user.click(form.getByRole('button', { name: 'Thêm' }))
+  await waitFor(() => expect(backend.writes).toHaveLength(2))
+  expect(backend.writes[1].body).not.toHaveProperty('purchasePrice')
+  expect(backend.writes[1].body).not.toHaveProperty('purchasedOn')
+  expect(backend.writes[1].body).not.toHaveProperty('purchasedFrom')
+})
+
+test('badPriceAndFuturePurchaseAreNotSent', async () => {
+  const backend = mockItemBackend({})
+  const { user, form } = await openCreate()
+
+  await user.type(form.getByRole('textbox', { name: 'Tên' }), 'Máy lạnh')
+  await user.type(form.getByRole('textbox', { name: 'Giá mua (₫)' }), '1,5')
+  await user.type(form.getByLabelText('Ngày mua'), addDays(todayInBusinessZone(), 1))
+  await user.click(form.getByRole('button', { name: 'Thêm' }))
+
+  expect(await form.findByText('Số nguyên đồng, ví dụ 1.250.000')).toBeInTheDocument()
+  expect(form.getByText('Không được sau hôm nay')).toBeInTheDocument()
+  expect(backend.writes).toEqual([])
+})
+
+/** Giá là tiền của cả dòng (spec Đợt 12, C1), nên mua nhiều cái thì ô giá nói rõ. */
+test('priceBoxSaysItIsForTheWholeLot', async () => {
+  mockItemBackend({})
+  const { user, form } = await openCreate()
+  const price = form.getByRole('textbox', { name: 'Giá mua (₫)' })
+  expect(price).not.toHaveAccessibleDescription()
+
+  await user.clear(form.getByRole('textbox', { name: 'Số lượng' }))
+  await user.type(form.getByRole('textbox', { name: 'Số lượng' }), '20')
+  await user.type(form.getByRole('combobox', { name: 'Đơn vị' }), 'chiếc')
+
+  expect(await form.findByText('Tiền của cả 20 chiếc')).toBeInTheDocument()
+})
+
+test('editKeepsPurchaseFields', async () => {
+  const backend = mockItemBackend({
+    items: [{ id: '900', name: 'Máy lạnh', purchasePrice: '1250000', purchasedOn: '2026-02-05', purchasedFrom: 'Chợ Nhật Tảo' }],
+  })
+  const { user, form } = await openEdit(backend.items.get('900')!)
+
+  expect(form.getByRole('textbox', { name: 'Giá mua (₫)' })).toHaveValue('1.250.000')
+  await user.click(form.getByRole('button', { name: 'Lưu' }))
+
+  await waitFor(() => expect(backend.writes).toHaveLength(1))
+  expect(backend.writes[0].body).toMatchObject({ purchasePrice: '1250000', purchasedOn: '2026-02-05', purchasedFrom: 'Chợ Nhật Tảo' })
 })
 
 test('warrantyLineCountsDownAndTurnsWarning', () => {
