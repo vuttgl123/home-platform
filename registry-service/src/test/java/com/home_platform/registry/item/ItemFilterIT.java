@@ -36,6 +36,15 @@ class ItemFilterIT extends ItemTestData {
 		items("q", "bao hanh").andExpect(jsonPath("$.items[*].name", contains("Máy giặt")));
 	}
 
+	/** Spec Đợt 12, C12: ô tìm dò cả nơi mua. */
+	@Test
+	void qFindsTheShop() throws Exception {
+		item("{\"placeId\": \"" + this.room + "\", \"name\": \"Quạt\", \"purchasedFrom\": \"Siêu thị Nguyễn Kim\"}");
+		item(this.room, "Ghế");
+
+		items("q", "nguyen kim").andExpect(jsonPath("$.items[*].name", contains("Quạt")));
+	}
+
 	@Test
 	void buildingIncludesItsOwnPlace() throws Exception {
 		long building = place(null, "Toà A");

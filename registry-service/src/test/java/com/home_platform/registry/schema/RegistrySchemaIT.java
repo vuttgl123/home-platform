@@ -67,11 +67,23 @@ class RegistrySchemaIT extends AbstractSchemaIT {
 				entry("reg_item.idx_reg_item_owner", List.of("workspace_id", "owner_person_id", "removed_at", "name")),
 				entry("reg_entity_version.idx_reg_version_changed_at", List.of("workspace_id", "changed_at")),
 				entry("reg_item.idx_reg_item_warranty", List.of("workspace_id", "warranty_until")),
-				entry("reg_maintenance.idx_reg_maintenance_item", List.of("workspace_id", "item_id", "done_on")));
+				entry("reg_maintenance.idx_reg_maintenance_item", List.of("workspace_id", "item_id", "done_on")),
+				entry("reg_maintenance.idx_reg_maintenance_done", List.of("workspace_id", "done_on")));
 		expected.forEach((key, columns) -> {
 			String[] parts = key.split("\\.");
 			assertThat(index(parts[0], parts[1])).as(key).isEqualTo(columns);
 		});
+	}
+
+	/** Tiền là số nguyên đồng, và mọi cột chi phí đều bỏ trống được (spec Đợt 12, C1, C2). */
+	@Test
+	void costColumnsAreWholeNumbersAndOptional() {
+		assertThat(jdbc.queryForList("SELECT CONCAT(table_name, '.', column_name, ' ', column_type, ' ', is_nullable)"
+				+ " FROM information_schema.columns WHERE table_schema = DATABASE() AND (table_name, column_name) IN"
+				+ " (('reg_item', 'purchase_price'), ('reg_item', 'purchased_on'), ('reg_item', 'purchased_from'),"
+				+ " ('reg_maintenance', 'cost'))", String.class))
+			.containsExactlyInAnyOrder("reg_item.purchase_price bigint YES", "reg_item.purchased_on date YES",
+					"reg_item.purchased_from varchar(150) YES", "reg_maintenance.cost bigint YES");
 	}
 
 	/** Điều kiện để thêm được khoá duy nhất {@code uk_reg_person_live_document}, và là luật nó giữ sau đó. */

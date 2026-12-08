@@ -193,7 +193,7 @@ class ImportItemsIT extends ImportTestData {
 	@Test
 	void itemCodesShareTheirOwnSpace() throws Exception {
 		this.items.create(CTX_A, new ItemRequest(this.p301, null, null, "Ghế", null, null, null, null, null, null, null,
-				null, null, null), "G-01");
+				null, null, null, null, null, null), "G-01");
 
 		String report = report(preview(workbook().sheet("Đồ đạc", HEADERS)
 			.row("TA", "Quạt", null, "P301", null, null, null)
@@ -207,7 +207,7 @@ class ImportItemsIT extends ImportTestData {
 	@Test
 	void sameNameAtSamePlaceWarns() throws Exception {
 		this.items.create(CTX_A, new ItemRequest(this.p301, null, null, "Quạt", null, null, null, null, null, null, null,
-				null, null, null));
+				null, null, null, null, null, null));
 
 		String report = report(commit(workbook().sheet("Đồ đạc", HEADERS)
 			.row(null, "quạt", null, "P301", null, null, null)

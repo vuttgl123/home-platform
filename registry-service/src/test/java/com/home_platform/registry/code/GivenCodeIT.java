@@ -60,7 +60,7 @@ class GivenCodeIT extends ItemTestData {
 
 	private Item itemWith(String code) {
 		return this.items.create(CTX_A, new ItemRequest(this.room, null, null, "Tivi", null, null, null, null, null,
-				null, null, null, null, null), code);
+				null, null, null, null, null, null, null, null), code);
 	}
 
 }

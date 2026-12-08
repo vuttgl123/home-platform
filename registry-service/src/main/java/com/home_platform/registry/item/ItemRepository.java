@@ -99,7 +99,8 @@ public class ItemRepository extends WorkspaceRepository<Item> {
 			query = query.where("category_id = :categoryId", Map.of("categoryId", filter.categoryId()));
 		}
 		if (filter.text() != null) {
-			SqlCondition text = TextSearch.anyColumnContains(filter.text(), "name", "code", "description");
+			SqlCondition text = TextSearch.anyColumnContains(filter.text(), "name", "code", "description",
+					"purchased_from");
 			query = query.where(text.sql(), text.params());
 		}
 		if (filter.rootPath() != null) {

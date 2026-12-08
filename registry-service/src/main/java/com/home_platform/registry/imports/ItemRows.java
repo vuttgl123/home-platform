@@ -111,7 +111,7 @@ class ItemRows implements SheetRows {
 			ItemRequest request = new ItemRequest(placeId, ownerId, categoryId, name,
 					reader.integer("Số lượng", 1, MAX_QUANTITY), reader.text("Đơn vị"),
 					removed ? ItemStatus.IN_USE : status, reader.date("Ngày đặt"), reader.date("Hết bảo hành"),
-					reader.integer("Bảo trì (tháng)", 1, 120), reader.text("Mô tả"),
+					reader.integer("Bảo trì (tháng)", 1, 120), null, null, null, reader.text("Mô tả"),
 					reader.hasErrorIn("Nhóm") ? AttributeCells.readShared(reader, attributes)
 							: AttributeCells.read(reader, attributes, categoryId, categoryName),
 					null, run.versionNote());

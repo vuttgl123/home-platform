@@ -14,12 +14,14 @@ import tools.jackson.databind.annotation.JsonSerialize;
  * qua các version. Món đã gỡ ({@code removedAt}) vẫn ở lại địa điểm, trong danh sách "đã gỡ".
  * {@code ownerPersonId} trống là món của địa điểm; có giá trị là tài sản riêng của người đó.
  * {@code warrantyUntil} là ngày cuối cùng còn bảo hành; {@code serviceEveryMonths} là chu kỳ bảo trì
- * (spec Đợt 8, L3). Cả hai bỏ trống là chưa đặt.
+ * (spec Đợt 8, L3). Cả hai bỏ trống là chưa đặt. {@code purchasePrice} là số đồng đã trả cho cả dòng; cùng
+ * {@code purchasedOn}, {@code purchasedFrom} bỏ trống là chưa ghi (spec Đợt 12, C1).
  */
 @With
 public record Item(long workspaceId, long id, long placeId, Long categoryId, String code, String name, int quantity,
 		String unit, ItemStatus status, LocalDate placedAt, LocalDate warrantyUntil,
-		Integer serviceEveryMonths, LocalDate removedAt, Long replacedByItemId,
+		Integer serviceEveryMonths, Long purchasePrice, LocalDate purchasedOn, String purchasedFrom,
+		LocalDate removedAt, Long replacedByItemId,
 		Long ownerPersonId, String description,
 		@JsonSerialize(contentUsing = PlainNumbers.class) @JsonColumn Map<String, Object> attributes,
 		Long coverFileId, Instant createdAt, long createdBy, Instant updatedAt, long updatedBy, int version,

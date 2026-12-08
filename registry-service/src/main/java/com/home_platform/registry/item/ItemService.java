@@ -47,6 +47,9 @@ public class ItemService {
 	/** Đầu ghi chú của version khi một lần sửa chữa đưa món hỏng về dùng lại. */
 	static final String FIXED_NOTE = "Đã sửa: ";
 
+	/** Số tiền lớn nhất của một giá mua hay một chi phí (đồng), spec Đợt 12, C1, C2. */
+	public static final long MAX_AMOUNT = 999_999_999_999L;
+
 	/** Độ dài của cột {@code note} trong bảng version. */
 	private static final int NOTE_LENGTH = 255;
 
@@ -138,6 +141,7 @@ public class ItemService {
 			this.people.getForUpdate(ctx.workspaceId(), request.ownerPersonId());
 		}
 		requireSettableStatus(request.status());
+		requirePastPurchase(request.purchasedOn());
 		if (request.categoryId() != null) {
 			this.categories.requireActive(ctx.workspaceId(), request.categoryId());
 		}
@@ -145,7 +149,8 @@ public class ItemService {
 		String code = (givenCode != null) ? requireFreeCode(ctx, givenCode) : issueCode(ctx, request.categoryId());
 		Item item = new Item(0, 0, request.placeId(), request.categoryId(), code, request.name(), request.quantity(),
 				request.unit(), request.status(), request.placedAt(), request.warrantyUntil(),
-				request.serviceEveryMonths(), null, null, request.ownerPersonId(),
+				request.serviceEveryMonths(), request.purchasePrice(), request.purchasedOn(), request.purchasedFrom(),
+				null, null, request.ownerPersonId(),
 				request.description(), attributes, request.coverFileId(), null, 0, null, 0, 0, null);
 		Item stored = insertWithCode(ctx, item);
 		record(ctx, stored, ChangeAction.CREATE, request.note());
@@ -229,6 +234,7 @@ public class ItemService {
 	 */
 	private Item applyContent(WorkspaceContext ctx, Item current, ItemUpdateRequest request) {
 		requireSettableStatus(request.status());
+		requirePastPurchase(request.purchasedOn());
 		if (request.categoryId() != null && !Objects.equals(request.categoryId(), current.categoryId())) {
 			this.categories.requireActive(ctx.workspaceId(), request.categoryId());
 		}
@@ -241,6 +247,9 @@ public class ItemService {
 			.withPlacedAt(request.placedAt())
 			.withWarrantyUntil(request.warrantyUntil())
 			.withServiceEveryMonths(request.serviceEveryMonths())
+			.withPurchasePrice(request.purchasePrice())
+			.withPurchasedOn(request.purchasedOn())
+			.withPurchasedFrom(request.purchasedFrom())
 			.withDescription(request.description())
 			.withAttributes(validAttributes(ctx, request.categoryId(), request.attributes()))
 			.withCoverFileId(request.coverFileId()));
@@ -399,7 +408,8 @@ public class ItemService {
 		Item stored = applyContent(ctx, current,
 				new ItemUpdateRequest(request.version(), old.categoryId(), old.name(), old.quantity(),
 						old.unit(), status, old.placedAt(), old.warrantyUntil(), old.serviceEveryMonths(),
-						old.description(), old.attributes(), old.coverFileId(), note));
+						old.purchasePrice(), old.purchasedOn(), old.purchasedFrom(), old.description(),
+						old.attributes(), old.coverFileId(), note));
 		record(ctx, stored, ChangeAction.UPDATE, note);
 		return stored;
 	}
@@ -521,6 +531,13 @@ public class ItemService {
 	static void requireSettableStatus(ItemStatus status) {
 		if (status == ItemStatus.REMOVED) {
 			throw new BadRequestException("status REMOVED is set by removing or replacing an item");
+		}
+	}
+
+	/** Ngày mua không sau hôm nay (spec Đợt 12, C1); trống thì bỏ qua. */
+	private void requirePastPurchase(LocalDate purchasedOn) {
+		if (purchasedOn != null && purchasedOn.isAfter(this.businessDate.today())) {
+			throw new BadRequestException("purchasedOn must not be after today");
 		}
 	}
 
