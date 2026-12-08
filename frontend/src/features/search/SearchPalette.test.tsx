@@ -85,6 +85,7 @@ test('emptyBoxOffersEveryPageOfTheSidebar', async () => {
     'Địa điểm',
     'Người',
     'Đồ đạc',
+    'Chi phí',
     'Chỗ trống',
     'Danh mục',
     'Nhập từ Excel',
