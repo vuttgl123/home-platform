@@ -208,6 +208,7 @@ thử lại.
 - **Tổng quan** (`features/overview`): một request `GET /overview` cho mọi con số; số theo trạng thái đồ
   là liên kết tới `/w/:ws/items?status=…`. Query đánh dấu `meta.refreshAfterWrites` được làm cũ sau mọi
   lệnh ghi thành công (`api/queryClient.ts`), nên khôi phục từ "Hoạt động gần đây" cập nhật ngay các số.
+  Nút "Hoàn tác" không đi qua `useMutation` nên tự gọi `refreshAfterWrites`.
 - **Excel** (`features/exports`, `api/download.ts`): `downloadFile` tải bằng `fetch` với header của không
   gian, rồi lưu blob dưới tên `<tên không gian bỏ dấu>-<toan-bo|do-dac|nguoi>-<yyyy-MM-dd>.xlsx` (ngày
   theo giờ Việt Nam). Luồng bị cắt giữa chừng thì không lưu gì.
@@ -270,6 +271,15 @@ Thiết kế: `docs/superpowers/specs/2026-11-25-maintenance-and-reminders-desig
   thanh bên và chuông.
 - **Chuông** (`TodoBell`): chấm số là `newCount` (tối đa "9+"). Mở chuông gọi `POST /todos/seen`, đặt số về 0
   ngay; danh sách trong popover giữ nguyên lúc mở để chấm "mới" còn tới khi đóng.
+
+## Chi phí
+
+- **Tiền là chuỗi chữ số** từ backend tới form (`lib/money.ts`); giao diện không tự cộng tiền, mọi tổng do `/costs/*`
+  tính. Chỉ biểu đồ đổi sang `number` để vẽ. `MoneyField` chia nhóm `1.250.000` khi rời ô; `1,5` là lỗi.
+- **0 ₫ khác với trống**: món được tặng hiện "0 ₫", món chưa ghi giá hiện "—" và không gửi trường đó.
+- **Trang Chi phí** (`CostsPage`): mọi lựa chọn trên URL (`?period=12m|<năm>|all`, `root`, `category`, `tab`). `root` là
+  nơi đang xem: chọn toà thay URL, đi sâu vào một địa điểm là liên kết nên nút quay lại đi lên một cấp.
+- Mọi câu đọc chi phí dùng `refreshAfterWrites`.
 
 ## Nhập từ Excel
 

@@ -1,6 +1,6 @@
 # Chi phí (Đợt 12)
 
-Ngày: 2026-11-27 · Trạng thái: **đã duyệt** (bạn: "Làm cho tôi wave 12 nhé"; luật nghiệp vụ do tôi chọn, như các đợt trước)
+Ngày: 2026-11-27 · Trạng thái: **đã duyệt, đã xây** (2026-12-08) (bạn: "Làm cho tôi wave 12 nhé"; luật nghiệp vụ do tôi chọn, như các đợt trước)
 
 Ký hiệu: **(bạn)** là điều bạn đã nói; **(tôi chọn)** là quyết định của tôi, bạn có thể bác.
 
@@ -144,5 +144,13 @@ Khoản không rõ ngày không thuộc tháng, năm nào: không có trên bi�
 ## 6. Để lại cho người xây
 
 - Tên lớp, tên test, cách chia commit.
-- Màu ba loại chi trên biểu đồ (dùng token màu đang có: mua `info`, sửa chữa `danger`, bảo trì `warning`) và biểu tượng của mục thanh bên.
+- Màu ba loại chi trên biểu đồ và biểu tượng của mục thanh bên. Đã xây: mua `primary`, sửa chữa `warning`, bảo trì `info`, trùng màu nhãn trong nhật ký bảo trì.
 - Cách vẽ bảng ở điện thoại (thẻ như trang Đồ đạc, hay cuộn ngang).
+
+## 7. Khác với bản duyệt khi xây
+
+- Tab đầu của trang Chi phí tên "Theo thời gian", vì "Mọi lúc" hiện các năm ở đó. Bấm một năm thì xem từng tháng của năm đó.
+- Đường dẫn "Mọi địa điểm › Toà A › Tầng 1" hiện ở cả ba tab, vì bốn số đầu trang cũng theo nơi đang xem.
+- Xem theo tháng tối đa 120 tháng, theo năm tối đa 50 năm, để một năm gõ nhầm không kéo ra hàng nghìn cột.
+- Tổng của một món (C6) vẫn tính khi địa điểm đặt nó đã xoá; tổng theo kỳ thì không (C4).
+- Chọn ảnh bìa từng làm mất hạn bảo hành và chu kỳ bảo trì của món (lỗi có từ trước); đã sửa cùng đợt này.

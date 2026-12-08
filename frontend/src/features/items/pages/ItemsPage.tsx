@@ -21,7 +21,7 @@ import { useAllItems } from '../queries'
 
 /**
  * Trang `/w/:workspaceId/items`: mọi món đồ của không gian (spec Đợt 11, S5): tìm trong tên, mã, mô
- * tả; lọc theo trạng thái, nhóm, toà và mục tuỳ biến.
+ * tả, nơi mua; lọc theo trạng thái, nhóm, toà và mục tuỳ biến.
  */
 export function ItemsPage() {
   const { workspaceId = '' } = useParams()
@@ -58,7 +58,7 @@ export function ItemsPage() {
         }
       />
       <FilterBar
-        search={{ label: 'Tìm đồ', placeholder: 'Tên, mã, mô tả…', value: filter.q, onChange: (q) => update({ ...filter, q }) }}
+        search={{ label: 'Tìm đồ', placeholder: 'Tên, mã, mô tả, nơi mua…', value: filter.q, onChange: (q) => update({ ...filter, q }) }}
         activeCount={[filter.status, filter.categoryId, filter.rootId].filter((value) => value != null).length + filter.conditions.length}
         onClear={() => update({ q: filter.q, status: null, categoryId: null, rootId: null, conditions: [] })}
       >
