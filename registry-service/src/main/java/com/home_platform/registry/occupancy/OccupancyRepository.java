@@ -146,6 +146,16 @@ public class OccupancyRepository extends WorkspaceRepository<Occupancy> {
 		return next;
 	}
 
+	/** Lượt có biên bản đã xác nhận: không xoá được, phải đính chính (spec Đợt 13, H8). */
+	public boolean hasConfirmedHandover(long workspaceId, long id) {
+		return jdbc().sql("SELECT EXISTS (SELECT 1 FROM reg_handover WHERE workspace_id = :workspaceId "
+				+ "AND occupancy_id = :id AND status = 'CONFIRMED' AND deleted_at IS NULL)")
+			.param("workspaceId", workspaceId)
+			.param("id", id)
+			.query(Integer.class)
+			.single() == 1;
+	}
+
 	/** Trong {@code ids}, những lượt đang có biên bản trả nháp (cảnh báo chờ xác minh trả, H6). */
 	public Set<Long> withDraftCheckOut(long workspaceId, Collection<Long> ids) {
 		if (ids.isEmpty()) {

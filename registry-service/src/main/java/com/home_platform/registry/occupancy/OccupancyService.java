@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import com.home_platform.common.context.WorkspaceContext;
@@ -25,6 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class OccupancyService {
+
+	/** Mã 409: đổi ngày của lượt có quản lý bằng form sửa cũ (spec Đợt 13, H8). */
+	public static final String MANAGED_STAY = "MANAGED_STAY";
 
 	private final OccupancyRepository repository;
 
@@ -186,6 +190,17 @@ public class OccupancyService {
 		if (this.people.findForUpdate(workspaceId, current.personId()).isEmpty()) {
 			throw new ConflictException("Restore person " + current.personId() + " first");
 		}
+		if (current.stage().managed()) {
+			if (!request.startDate().equals(current.startDate())
+					|| !Objects.equals(request.endDate(), current.endDate())) {
+				ConflictException ex = new ConflictException(
+						"Occupancy " + id + " is a managed stay; change its dates with reschedule, extend or correct");
+				ex.getBody().setProperty(ConflictException.CODE_PROPERTY, MANAGED_STAY);
+				throw ex;
+			}
+			return this.repository.update(ctx,
+					current.withVersion(request.version()).withRelation(request.relation()).withNote(request.note()));
+		}
 		requireValidRange(ctx.workspaceId(), current.personId(), current.placeId(), request.startDate(),
 				request.endDate(), id);
 		return this.repository.update(ctx, current.withVersion(request.version())
@@ -202,6 +217,9 @@ public class OccupancyService {
 	@Transactional
 	public Occupancy end(WorkspaceContext ctx, long id, OccupancyEndRequest request) {
 		Occupancy current = get(ctx.workspaceId(), id);
+		if (current.stage().managed()) {
+			throw new ConflictException("Occupancy " + id + " is a managed stay; check it out instead");
+		}
 		if (current.endDate() != null) {
 			throw new ConflictException("Occupancy " + id + " has already ended");
 		}
@@ -210,10 +228,16 @@ public class OccupancyService {
 		return this.repository.update(ctx, current.withVersion(request.version()).withEndDate(endDate));
 	}
 
-	/** Xoá mềm; chỉ dành cho dòng nhập nhầm. Người chuyển đi thì dùng {@link #end}. */
+	/**
+	 * Xoá mềm; chỉ dành cho dòng nhập nhầm. Người chuyển đi thì dùng {@link #end}.
+	 * @throws ConflictException nếu lượt đã có biên bản xác nhận (dùng đính chính)
+	 */
 	@Transactional
 	public void delete(WorkspaceContext ctx, long id, int version) {
 		get(ctx.workspaceId(), id);
+		if (this.repository.hasConfirmedHandover(ctx.workspaceId(), id)) {
+			throw new ConflictException("Occupancy " + id + " has a confirmed handover; correct it instead");
+		}
 		this.repository.softDelete(ctx, id, version);
 	}
 
