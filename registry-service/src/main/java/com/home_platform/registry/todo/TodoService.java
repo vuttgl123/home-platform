@@ -28,6 +28,7 @@ import com.home_platform.registry.item.ServiceSchedule;
 import com.home_platform.registry.support.BusinessDate;
 import com.home_platform.registry.todo.TodoRepository.DateValueRow;
 import com.home_platform.registry.todo.TodoRepository.ItemRow;
+import com.home_platform.registry.todo.TodoRepository.StayRow;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +47,12 @@ public class TodoService {
 
 	/** Chuyển đi: như "sắp chuyển đi" của trang Tổng quan. */
 	static final int MOVE_OUT_DAYS = 30;
+
+	/** Số ngày trước ngày nhận dự kiến bắt đầu nhắc nhận chỗ (spec Đợt 13, H13). */
+	static final int ARRIVAL_DAYS = 7;
+
+	/** Số ngày trước ngày hết hạn bắt đầu nhắc giấy tờ. */
+	static final int DOCUMENT_DAYS = 30;
 
 	/** Hạn tuỳ biến đã qua còn hiện thêm bấy nhiêu ngày rồi tự rời danh sách. */
 	static final int CUSTOM_GRACE_DAYS = 30;
@@ -87,7 +94,12 @@ public class TodoService {
 		todos.addAll(broken(workspaceId));
 		todos.addAll(warranties(workspaceId, today));
 		todos.addAll(services(workspaceId, today));
+		todos.addAll(arrivals(workspaceId, today));
 		todos.addAll(moveOuts(workspaceId, today));
+		todos.addAll(reviews(workspaceId, today));
+		todos.addAll(documents(workspaceId, today));
+		todos.addAll(issues(workspaceId));
+		todos.addAll(preps(workspaceId));
 		todos.addAll(customDates(workspaceId, today));
 		return TodoOrder.sort(todos.stream().map(todo -> todo.since().isAfter(now) ? withSince(todo, now) : todo).toList());
 	}
@@ -172,13 +184,77 @@ public class TodoService {
 		}).toList();
 	}
 
-	private List<Todo> moveOuts(long workspaceId, LocalDate today) {
-		return this.repository.movingOut(workspaceId, today, today.plusDays(MOVE_OUT_DAYS))
+	private List<Todo> arrivals(long workspaceId, LocalDate today) {
+		return this.repository.arrivals(workspaceId, today.plusDays(ARRIVAL_DAYS))
 			.stream()
-			.map(row -> new Todo(TodoKind.MOVE_OUT + ":" + row.occupancyId(), TodoKind.MOVE_OUT, row.endDate(),
-					latest(startOf(row.endDate().minusDays(MOVE_OUT_DAYS)), row.updatedAt()), "PERSON", row.personId(), row.personName(), null,
-					row.placeName()))
+			.map(row -> stayTodo(TodoKind.ARRIVAL, row, row.startDate(),
+					latest(startOf(row.startDate().minusDays(ARRIVAL_DAYS)), row.updatedAt())))
 			.toList();
+	}
+
+	/**
+	 * Dòng ghi theo ngày kết thúc trong khung nhắc (như Đợt 8); lượt đã nhận theo ngày cuối dự kiến, hoặc
+	 * theo lúc báo đã dọn (hay hôm nay, khi chỉ có biên bản trả nháp) nếu ngày cuối còn xa.
+	 */
+	private List<Todo> moveOuts(long workspaceId, LocalDate today) {
+		LocalDate last = today.plusDays(MOVE_OUT_DAYS);
+		List<Todo> todos = new ArrayList<>();
+		this.repository.movingOut(workspaceId, today, last)
+			.forEach(row -> todos.add(new Todo(TodoKind.MOVE_OUT + ":" + row.occupancyId(), TodoKind.MOVE_OUT,
+					row.endDate(), latest(startOf(row.endDate().minusDays(MOVE_OUT_DAYS)), row.updatedAt()), "STAY",
+					row.occupancyId(), row.personName(), null, row.placeName())));
+		for (StayRow row : this.repository.activeLeaving(workspaceId, last)) {
+			LocalDate due = (row.endDate() != null && !row.endDate().isAfter(last)) ? row.endDate()
+					: (row.returnReportedAt() != null) ? LocalDate.ofInstant(row.returnReportedAt(), zone()) : today;
+			todos.add(stayTodo(TodoKind.MOVE_OUT, row, due,
+					latest(startOf(due.minusDays(MOVE_OUT_DAYS)), row.updatedAt())));
+		}
+		return todos;
+	}
+
+	private List<Todo> reviews(long workspaceId, LocalDate today) {
+		return this.repository.reviews(workspaceId, today)
+			.stream()
+			.map(row -> stayTodo(TodoKind.STAY_REVIEW, row, row.reviewOn(),
+					latest(startOf(row.reviewOn()), row.updatedAt())))
+			.toList();
+	}
+
+	private List<Todo> documents(long workspaceId, LocalDate today) {
+		return this.repository.expiringDocuments(workspaceId, today.plusDays(DOCUMENT_DAYS))
+			.stream()
+			.map(row -> new Todo(TodoKind.DOCUMENT + ":" + row.id(), TodoKind.DOCUMENT, row.validUntil(),
+					latest(startOf(row.validUntil().minusDays(DOCUMENT_DAYS)), row.updatedAt()), "STAY",
+					row.occupancyId(), row.personName(), null,
+					(row.refNo() != null) ? row.docType() + " " + row.refNo() : row.docType()))
+			.toList();
+	}
+
+	/** Hạn là hạn đã đặt, trống thì là ngày bàn giao (H13). */
+	private List<Todo> issues(long workspaceId) {
+		return this.repository.openIssues(workspaceId)
+			.stream()
+			.map(row -> new Todo(TodoKind.HANDOVER_ISSUE + ":" + row.lineId(), TodoKind.HANDOVER_ISSUE,
+					(row.dueOn() != null) ? row.dueOn() : row.handedOn(), row.createdAt(), "STAY", row.occupancyId(),
+					row.personName(), null,
+					row.label() + " · " + ((row.assigneeName() != null) ? row.assigneeName() : "chưa giao người")))
+			.toList();
+	}
+
+	/** Hạn là hạn đã đặt, trống thì là ngày đánh dấu. */
+	private List<Todo> preps(long workspaceId) {
+		return this.repository.openPreps(workspaceId)
+			.stream()
+			.map(row -> new Todo(TodoKind.PLACE_PREP + ":" + row.id(), TodoKind.PLACE_PREP,
+					(row.dueOn() != null) ? row.dueOn() : LocalDate.ofInstant(row.createdAt(), zone()),
+					row.createdAt(), "PLACE", row.placeId(), row.placeName(), row.placeCode(), row.reason()))
+			.toList();
+	}
+
+	/** Việc của một lượt: tên người, bối cảnh là tên địa điểm. */
+	private static Todo stayTodo(TodoKind kind, StayRow row, LocalDate dueOn, Instant since) {
+		return new Todo(kind + ":" + row.occupancyId(), kind, dueOn, since, "STAY", row.occupancyId(),
+				row.personName(), null, row.placeName());
 	}
 
 	private List<Todo> customDates(long workspaceId, LocalDate today) {

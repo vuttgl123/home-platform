@@ -128,6 +128,33 @@ public class OverviewRepository {
 	}
 
 
+	/** Năm hàng đợi của vận hành cư trú trong một câu (spec Đợt 13, H15). */
+	public StayOpsResponse stayOps(long workspaceId, LocalDate today, LocalDate soon) {
+		String stays = "SELECT COUNT(*) FROM reg_occupancy o JOIN reg_person pe ON pe.workspace_id = o.workspace_id "
+				+ "AND pe.id = o.person_id JOIN reg_place p ON p.workspace_id = o.workspace_id AND p.id = o.place_id "
+				+ "WHERE o.workspace_id = :workspaceId AND o.deleted_at IS NULL AND pe.deleted_at IS NULL "
+				+ "AND p.deleted_at IS NULL AND ";
+		return this.jdbc.sql("SELECT (" + stays + "o.stage = 'PLANNED' AND o.start_date BETWEEN :today AND :soon) "
+				+ "AS arriving_soon, (" + stays + "o.stage = 'PLANNED' AND o.start_date < :today) AS overdue_arrivals, ("
+				+ stays + "o.stage = 'ACTIVE' AND o.end_date < :today) AS overdue_returns, "
+				+ "(SELECT COUNT(*) FROM reg_handover_line l JOIN reg_handover h ON h.workspace_id = l.workspace_id "
+				+ "AND h.id = l.handover_id JOIN reg_occupancy o ON o.workspace_id = h.workspace_id "
+				+ "AND o.id = h.occupancy_id JOIN reg_person pe ON pe.workspace_id = o.workspace_id "
+				+ "AND pe.id = o.person_id JOIN reg_place p ON p.workspace_id = o.workspace_id AND p.id = o.place_id "
+				+ "WHERE l.workspace_id = :workspaceId AND l.deleted_at IS NULL AND h.deleted_at IS NULL "
+				+ "AND o.deleted_at IS NULL AND pe.deleted_at IS NULL AND p.deleted_at IS NULL "
+				+ "AND h.status = 'CONFIRMED' AND l.follow_status = 'OPEN') AS open_issues, "
+				+ "(SELECT COUNT(DISTINCT r.place_id) FROM reg_place_prep r JOIN reg_place p "
+				+ "ON p.workspace_id = r.workspace_id AND p.id = r.place_id WHERE r.workspace_id = :workspaceId "
+				+ "AND r.deleted_at IS NULL AND r.cleared_on IS NULL AND p.deleted_at IS NULL) AS places_needing_prep")
+			.param("workspaceId", workspaceId)
+			.param("today", today)
+			.param("soon", soon)
+			.query((rs, rowNum) -> new StayOpsResponse(rs.getInt("arriving_soon"), rs.getInt("overdue_arrivals"),
+					rs.getInt("overdue_returns"), rs.getInt("open_issues"), rs.getInt("places_needing_prep")))
+			.single();
+	}
+
 	/**
 	 * Số version theo ngày và hành động, từ đầu ngày {@code first} tới hết ngày {@code last} theo
 	 * {@code zone}; mỗi ngày một dòng (cả ngày không có gì), cũ trước. Chia ngày ở Java chứ không ở SQL
