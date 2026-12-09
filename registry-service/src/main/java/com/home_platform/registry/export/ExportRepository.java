@@ -13,6 +13,7 @@ import com.home_platform.common.jdbc.RepositorySupport;
 import com.home_platform.common.json.StorageJson;
 import com.home_platform.registry.item.ItemStatus;
 import com.home_platform.registry.occupancy.Relation;
+import com.home_platform.registry.occupancy.StaySql;
 import com.home_platform.registry.person.Gender;
 import com.home_platform.registry.place.PlaceStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -107,8 +108,7 @@ public class ExportRepository {
 		this.jdbc.sql("SELECT o.person_id, o.place_id FROM reg_occupancy o "
 				+ "JOIN reg_place p ON p.workspace_id = o.workspace_id AND p.id = o.place_id "
 				+ "WHERE o.workspace_id = :workspaceId AND o.person_id IN (:personIds) AND o.deleted_at IS NULL "
-				+ "AND p.deleted_at IS NULL AND o.start_date <= :today "
-				+ "AND (o.end_date IS NULL OR o.end_date >= :today)")
+				+ "AND p.deleted_at IS NULL AND " + StaySql.living("o"))
 			.param("workspaceId", workspaceId)
 			.param("personIds", personIds)
 			.param("today", today)
@@ -126,7 +126,8 @@ public class ExportRepository {
 	public List<ExportOccupancyRow> occupancies(long workspaceId, StayCursor after, int limit) {
 		return this.jdbc
 			.sql("SELECT s.id, s.place_id, p.path, p.code AS place_code, pe.full_name, s.relation, s.start_date, "
-					+ "s.end_date, s.note FROM reg_occupancy" + STAY_JOINS + ((after != null) ? STAY_AFTER : "")
+					+ "s.end_date, s.note FROM reg_occupancy" + STAY_JOINS + " AND s.stage <> 'CANCELLED'"
+					+ ((after != null) ? STAY_AFTER : "")
 					+ STAY_ORDER)
 			.params(stayParams(workspaceId, after, limit))
 			.query((rs, rowNum) -> new ExportOccupancyRow(rs.getLong("id"), rs.getLong("place_id"),

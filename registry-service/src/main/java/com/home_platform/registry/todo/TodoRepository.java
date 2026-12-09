@@ -62,7 +62,8 @@ class TodoRepository {
 				+ "JOIN reg_person pe ON pe.workspace_id = o.workspace_id AND pe.id = o.person_id "
 				+ "JOIN reg_place p ON p.workspace_id = o.workspace_id AND p.id = o.place_id "
 				+ "WHERE o.workspace_id = :workspaceId AND o.deleted_at IS NULL AND pe.deleted_at IS NULL "
-				+ "AND p.deleted_at IS NULL AND o.start_date <= :today AND o.end_date BETWEEN :today AND :last")
+				+ "AND p.deleted_at IS NULL AND o.stage = 'RECORDED' AND o.start_date <= :today "
+				+ "AND o.end_date BETWEEN :today AND :last")
 			.param("workspaceId", workspaceId)
 			.param("today", today)
 			.param("last", last)

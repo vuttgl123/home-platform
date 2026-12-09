@@ -16,9 +16,10 @@ class RegistrySchemaIT extends AbstractSchemaIT {
 
 	@Test
 	void registryTablesExist() {
-		assertThat(tables("reg_")).containsExactly("reg_code_counter", "reg_code_rule", "reg_entity_version", "reg_field_def", "reg_item",
-				"reg_item_category", "reg_maintenance", "reg_occupancy", "reg_ownership", "reg_person", "reg_place",
-				"reg_place_address", "reg_place_type", "reg_todo_seen");
+		assertThat(tables("reg_")).containsExactly("reg_code_counter", "reg_code_rule", "reg_entity_version", "reg_field_def",
+				"reg_handover", "reg_handover_line", "reg_item", "reg_item_category", "reg_maintenance", "reg_occupancy",
+				"reg_ownership", "reg_person", "reg_place", "reg_place_address", "reg_place_prep", "reg_place_type",
+				"reg_stay_document", "reg_stay_event", "reg_todo_seen");
 	}
 
 	@Test
@@ -68,7 +69,17 @@ class RegistrySchemaIT extends AbstractSchemaIT {
 				entry("reg_entity_version.idx_reg_version_changed_at", List.of("workspace_id", "changed_at")),
 				entry("reg_item.idx_reg_item_warranty", List.of("workspace_id", "warranty_until")),
 				entry("reg_maintenance.idx_reg_maintenance_item", List.of("workspace_id", "item_id", "done_on")),
-				entry("reg_maintenance.idx_reg_maintenance_done", List.of("workspace_id", "done_on")));
+				entry("reg_maintenance.idx_reg_maintenance_done", List.of("workspace_id", "done_on")),
+				entry("reg_occupancy.idx_reg_occupancy_stage", List.of("workspace_id", "stage", "start_date")),
+				entry("reg_occupancy.idx_reg_occupancy_previous", List.of("workspace_id", "previous_id")),
+				entry("reg_stay_event.idx_reg_stay_event_stay", List.of("workspace_id", "occupancy_id", "id")),
+				entry("reg_handover.idx_reg_handover_stay", List.of("workspace_id", "occupancy_id", "kind", "status")),
+				entry("reg_handover_line.idx_reg_handover_line_handover",
+						List.of("workspace_id", "handover_id", "position")),
+				entry("reg_handover_line.idx_reg_handover_line_follow", List.of("workspace_id", "follow_status")),
+				entry("reg_place_prep.idx_reg_place_prep_place", List.of("workspace_id", "place_id", "cleared_on")),
+				entry("reg_stay_document.idx_reg_stay_document_stay", List.of("workspace_id", "occupancy_id")),
+				entry("reg_stay_document.idx_reg_stay_document_until", List.of("workspace_id", "valid_until")));
 		expected.forEach((key, columns) -> {
 			String[] parts = key.split("\\.");
 			assertThat(index(parts[0], parts[1])).as(key).isEqualTo(columns);
@@ -84,6 +95,17 @@ class RegistrySchemaIT extends AbstractSchemaIT {
 				+ " ('reg_maintenance', 'cost'))", String.class))
 			.containsExactlyInAnyOrder("reg_item.purchase_price bigint YES", "reg_item.purchased_on date YES",
 					"reg_item.purchased_from varchar(150) YES", "reg_maintenance.cost bigint YES");
+	}
+
+	/** Dòng cư trú cũ là dòng ghi theo ngày; ngày dự kiến bỏ trống được (spec Đợt 13, H1, H3). */
+	@Test
+	void stayColumnsDefaultToRecorded() {
+		assertThat(jdbc.queryForList("SELECT CONCAT(column_name, ' ', column_type, ' ', is_nullable, ' ',"
+				+ " IFNULL(column_default, '-')) FROM information_schema.columns WHERE table_schema = DATABASE()"
+				+ " AND table_name = 'reg_occupancy' AND column_name IN ('stage', 'planned_start', 'planned_end')",
+				String.class))
+			.containsExactlyInAnyOrder("stage varchar(10) NO RECORDED", "planned_start date YES -",
+					"planned_end date YES -");
 	}
 
 	/** Điều kiện để thêm được khoá duy nhất {@code uk_reg_person_live_document}, và là luật nó giữ sau đó. */

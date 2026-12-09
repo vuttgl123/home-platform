@@ -1,8 +1,10 @@
 package com.home_platform.registry.occupancy;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.home_platform.common.context.WorkspaceContext;
 import com.home_platform.common.web.BadRequestException;
@@ -108,17 +110,51 @@ public class OccupancyService {
 		return new CursorPage<>(views(workspaceId, page.items()), page.nextCursor());
 	}
 
-	/** Gắn tên địa điểm, tên người (lấy theo lô) và trạng thái hôm nay vào từng dòng. */
-	private List<OccupancyView> views(long workspaceId, List<Occupancy> rows) {
+	/**
+	 * Gắn tên địa điểm, tên người, trạng thái, cảnh báo hôm nay và lượt sau vào từng dòng; mọi thứ lấy
+	 * theo lô.
+	 */
+	List<OccupancyView> views(long workspaceId, List<Occupancy> rows) {
 		Map<Long, String> placeNames = this.places.names(workspaceId,
 				rows.stream().map(Occupancy::placeId).distinct().toList());
 		Map<Long, String> personNames = this.people.names(workspaceId,
 				rows.stream().map(Occupancy::personId).distinct().toList());
+		List<Long> ids = rows.stream().map(Occupancy::id).toList();
+		Map<Long, Long> next = this.repository.nextIds(workspaceId, ids);
+		Set<Long> draftCheckOut = this.repository.withDraftCheckOut(workspaceId,
+				rows.stream().filter(row -> row.stage() == OccupancyStage.ACTIVE).map(Occupancy::id).toList());
 		LocalDate today = this.businessDate.today();
 		return rows.stream()
 			.map(row -> new OccupancyView(row, placeNames.get(row.placeId()), personNames.get(row.personId()),
-					OccupancyStatus.of(row.startDate(), row.endDate(), today)))
+					OccupancyStatus.of(row, today), warnings(row, draftCheckOut.contains(row.id()), today),
+					next.get(row.id())))
 			.toList();
+	}
+
+	/** Cảnh báo của một lượt hôm nay (spec Đợt 13, H6). */
+	static List<StayWarning> warnings(Occupancy row, boolean draftCheckOut, LocalDate today) {
+		List<StayWarning> warnings = new ArrayList<>();
+		if (row.stage() == OccupancyStage.PLANNED) {
+			if (row.startDate().isBefore(today)) {
+				warnings.add(StayWarning.OVERDUE_ARRIVAL);
+			}
+			if (row.endDate() != null && row.endDate().isBefore(today)) {
+				warnings.add(StayWarning.ARRIVAL_LAPSED);
+			}
+		}
+		if (row.stage() == OccupancyStage.ACTIVE) {
+			if (row.endDate() != null && row.endDate().isBefore(today)) {
+				warnings.add(StayWarning.OVERDUE_RETURN);
+			}
+			if (row.returnReportedAt() != null || draftCheckOut) {
+				warnings.add(StayWarning.RETURN_PENDING);
+			}
+		}
+		if ((row.stage() == OccupancyStage.PLANNED || row.stage() == OccupancyStage.ACTIVE)
+				&& row.reviewOn() != null && !row.reviewOn().isAfter(today)) {
+			warnings.add(StayWarning.REVIEW_DUE);
+		}
+		return warnings;
 	}
 
 	/** @throws com.home_platform.common.web.NotFoundException nếu địa điểm hoặc người không có hay đã xoá */
@@ -129,8 +165,8 @@ public class OccupancyService {
 		this.people.getForUpdate(ctx.workspaceId(), request.personId());
 		requireValidRange(ctx.workspaceId(), request.personId(), request.placeId(), request.startDate(),
 				request.endDate(), 0);
-		return this.repository.insert(ctx, new Occupancy(0, 0, request.placeId(), request.personId(),
-				request.relation(), request.startDate(), request.endDate(), request.note(), null, 0, null, 0, 0, null));
+		return this.repository.insert(ctx, Occupancy.recorded(request.placeId(), request.personId(),
+				request.relation(), request.startDate(), request.endDate(), request.note()));
 	}
 
 	/**
@@ -181,10 +217,10 @@ public class OccupancyService {
 		this.repository.softDelete(ctx, id, version);
 	}
 
-	private void requireValidRange(long workspaceId, long personId, long placeId, LocalDate start, LocalDate end,
+	void requireValidRange(long workspaceId, long personId, long placeId, LocalDate start, LocalDate end,
 			long selfId) {
 		requireOrdered(start, end);
-		if (this.repository.overlaps(workspaceId, personId, placeId, start, end, selfId)) {
+		if (this.repository.overlaps(workspaceId, personId, placeId, start, end, selfId, this.businessDate.today())) {
 			throw new ConflictException("Person " + personId + " already has an overlapping occupancy at this place");
 		}
 	}
@@ -194,13 +230,13 @@ public class OccupancyService {
 	 * vẫn sửa được và giữ quan hệ đó; không dòng nào mới trở thành OWNER.
 	 * @param existing quan hệ hiện tại của dòng đang sửa; {@code null} khi tạo
 	 */
-	private static void requireNotNewOwner(Relation requested, Relation existing) {
+	static void requireNotNewOwner(Relation requested, Relation existing) {
 		if (requested == Relation.OWNER && existing != Relation.OWNER) {
 			throw new BadRequestException("relation OWNER is no longer accepted; record an ownership instead");
 		}
 	}
 
-	private static void requireOrdered(LocalDate start, LocalDate end) {
+	static void requireOrdered(LocalDate start, LocalDate end) {
 		if (end != null && end.isBefore(start)) {
 			throw new BadRequestException("endDate must not be before startDate");
 		}

@@ -17,6 +17,7 @@ import com.home_platform.common.web.BadRequestException;
 import com.home_platform.common.web.CursorCodec;
 import com.home_platform.common.web.CursorPage;
 import com.home_platform.common.web.CursorRequest;
+import com.home_platform.registry.occupancy.StaySql;
 import com.home_platform.registry.search.SqlCondition;
 import com.home_platform.registry.search.TextSearch;
 import org.springframework.stereotype.Repository;
@@ -37,8 +38,7 @@ public class PlaceRepository extends WorkspaceRepository<Place> {
 	public static final String PEOPLE_LIVING_HERE = "(SELECT COUNT(DISTINCT o.person_id) FROM reg_occupancy o "
 			+ "JOIN reg_person pe ON pe.workspace_id = o.workspace_id AND pe.id = o.person_id "
 			+ "WHERE o.workspace_id = reg_place.workspace_id AND o.place_id = reg_place.id "
-			+ "AND o.deleted_at IS NULL AND pe.deleted_at IS NULL AND o.start_date <= :today "
-			+ "AND (o.end_date IS NULL OR o.end_date >= :today))";
+			+ "AND o.deleted_at IS NULL AND pe.deleted_at IS NULL AND " + StaySql.living("o") + ")";
 
 	PlaceRepository(RepositorySupport support) {
 		super(support, "reg_place", Place.class);
@@ -259,7 +259,7 @@ public class PlaceRepository extends WorkspaceRepository<Place> {
 	/** Số dòng cư trú chưa xoá đang hoặc sắp có hiệu lực: chưa có ngày kết thúc, hoặc kết thúc từ hôm nay trở đi. */
 	public int countCurrentOccupancies(long workspaceId, long placeId, LocalDate today) {
 		return count("SELECT COUNT(*) FROM reg_occupancy WHERE workspace_id = :workspaceId AND place_id = :placeId "
-				+ "AND deleted_at IS NULL AND (end_date IS NULL OR end_date >= :today)", workspaceId, placeId, today);
+				+ "AND deleted_at IS NULL AND " + StaySql.live(""), workspaceId, placeId, today);
 	}
 
 	/** Số dòng sở hữu chưa xoá đang hoặc sắp có hiệu lực. Index (workspace_id, place_id, end_date, start_date). */

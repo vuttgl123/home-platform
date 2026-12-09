@@ -37,6 +37,10 @@ public abstract class CommittedDataIT extends RegistryIT {
 	private static final List<String> WIPE = List.of(
 			"UPDATE reg_item SET replaced_by_item_id = NULL WHERE workspace_id = :ws",
 			"DELETE FROM reg_maintenance WHERE workspace_id = :ws", "DELETE FROM reg_todo_seen WHERE workspace_id = :ws",
+			"DELETE FROM reg_handover_line WHERE workspace_id = :ws", "DELETE FROM reg_handover WHERE workspace_id = :ws",
+			"DELETE FROM reg_stay_event WHERE workspace_id = :ws",
+			"DELETE FROM reg_stay_document WHERE workspace_id = :ws",
+			"DELETE FROM reg_place_prep WHERE workspace_id = :ws",
 			"DELETE FROM reg_item WHERE workspace_id = :ws", "DELETE FROM reg_occupancy WHERE workspace_id = :ws",
 			"DELETE FROM reg_ownership WHERE workspace_id = :ws",
 			"DELETE FROM reg_place_address WHERE workspace_id = :ws",

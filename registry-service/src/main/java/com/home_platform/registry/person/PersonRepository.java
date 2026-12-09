@@ -11,6 +11,7 @@ import com.home_platform.common.jdbc.RepositorySupport;
 import com.home_platform.common.jdbc.WorkspaceRepository;
 import com.home_platform.common.web.CursorPage;
 import com.home_platform.common.web.CursorRequest;
+import com.home_platform.registry.occupancy.StaySql;
 import com.home_platform.registry.search.SqlCondition;
 import com.home_platform.registry.search.TextSearch;
 import org.springframework.stereotype.Repository;
@@ -25,8 +26,7 @@ public class PersonRepository extends WorkspaceRepository<Person> {
 	private static final String STAYS_TODAY = "SELECT 1 FROM reg_occupancy o JOIN reg_place pl "
 			+ "ON pl.workspace_id = o.workspace_id AND pl.id = o.place_id "
 			+ "WHERE o.workspace_id = reg_person.workspace_id AND o.person_id = reg_person.id "
-			+ "AND o.deleted_at IS NULL AND pl.deleted_at IS NULL AND o.start_date <= :today "
-			+ "AND (o.end_date IS NULL OR o.end_date >= :today)";
+			+ "AND o.deleted_at IS NULL AND pl.deleted_at IS NULL AND " + StaySql.living("o");
 
 	PersonRepository(RepositorySupport support) {
 		super(support, "reg_person", Person.class);
@@ -130,7 +130,7 @@ public class PersonRepository extends WorkspaceRepository<Person> {
 	/** Số dòng cư trú chưa xoá đang hoặc sắp có hiệu lực. Index (workspace_id, person_id, start_date). */
 	public int countCurrentOccupancies(long workspaceId, long personId, LocalDate today) {
 		return jdbc().sql("SELECT COUNT(*) FROM reg_occupancy WHERE workspace_id = :workspaceId "
-				+ "AND person_id = :personId AND deleted_at IS NULL AND (end_date IS NULL OR end_date >= :today)")
+				+ "AND person_id = :personId AND deleted_at IS NULL AND " + StaySql.live(""))
 			.param("workspaceId", workspaceId)
 			.param("personId", personId)
 			.param("today", today)

@@ -13,6 +13,7 @@ import java.util.TreeMap;
 import com.home_platform.common.history.ChangeAction;
 import com.home_platform.common.jdbc.RepositorySupport;
 import com.home_platform.registry.item.ItemStatus;
+import com.home_platform.registry.occupancy.StaySql;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -27,8 +28,7 @@ public class OverviewRepository {
 	 * Dòng cư trú {@code o} còn hiệu lực hôm nay: chưa xoá, đã bắt đầu, chưa kết thúc (ngày kết thúc
 	 * vẫn là ngày còn ở).
 	 */
-	private static final String CURRENT = "o.deleted_at IS NULL AND o.start_date <= :today "
-			+ "AND (o.end_date IS NULL OR o.end_date >= :today)";
+	private static final String CURRENT = "o.deleted_at IS NULL AND " + StaySql.living("o");
 
 	private final JdbcClient jdbc;
 

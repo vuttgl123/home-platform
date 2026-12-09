@@ -81,6 +81,26 @@ public abstract class OccupancyTestData extends RegistryIT {
 			.id();
 	}
 
+	/** Xếp chỗ (Đợt 13): một lượt chờ nhận; {@code overCapacityReason} {@code null} là không gửi lý do. */
+	protected ResultActions planStay(long placeId, long personId, LocalDate start, LocalDate end,
+			String overCapacityReason) throws Exception {
+		String endJson = (end != null) ? "\"" + end + "\"" : "null";
+		String reasonJson = (overCapacityReason != null) ? "\"" + overCapacityReason + "\"" : "null";
+		return this.mvc.perform(asA(post("/occupancies/plan")).contentType(MediaType.APPLICATION_JSON).content("""
+				{"placeId": "%d", "personId": "%d", "relation": "RESIDENT", "plannedStartDate": "%s",
+				 "plannedEndDate": %s, "overCapacityReason": %s}"""
+			.formatted(placeId, personId, start, endJson, reasonJson)));
+	}
+
+	/** Xếp chỗ thành công, trả {@code id} của lượt. */
+	protected long planned(long placeId, long personId, LocalDate start, LocalDate end) throws Exception {
+		return idOf(planStay(placeId, personId, start, end, null).andExpect(status().isCreated()));
+	}
+
+	protected static long idOf(ResultActions created) throws Exception {
+		return Long.parseLong(JsonPath.read(created.andReturn().getResponse().getContentAsString(), "$.id"));
+	}
+
 	protected long occupancy(long placeId, long personId, LocalDate start, LocalDate end) throws Exception {
 		String body = postOccupancy(placeId, personId, start, end).andExpect(status().isCreated())
 			.andReturn()
