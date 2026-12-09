@@ -1,4 +1,16 @@
-import { CalendarClockIcon, CalendarIcon, LogOutIcon, ShieldCheckIcon, WrenchIcon, type LucideIcon } from 'lucide-react'
+import {
+  CalendarClockIcon,
+  CalendarIcon,
+  CalendarSearchIcon,
+  ClipboardListIcon,
+  FileTextIcon,
+  LogInIcon,
+  LogOutIcon,
+  PaintRollerIcon,
+  ShieldCheckIcon,
+  WrenchIcon,
+  type LucideIcon,
+} from 'lucide-react'
 
 import type { Tone } from '@/components/data/tones'
 import { daysBetween } from '@/lib/dates'
@@ -7,13 +19,29 @@ import { formatDate } from '@/lib/format'
 import type { Todo, TodoKind } from './types'
 
 /** Thứ tự như backend sắp khi hai việc cùng ngày. */
-export const TODO_KINDS: TodoKind[] = ['BROKEN', 'WARRANTY', 'SERVICE', 'MOVE_OUT', 'CUSTOM_DATE']
+export const TODO_KINDS: TodoKind[] = [
+  'BROKEN',
+  'WARRANTY',
+  'SERVICE',
+  'ARRIVAL',
+  'MOVE_OUT',
+  'STAY_REVIEW',
+  'DOCUMENT',
+  'HANDOVER_ISSUE',
+  'PLACE_PREP',
+  'CUSTOM_DATE',
+]
 
 export const TODO_KIND_LABEL: Record<TodoKind, string> = {
   BROKEN: 'Hỏng',
   WARRANTY: 'Bảo hành',
   SERVICE: 'Bảo trì',
+  ARRIVAL: 'Sắp nhận chỗ',
   MOVE_OUT: 'Chuyển đi',
+  STAY_REVIEW: 'Xem lại lượt',
+  DOCUMENT: 'Giấy tờ hết hạn',
+  HANDOVER_ISSUE: 'Chênh lệch bàn giao',
+  PLACE_PREP: 'Chuẩn bị chỗ',
   CUSTOM_DATE: 'Hạn khác',
 }
 
@@ -21,7 +49,12 @@ export const TODO_KIND_ICON: Record<TodoKind, LucideIcon> = {
   BROKEN: WrenchIcon,
   WARRANTY: ShieldCheckIcon,
   SERVICE: CalendarClockIcon,
+  ARRIVAL: LogInIcon,
   MOVE_OUT: LogOutIcon,
+  STAY_REVIEW: CalendarSearchIcon,
+  DOCUMENT: FileTextIcon,
+  HANDOVER_ISSUE: ClipboardListIcon,
+  PLACE_PREP: PaintRollerIcon,
   CUSTOM_DATE: CalendarIcon,
 }
 

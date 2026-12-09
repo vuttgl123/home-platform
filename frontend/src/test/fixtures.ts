@@ -6,6 +6,7 @@ import type { Overview } from '@/features/overview'
 import type { Ownership } from '@/features/ownership'
 import type { Occupancy, PersonDetail, PersonSummary } from '@/features/people'
 import type { PlaceDetail, PlaceSearchResult, PlaceSummary } from '@/features/places'
+import type { Handover, HandoverLine, PlacePrep, StayDocument, StayEvent } from '@/features/stays'
 import type { Todo, TodoSummary } from '@/features/todos'
 import type { User } from '@/features/users'
 import type { Workspace } from '@/features/workspaces'
@@ -211,14 +212,139 @@ export function occupancy(overrides: Partial<Occupancy> = {}): Occupancy {
     personId: '55',
     personFullName: 'Nguyễn An',
     relation: 'RESIDENT',
+    stage: 'RECORDED',
     startDate: '2026-01-01',
     endDate: null,
+    plannedStartDate: null,
+    plannedEndDate: null,
     status: 'CURRENT',
+    warnings: [],
+    previousId: null,
+    nextId: null,
+    reviewOn: null,
+    returnReportedAt: null,
+    returnNote: null,
     note: null,
     createdAt: AT,
     createdBy: '42',
     updatedAt: AT,
     updatedBy: '42',
+    version: 1,
+    ...overrides,
+  }
+}
+
+/** Một dòng nhật ký lượt; mặc định là thao tác "Xếp chỗ" của lượt 700. */
+export function stayEvent(overrides: Partial<StayEvent> = {}): StayEvent {
+  return {
+    id: '1',
+    kind: 'PLANNED',
+    placeId: '301',
+    placeName: 'P301',
+    fromPlaceId: null,
+    fromPlaceName: null,
+    fromStart: null,
+    fromEnd: null,
+    toStart: null,
+    toEnd: null,
+    reason: null,
+    reviewOn: null,
+    handoverId: null,
+    detail: null,
+    createdAt: AT,
+    createdBy: '42',
+    ...overrides,
+  }
+}
+
+/** Một mục biên bản: chìa khóa, một cái, chưa có kết quả. */
+export function handoverLine(overrides: Partial<HandoverLine> = {}): HandoverLine {
+  return {
+    id: '1',
+    position: 1,
+    baselineLineId: null,
+    itemId: null,
+    label: 'Chìa khóa',
+    itemCode: null,
+    expectedQty: null,
+    qty: 1,
+    condition: null,
+    outcome: null,
+    note: null,
+    followStatus: null,
+    assigneeId: null,
+    assigneeName: null,
+    dueOn: null,
+    followNote: null,
+    resolution: null,
+    resolvedOn: null,
+    resolvedById: null,
+    resolvedByName: null,
+    resolvedAt: null,
+    version: 1,
+    ...overrides,
+  }
+}
+
+/** Biên bản nhận đã xác nhận của lượt 700, không có mục. */
+export function handover(overrides: Partial<Handover> = {}): Handover {
+  return {
+    id: '1',
+    occupancyId: '700',
+    placeId: '301',
+    placeName: 'P301',
+    kind: 'CHECK_IN',
+    status: 'CONFIRMED',
+    handedOn: '2026-01-01',
+    handedTime: null,
+    lastDay: null,
+    staffId: null,
+    staffName: null,
+    counterpart: 'Nguyễn An',
+    note: null,
+    dissent: null,
+    noBaseline: false,
+    confirmedAt: AT,
+    confirmedBy: '42',
+    version: 1,
+    lines: [],
+    ...overrides,
+  }
+}
+
+/** Hợp đồng của lượt 700, chưa gia hạn. */
+export function stayDocument(overrides: Partial<StayDocument> = {}): StayDocument {
+  return {
+    id: '1',
+    occupancyId: '700',
+    docType: 'Hợp đồng',
+    refNo: null,
+    validFrom: null,
+    validUntil: null,
+    deposit: null,
+    note: null,
+    replacedBy: null,
+    createdAt: AT,
+    version: 1,
+    ...overrides,
+  }
+}
+
+/** Điều kiện cần chuẩn bị còn mở của P301. */
+export function placePrep(overrides: Partial<PlacePrep> = {}): PlacePrep {
+  return {
+    id: '1',
+    placeId: '301',
+    reason: 'Sơn lại tường',
+    dueOn: null,
+    assigneeId: null,
+    assigneeName: null,
+    clearedOn: null,
+    clearNote: null,
+    clearedById: null,
+    clearedByName: null,
+    clearedAt: null,
+    createdAt: AT,
     version: 1,
     ...overrides,
   }
@@ -313,7 +439,23 @@ export function todo(overrides: Partial<Todo> = {}): Todo {
 
 /** Tóm tắt việc cần làm của một không gian chưa có việc gì. */
 export function emptyTodoSummary(): TodoSummary {
-  return { total: 0, byKind: { BROKEN: 0, WARRANTY: 0, SERVICE: 0, MOVE_OUT: 0, CUSTOM_DATE: 0 }, newCount: 0, latest: [] }
+  return {
+    total: 0,
+    byKind: {
+      BROKEN: 0,
+      WARRANTY: 0,
+      SERVICE: 0,
+      ARRIVAL: 0,
+      MOVE_OUT: 0,
+      STAY_REVIEW: 0,
+      DOCUMENT: 0,
+      HANDOVER_ISSUE: 0,
+      PLACE_PREP: 0,
+      CUSTOM_DATE: 0,
+    },
+    newCount: 0,
+    latest: [],
+  }
 }
 
 /** Một dòng của báo cáo nhập; mặc định là dòng 2 của sheet Người, không có lời nhắn. */

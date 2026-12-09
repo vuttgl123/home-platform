@@ -9,7 +9,16 @@ const PAD_DAYS = 7
 const MAX_TICKS = 8
 const DAY_MS = 86_400_000
 
-export type TimelineBar = { id: string; left: number; width: number; open: boolean; status: OccupancyStatus; title: string }
+/** @property planned lượt chờ nhận chỗ: mới là kế hoạch, vẽ nét đứt */
+export type TimelineBar = {
+  id: string
+  left: number
+  width: number
+  open: boolean
+  planned: boolean
+  status: OccupancyStatus
+  title: string
+}
 export type TimelineLane = { key: string; label: string; bars: TimelineBar[] }
 export type TimelineLayout = {
   start: string
@@ -57,8 +66,9 @@ export function timelineLayout(rows: Occupancy[], groupBy: 'person' | 'place', t
       left,
       width: right - left,
       open,
+      planned: row.stage === 'PLANNED',
       status: row.status,
-      title: `${RELATION_LABEL[row.relation]} · ${formatDate(row.startDate)} → ${row.endDate ? formatDate(row.endDate) : 'nay'}`,
+      title: `${row.stage === 'PLANNED' ? 'Chờ nhận chỗ · ' : ''}${RELATION_LABEL[row.relation]} · ${formatDate(row.startDate)} → ${row.endDate ? formatDate(row.endDate) : 'nay'}`,
     })
   }
 

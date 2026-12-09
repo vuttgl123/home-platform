@@ -10,6 +10,7 @@ import { PersonOwnershipsTab, PlaceOwnersTab } from '@/features/ownership'
 import { PlacePage, PlacesPage, type PlaceTabSlots } from '@/features/places'
 import { PlacePrintPage } from '@/features/print'
 import { ImportPage } from '@/features/imports'
+import { StayPage } from '@/features/stays'
 import { TodosPage } from '@/features/todos'
 import { VacanciesPage } from '@/features/vacancies'
 
@@ -66,6 +67,7 @@ export const routes: RouteObject[] = [
               { path: 'todos', element: <TodosPage /> },
               { path: 'people', element: <PeoplePage /> },
               { path: 'people/:personId', element: <PersonPage tabs={personTabs} /> },
+              { path: 'stays/:occupancyId', element: <StayPage /> },
               { path: 'vacancies', element: <VacanciesPage /> },
               { path: 'items', element: <ItemsPage /> },
               { path: 'items/:itemId', element: <ItemPage tabs={itemTabs} /> },

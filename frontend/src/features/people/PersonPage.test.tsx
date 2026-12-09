@@ -71,6 +71,39 @@ test('placesTabListsEveryStayWithStatus', async () => {
   expect(within(rows[2]).getByText('30/06/2025')).toBeInTheDocument()
 })
 
+test('occupancyRowsShowStageAndLinkToTheStay', async () => {
+  mockShell()
+  mockPeopleBackend({
+    today: '2026-12-17',
+    people: [an],
+    occupancies: [
+      { id: '1', personId: '55', placeId: '301', placeName: 'P301', startDate: '2026-01-01' },
+      {
+        id: '2',
+        personId: '55',
+        placeId: '205',
+        placeName: 'P205',
+        stage: 'PLANNED',
+        startDate: '2026-12-15',
+        endDate: '2026-12-20',
+        plannedStartDate: '2026-12-15',
+        plannedEndDate: '2026-12-20',
+        warnings: ['OVERDUE_ARRIVAL'],
+      },
+    ],
+  })
+
+  renderApp({ route: '/w/7/people/55?tab=places', userId: '42' })
+
+  const table = within(await (await main()).findByRole('table', { name: 'Nơi ở' }))
+  const planned = within(table.getByRole('row', { name: /P205/ }))
+  expect(planned.getByRole('link', { name: /Chờ nhận chỗ/ })).toHaveAttribute('href', '/w/7/stays/2')
+  expect(planned.getByText('Quá hạn nhận')).toBeInTheDocument()
+  // Dòng ghi theo ngày vẫn hiện trạng thái theo ngày, và cũng mở trang lượt.
+  const recorded = within(table.getByRole('row', { name: /P301/ }))
+  expect(recorded.getByRole('link', { name: 'Đang ở' })).toHaveAttribute('href', '/w/7/stays/1')
+})
+
 test('editRenamesTheHeader', async () => {
   mockShell()
   mockPeopleBackend({ people: [an] })
