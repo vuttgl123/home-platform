@@ -1,6 +1,9 @@
 package com.home_platform.registry.prep;
 
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.home_platform.common.jdbc.RepositorySupport;
 import com.home_platform.common.jdbc.WorkspaceRepository;
@@ -22,6 +25,19 @@ public class PlacePrepRepository extends WorkspaceRepository<PlacePrep> {
 			.param("placeId", placeId)
 			.query(rowMapper())
 			.list();
+	}
+
+	/** Trong {@code placeIds}, những địa điểm còn điều kiện chưa xong. */
+	public Set<Long> openAmong(long workspaceId, Collection<Long> placeIds) {
+		if (placeIds.isEmpty()) {
+			return Set.of();
+		}
+		return new HashSet<>(jdbc().sql("SELECT DISTINCT place_id FROM reg_place_prep WHERE workspace_id = :workspaceId "
+				+ "AND place_id IN (:ids) AND cleared_on IS NULL AND deleted_at IS NULL")
+			.param("workspaceId", workspaceId)
+			.param("ids", placeIds)
+			.query(Long.class)
+			.list());
 	}
 
 	/** Địa điểm còn điều kiện chưa xong. Index {@code (workspace_id, place_id, cleared_on)}. */

@@ -3,7 +3,11 @@ package com.home_platform.registry.capacity;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.home_platform.common.jdbc.RepositorySupport;
 import com.home_platform.registry.occupancy.StaySql;
@@ -50,6 +54,31 @@ public class CapacityRepository {
 			end = null;
 		}
 		return new Stay(rs.getLong("person_id"), rs.getObject("start_date", LocalDate.class), end);
+	}
+
+	/**
+	 * Các lượt giữ chỗ trong khoảng {@code from} tới {@code to} tại từng địa điểm trong {@code placeIds}, như
+	 * {@link #stays} nhưng cho nhiều địa điểm một lần.
+	 */
+	Map<Long, List<Stay>> holdingStays(long workspaceId, Collection<Long> placeIds, LocalDate from, LocalDate to,
+			LocalDate today) {
+		Map<Long, List<Stay>> byPlace = new HashMap<>();
+		if (placeIds.isEmpty()) {
+			return byPlace;
+		}
+		this.jdbc.sql("SELECT o.place_id, o.person_id, o.stage, o.start_date, o.end_date FROM reg_occupancy o "
+				+ "JOIN reg_person pe ON pe.workspace_id = o.workspace_id AND pe.id = o.person_id "
+				+ "WHERE o.workspace_id = :workspaceId AND o.place_id IN (:ids) AND o.deleted_at IS NULL "
+				+ "AND pe.deleted_at IS NULL AND " + StaySql.holdingBetween("o"))
+			.param("workspaceId", workspaceId)
+			.param("ids", placeIds)
+			.param("from", from)
+			.param("to", to)
+			.param("today", today)
+			.query((rs, rowNum) -> byPlace.computeIfAbsent(rs.getLong("place_id"), id -> new ArrayList<>())
+				.add(stay(rs, today)))
+			.list();
+		return byPlace;
 	}
 
 }

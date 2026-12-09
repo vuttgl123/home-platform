@@ -141,9 +141,10 @@ public class PlaceService {
 	 * @param rootId chỉ trong cây con của địa điểm này; {@code null} là cả không gian
 	 * @throws com.home_platform.common.web.NotFoundException nếu {@code rootId} không có hoặc đã xoá
 	 */
-	public CursorPage<Place> vacancies(long workspaceId, Long placeTypeId, Long rootId, CursorRequest page) {
+	public CursorPage<Place> vacancyCandidates(long workspaceId, Long placeTypeId, Long rootId,
+			CursorRequest page) {
 		String rootPath = (rootId != null) ? get(workspaceId, rootId).path() : null;
-		return this.repository.vacancies(workspaceId, placeTypeId, rootPath, this.businessDate.today(), page);
+		return this.repository.vacancyCandidates(workspaceId, placeTypeId, rootPath, page);
 	}
 
 	/**

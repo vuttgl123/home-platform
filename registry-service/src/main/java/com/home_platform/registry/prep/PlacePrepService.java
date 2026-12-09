@@ -3,9 +3,11 @@ package com.home_platform.registry.prep;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import com.home_platform.common.context.WorkspaceContext;
@@ -48,6 +50,12 @@ public class PlacePrepService {
 	@Transactional(readOnly = true)
 	public boolean hasOpen(long workspaceId, long placeId) {
 		return this.repository.hasOpen(workspaceId, placeId);
+	}
+
+	/** Trong {@code placeIds}, những địa điểm còn cần chuẩn bị. */
+	@Transactional(readOnly = true)
+	public Set<Long> openAmong(long workspaceId, Collection<Long> placeIds) {
+		return this.repository.openAmong(workspaceId, placeIds);
 	}
 
 	/** Điều kiện của địa điểm; {@code all} là kể cả điều kiện đã xong. */

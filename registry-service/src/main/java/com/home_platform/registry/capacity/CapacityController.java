@@ -31,11 +31,17 @@ class CapacityController {
 		this.service = service;
 	}
 
-	/** Địa điểm còn chỗ hôm nay, theo tên; lọc theo loại và theo cây con của một địa điểm. */
+	/**
+	 * Địa điểm còn xếp được người từ {@code from} tới {@code to} (mặc định hôm nay; thiếu {@code to} là chỉ
+	 * ngày {@code from}), theo tên; lọc theo loại và theo cây con của một địa điểm.
+	 */
 	@GetMapping("/vacancies")
 	CursorPage<VacancyResponse> vacancies(WorkspaceContext ctx, @RequestParam(required = false) Long placeTypeId,
-			@RequestParam(required = false) Long rootId, CursorRequest page) {
-		return this.service.vacancies(ctx.workspaceId(), placeTypeId, rootId, page);
+			@RequestParam(required = false) Long rootId,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+			CursorRequest page) {
+		return this.service.vacancies(ctx.workspaceId(), placeTypeId, rootId, from, to, page);
 	}
 
 	/**
