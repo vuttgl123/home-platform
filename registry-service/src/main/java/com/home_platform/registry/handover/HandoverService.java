@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,8 +24,13 @@ import com.home_platform.registry.item.ItemService;
 import com.home_platform.registry.occupancy.Occupancy;
 import com.home_platform.registry.occupancy.OccupancyService;
 import com.home_platform.registry.occupancy.OccupancyStage;
+import com.home_platform.registry.occupancy.StayEvent;
+import com.home_platform.registry.occupancy.StayEventKind;
 import com.home_platform.registry.occupancy.StayService;
 import com.home_platform.registry.person.PersonService;
+import com.home_platform.registry.prep.PlacePrepRequest;
+import com.home_platform.registry.prep.PlacePrepService;
+import com.home_platform.registry.support.BusinessDate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +40,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class HandoverService {
+
+	/** Mã 409: địa điểm còn điều kiện "Cần chuẩn bị" mở (spec Đợt 13, H8). */
+	public static final String PLACE_NOT_READY = "PLACE_NOT_READY";
 
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -51,11 +60,15 @@ public class HandoverService {
 
 	private final HandoverMapper mapper;
 
+	private final PlacePrepService preps;
+
+	private final BusinessDate businessDate;
+
 	private final Clock clock;
 
 	HandoverService(HandoverRepository handovers, HandoverLineRepository lines, StayService stays,
 			OccupancyService occupancies, ItemService items, PersonService people, HandoverMapper mapper,
-			Clock clock) {
+			PlacePrepService preps, BusinessDate businessDate, Clock clock) {
 		this.handovers = handovers;
 		this.lines = lines;
 		this.stays = stays;
@@ -63,12 +76,15 @@ public class HandoverService {
 		this.items = items;
 		this.people = people;
 		this.mapper = mapper;
+		this.preps = preps;
+		this.businessDate = businessDate;
 		this.clock = clock;
 	}
 
 	/**
 	 * Nhận chỗ: lượt chờ nhận thành đã nhận, biên bản nhận được xác nhận, nháp nhận (nếu có) bị bỏ.
-	 * @throws ConflictException theo {@link StayService#requireCheckIn}
+	 * @throws ConflictException theo {@link StayService#requireCheckIn}; {@value #PLACE_NOT_READY} khi
+	 * địa điểm còn cần chuẩn bị
 	 */
 	@Transactional
 	public Occupancy checkIn(WorkspaceContext ctx, long id, CheckInRequest request) {
@@ -76,6 +92,11 @@ public class HandoverService {
 		Occupancy stay = this.stays.lock(workspaceId, id, request.version());
 		CapacityCheckResponse room = this.stays.requireCheckIn(workspaceId, stay, request.handedOn(),
 				request.overCapacityReason());
+		if (this.preps.hasOpen(workspaceId, stay.placeId())) {
+			ConflictException ex = new ConflictException("Place " + stay.placeId() + " needs preparing first");
+			ex.getBody().setProperty(ConflictException.CODE_PROPERTY, PLACE_NOT_READY);
+			throw ex;
+		}
 		Handover header = Handover.of(stay.id(), stay.placeId(), HandoverKind.CHECK_IN, HandoverStatus.CONFIRMED)
 			.withHandedOn(request.handedOn())
 			.withStaffId(staff(workspaceId, request.staffId()))
@@ -89,7 +110,7 @@ public class HandoverService {
 
 	/**
 	 * Trả chỗ: lượt thành đã trả, biên bản trả được xác nhận với mọi mục của biên bản nhận, chênh lệch
-	 * mở theo dõi, nháp trả (nếu có) bị bỏ.
+	 * mở theo dõi, nháp trả (nếu có) bị bỏ, địa điểm thành cần chuẩn bị nếu có {@code prep}.
 	 * @throws BadRequestException nếu thiếu hay lặp mục của biên bản nhận, hoặc ngày không hợp lệ
 	 */
 	@Transactional
@@ -112,7 +133,174 @@ public class HandoverService {
 				.isEmpty());
 		Handover saved = confirm(ctx, header, request.lines(), baseline);
 		discardDraft(ctx, stay.id(), HandoverKind.CHECK_OUT);
+		if (request.prep() != null) {
+			this.preps.create(ctx, stay.placeId(), new PlacePrepRequest(request.prep().reason(),
+					request.prep().dueOn(), request.prep().assigneeId()));
+		}
 		return this.stays.markCheckedOut(ctx, stay, request.lastDay(), saved.id());
+	}
+
+	/**
+	 * Đính chính biên bản đã xác nhận: sửa phần đầu và từng mục, thêm mục; nội dung trước đó vào nhật ký
+	 * lượt (H9, H11). Kết quả đổi sang cần theo dõi thì mở theo dõi, đổi khỏi thì bỏ theo dõi đang mở.
+	 * @throws ConflictException nếu biên bản là nháp, hoặc {@code version} đã khác
+	 * @throws BadRequestException nếu mục không thuộc biên bản
+	 */
+	@Transactional
+	public HandoverResponse correct(WorkspaceContext ctx, long id, HandoverCorrectionRequest request) {
+		long workspaceId = ctx.workspaceId();
+		Handover current = this.handovers.findByIdForUpdate(workspaceId, id)
+			.orElseThrow(() -> NotFoundException.of("Handover", id));
+		if (current.status() != HandoverStatus.CONFIRMED) {
+			throw new ConflictException("Only a confirmed handover can be corrected; edit the draft instead");
+		}
+		List<HandoverLine> existing = this.lines.ofHandovers(workspaceId, List.of(id));
+		Map<String, Object> before = snapshot(current, existing);
+		Handover saved = this.handovers.update(ctx, current.withVersion(request.version())
+			.withHandedOn((request.handedOn() != null) ? request.handedOn() : current.handedOn())
+			.withHandedTime((request.handedTime() != null) ? time(request.handedTime()) : current.handedTime())
+			.withStaffId((request.staffId() != null) ? staff(workspaceId, request.staffId()) : current.staffId())
+			.withCounterpart((request.counterpart() != null) ? request.counterpart() : current.counterpart())
+			.withNote((request.note() != null) ? request.note() : current.note())
+			.withDissent((request.dissent() != null) ? request.dissent() : current.dissent()));
+		Map<Long, HandoverLine> byId = existing.stream()
+			.collect(Collectors.toMap(HandoverLine::id, Function.identity()));
+		boolean followUp = current.kind() == HandoverKind.CHECK_OUT;
+		List<HandoverLineInput> added = new ArrayList<>();
+		for (LineCorrection change : request.lines()) {
+			if (change.id() == null) {
+				added.add(new HandoverLineInput(null, change.itemId(), change.label(), change.qty(),
+						change.condition(), change.outcome(), change.note(), null, null));
+				continue;
+			}
+			HandoverLine line = byId.get(change.id());
+			if (line == null) {
+				throw new BadRequestException("Line " + change.id() + " is not on handover " + id);
+			}
+			this.lines.update(ctx, refollow(corrected(workspaceId, line, change), followUp));
+		}
+		Map<Long, HandoverLine> baseline = followUp ? baseline(workspaceId, current.occupancyId()) : Map.of();
+		int position = existing.stream().mapToInt(HandoverLine::position).max().orElse(0);
+		for (HandoverLine line : build(workspaceId, saved, added, baseline)) {
+			this.lines.insert(ctx, line.withPosition(++position));
+		}
+		this.stays.record(ctx, StayEvent.of(current.occupancyId(), StayEventKind.HANDOVER_CORRECTED, current.placeId())
+			.withReason(request.reason())
+			.withHandoverId(id)
+			.withDetail(before));
+		return this.mapper
+			.toResponses(workspaceId, List.of(saved), this.lines.ofHandovers(workspaceId, List.of(id)))
+			.getFirst();
+	}
+
+	/**
+	 * Ghi người xử lý, hạn và ghi chú của một chênh lệch đang mở.
+	 * @throws ConflictException nếu mục không có chênh lệch đang mở, hoặc {@code version} đã khác
+	 */
+	@Transactional
+	public HandoverLineResponse followUp(WorkspaceContext ctx, long lineId, FollowUpRequest request) {
+		HandoverLine line = openLine(ctx.workspaceId(), lineId);
+		HandoverLine saved = this.lines.update(ctx, line.withVersion(request.version())
+			.withAssigneeId(staff(ctx.workspaceId(), request.assigneeId()))
+			.withDueOn(request.dueOn())
+			.withFollowNote(request.note()));
+		return this.mapper.toResponse(ctx.workspaceId(), saved);
+	}
+
+	/**
+	 * Đóng một chênh lệch: đã xử lý. Kết quả của biên bản giữ nguyên.
+	 * @throws ConflictException nếu mục không có chênh lệch đang mở, hoặc {@code version} đã khác
+	 * @throws BadRequestException nếu ngày xử lý sau hôm nay
+	 */
+	@Transactional
+	public HandoverLineResponse resolve(WorkspaceContext ctx, long lineId, ResolveRequest request) {
+		HandoverLine line = openLine(ctx.workspaceId(), lineId);
+		if (request.resolvedOn().isAfter(this.businessDate.today())) {
+			throw new BadRequestException("resolvedOn must not be after today");
+		}
+		HandoverLine saved = this.lines.update(ctx, line.withVersion(request.version())
+			.withFollowStatus(FollowStatus.RESOLVED)
+			.withResolution(request.resolution())
+			.withResolvedOn(request.resolvedOn())
+			.withResolvedById(staff(ctx.workspaceId(), request.resolvedById()))
+			.withResolvedAt(Instant.now(this.clock).truncatedTo(ChronoUnit.MILLIS)));
+		return this.mapper.toResponse(ctx.workspaceId(), saved);
+	}
+
+	private HandoverLine openLine(long workspaceId, long lineId) {
+		HandoverLine line = this.lines.findByIdForUpdate(workspaceId, lineId)
+			.orElseThrow(() -> NotFoundException.of("Handover line", lineId));
+		if (line.followStatus() != FollowStatus.OPEN) {
+			throw new ConflictException("Handover line " + lineId + " has no open follow-up");
+		}
+		return line;
+	}
+
+	/** Mục sau khi áp một đính chính; món và tên chỉ đổi ở mục không thuộc biên bản nhận. */
+	private HandoverLine corrected(long workspaceId, HandoverLine line, LineCorrection change) {
+		HandoverLine changed = line;
+		if (line.baselineLineId() == null && change.itemId() != null) {
+			Item item = this.items.get(workspaceId, change.itemId());
+			changed = changed.withItemId(item.id()).withLabel(item.name()).withItemCode(item.code());
+		}
+		else if (line.baselineLineId() == null && change.label() != null) {
+			changed = changed.withItemId(null).withItemCode(null).withLabel(change.label());
+		}
+		if (change.outcome() == LineOutcome.EXTRA && line.baselineLineId() != null) {
+			throw new BadRequestException("EXTRA is only for lines added at check-out");
+		}
+		return changed.withQty((change.qty() != null) ? change.qty() : line.qty())
+			.withConditionText((change.condition() != null) ? change.condition() : line.conditionText())
+			.withNote((change.note() != null) ? change.note() : line.note())
+			.withOutcome((change.outcome() != null) ? change.outcome() : line.outcome());
+	}
+
+	/** Mở theo dõi khi kết quả cần theo dõi mà chưa mở; bỏ theo dõi đang mở khi không còn cần (H10). */
+	private static HandoverLine refollow(HandoverLine line, boolean followUp) {
+		boolean needs = followUp && line.outcome().opensFollowUp();
+		if (needs && line.followStatus() == null) {
+			return line.withFollowStatus(FollowStatus.OPEN);
+		}
+		if (!needs && line.followStatus() == FollowStatus.OPEN) {
+			return line.withFollowStatus(null).withAssigneeId(null).withDueOn(null).withFollowNote(null);
+		}
+		return line;
+	}
+
+	/** Nội dung biên bản lúc này, để giữ lại trong nhật ký trước khi đính chính. */
+	private static Map<String, Object> snapshot(Handover handover, List<HandoverLine> lines) {
+		Map<String, Object> header = new LinkedHashMap<>();
+		header.put("handedOn", text(handover.handedOn()));
+		header.put("handedTime", handover.handedTime());
+		header.put("lastDay", text(handover.lastDay()));
+		header.put("staffId", handover.staffId());
+		header.put("counterpart", handover.counterpart());
+		header.put("note", handover.note());
+		header.put("dissent", handover.dissent());
+		List<Map<String, Object>> items = new ArrayList<>();
+		for (HandoverLine line : lines) {
+			Map<String, Object> item = new LinkedHashMap<>();
+			item.put("id", line.id());
+			item.put("position", line.position());
+			item.put("itemId", line.itemId());
+			item.put("label", line.label());
+			item.put("itemCode", line.itemCode());
+			item.put("expectedQty", line.expectedQty());
+			item.put("qty", line.qty());
+			item.put("condition", line.conditionText());
+			item.put("outcome", line.outcome().name());
+			item.put("note", line.note());
+			item.put("followStatus", (line.followStatus() != null) ? line.followStatus().name() : null);
+			items.add(item);
+		}
+		Map<String, Object> detail = new LinkedHashMap<>();
+		detail.put("handover", header);
+		detail.put("lines", items);
+		return detail;
+	}
+
+	private static String text(Object value) {
+		return (value != null) ? value.toString() : null;
 	}
 
 	/** Biên bản của một lượt: nhận trước trả, bản đã xác nhận trước nháp. */

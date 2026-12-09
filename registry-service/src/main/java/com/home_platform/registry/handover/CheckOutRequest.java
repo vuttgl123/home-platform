@@ -18,10 +18,12 @@ import jakarta.validation.constraints.Size;
  * @param handedTime giờ tiếp quản; trống là không ghi
  * @param dissent ý kiến bảo lưu của bên trả
  * @param lines mọi mục của biên bản nhận, kèm mục phát sinh
+ * @param prep đánh dấu địa điểm cần chuẩn bị; trống là không
  */
 public record CheckOutRequest(@NotNull Integer version, @NotNull LocalDate lastDay, @NotNull LocalDate handedOn,
 		LocalTime handedTime, Long staffId, @Size(max = 150) String counterpart, @Size(max = 1000) String note,
-		@Size(max = 1000) String dissent, @Valid List<@NotNull HandoverLineInput> lines) {
+		@Size(max = 1000) String dissent, @Valid List<@NotNull HandoverLineInput> lines,
+		@Valid PrepInput prep) {
 
 	public CheckOutRequest {
 		counterpart = Text.trimToNull(counterpart);

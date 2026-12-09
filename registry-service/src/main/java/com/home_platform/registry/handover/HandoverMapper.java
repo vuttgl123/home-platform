@@ -47,6 +47,13 @@ class HandoverMapper {
 			.toList();
 	}
 
+	HandoverLineResponse toResponse(long workspaceId, HandoverLine line) {
+		return toResponse(line, this.people.names(workspaceId, Stream.of(line.assigneeId(), line.resolvedById())
+			.filter(Objects::nonNull)
+			.distinct()
+			.toList()));
+	}
+
 	private static HandoverLineResponse toResponse(HandoverLine line, Map<Long, String> personNames) {
 		return new HandoverLineResponse(line.id(), line.position(), line.baselineLineId(), line.itemId(), line.label(),
 				line.itemCode(), line.expectedQty(), line.qty(), line.conditionText(), line.outcome(), line.note(),
