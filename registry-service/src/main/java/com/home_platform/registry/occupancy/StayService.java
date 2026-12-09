@@ -8,6 +8,8 @@ import java.util.stream.Stream;
 
 import com.home_platform.common.context.WorkspaceContext;
 import com.home_platform.common.web.BadRequestException;
+import com.home_platform.common.web.ConflictException;
+import com.home_platform.common.web.NotFoundException;
 import com.home_platform.registry.capacity.CapacityCheckResponse;
 import com.home_platform.registry.capacity.CapacityService;
 import com.home_platform.registry.person.PersonService;
@@ -72,6 +74,104 @@ public class StayService {
 						request.plannedEndDate(), request.previousId(), request.note()));
 		record(ctx, overCapacity(StayEvent.of(saved.id(), StayEventKind.PLANNED, saved.placeId())
 			.to(saved.startDate(), saved.endDate()), room, request.overCapacityReason()));
+		return saved;
+	}
+
+	/**
+	 * Khoá dòng lượt để đổi và kiểm {@code version} client đã đọc.
+	 * @throws NotFoundException nếu lượt không có hoặc đã xoá
+	 * @throws ConflictException {@code VERSION_CONFLICT} nếu {@code version} đã khác
+	 */
+	public Occupancy lock(long workspaceId, long id, int version) {
+		Occupancy current = lock(workspaceId, id);
+		if (current.version() != version) {
+			throw ConflictException.versionConflict("Occupancy", id);
+		}
+		return current;
+	}
+
+	/** Khoá dòng lượt, không kiểm {@code version} (lưu nháp biên bản không đổi dòng lượt). */
+	public Occupancy lock(long workspaceId, long id) {
+		return this.repository.findByIdForUpdate(workspaceId, id)
+			.orElseThrow(() -> NotFoundException.of("Occupancy", id));
+	}
+
+	/** Lượt có thể trả chỗ hôm nay: đã nhận chỗ, hoặc dòng ghi theo ngày đang ở (H8). */
+	public boolean canCheckOut(Occupancy row) {
+		LocalDate today = today();
+		return row.stage() == OccupancyStage.ACTIVE || (row.stage() == OccupancyStage.RECORDED
+				&& !row.startDate().isAfter(today) && (row.endDate() == null || !row.endDate().isBefore(today)));
+	}
+
+	/**
+	 * Kiểm điều kiện nhận chỗ (H8) của lượt chờ nhận {@code current} vào ngày {@code handedOn}. Nhận sớm
+	 * hơn lịch thì những ngày thêm phải còn chỗ (H7).
+	 * @return kết quả kiểm sức chứa của phần ngày thêm; {@code null} khi không nhận sớm
+	 * @throws ConflictException nếu lượt không chờ nhận, hay đã qua cả khoảng xếp (phải dời lịch trước)
+	 * @throws BadRequestException nếu {@code handedOn} sau hôm nay
+	 */
+	public CapacityCheckResponse requireCheckIn(long workspaceId, Occupancy current, LocalDate handedOn,
+			String overCapacityReason) {
+		if (current.stage() != OccupancyStage.PLANNED) {
+			throw new ConflictException("Occupancy " + current.id() + " is not waiting for check-in");
+		}
+		if (handedOn.isAfter(today())) {
+			throw new BadRequestException("handedOn must not be after today");
+		}
+		if (current.endDate() != null && handedOn.isAfter(current.endDate())) {
+			throw new ConflictException("The planned range has passed. Reschedule first");
+		}
+		this.occupancies.requireValidRange(workspaceId, current.personId(), current.placeId(), handedOn,
+				current.endDate(), current.id());
+		if (!handedOn.isBefore(current.startDate())) {
+			return null;
+		}
+		return this.capacity.requireRoom(workspaceId, current.placeId(), handedOn, current.startDate().minusDays(1),
+				current.id(), overCapacityReason);
+	}
+
+	/** Lượt thành đã nhận chỗ từ {@code handedOn}; ghi nhật ký kèm biên bản nhận. */
+	public Occupancy markCheckedIn(WorkspaceContext ctx, Occupancy current, LocalDate handedOn, long handoverId,
+			CapacityCheckResponse room, String overCapacityReason) {
+		Occupancy saved = this.repository.update(ctx,
+				current.withStage(OccupancyStage.ACTIVE).withStartDate(handedOn).withReturnReportedAt(null));
+		StayEvent event = StayEvent.of(current.id(), StayEventKind.CHECKED_IN, current.placeId())
+			.from(null, current.startDate(), current.endDate())
+			.to(handedOn, current.endDate())
+			.withHandoverId(handoverId);
+		record(ctx, (room != null) ? overCapacity(event, room, overCapacityReason) : event);
+		return saved;
+	}
+
+	/**
+	 * Kiểm điều kiện trả chỗ (H8): ngày ở cuối từ ngày nhận tới hôm nay, ngày tiếp quản từ ngày ở cuối
+	 * tới hôm nay.
+	 * @throws ConflictException nếu lượt không ở trạng thái trả được
+	 * @throws BadRequestException nếu ngày không hợp lệ
+	 */
+	public void requireCheckOut(long workspaceId, Occupancy current, LocalDate lastDay, LocalDate handedOn) {
+		if (!canCheckOut(current)) {
+			throw new ConflictException("Occupancy " + current.id() + " is not checked in");
+		}
+		LocalDate today = today();
+		if (lastDay.isBefore(current.startDate()) || lastDay.isAfter(today)) {
+			throw new BadRequestException("lastDay must be between the check-in day and today");
+		}
+		if (handedOn.isBefore(lastDay) || handedOn.isAfter(today)) {
+			throw new BadRequestException("handedOn must be between lastDay and today");
+		}
+		this.occupancies.requireValidRange(workspaceId, current.personId(), current.placeId(), current.startDate(),
+				lastDay, current.id());
+	}
+
+	/** Lượt thành đã trả chỗ, ngày ở cuối {@code lastDay}; ghi nhật ký kèm biên bản trả. */
+	public Occupancy markCheckedOut(WorkspaceContext ctx, Occupancy current, LocalDate lastDay, long handoverId) {
+		Occupancy saved = this.repository.update(ctx,
+				current.withStage(OccupancyStage.ENDED).withEndDate(lastDay).withReviewOn(null));
+		record(ctx, StayEvent.of(current.id(), StayEventKind.CHECKED_OUT, current.placeId())
+			.from(null, current.startDate(), current.endDate())
+			.to(current.startDate(), lastDay)
+			.withHandoverId(handoverId));
 		return saved;
 	}
 
