@@ -7,10 +7,10 @@ import { ItemPage, ItemsPage, PersonItemsTab, PlaceItemsTab, type ItemTabSlots }
 import { MaintenanceTab } from '@/features/maintenance'
 import { PeoplePage, PersonPage, PlaceOccupantsTab, type PersonTabSlots, type PlanStaySlot } from '@/features/people'
 import { PersonOwnershipsTab, PlaceOwnersTab } from '@/features/ownership'
-import { PlacePage, PlacesPage, type PlaceTabSlots } from '@/features/places'
+import { PlacePage, PlacesPage, type PlacePrepSlots, type PlaceTabSlots } from '@/features/places'
 import { PlacePrintPage } from '@/features/print'
 import { ImportPage } from '@/features/imports'
-import { PlanStayButton, StayPage } from '@/features/stays'
+import { PlanStayButton, PrepFlagButton, PrepPanel, StayPage } from '@/features/stays'
 import { TodosPage } from '@/features/todos'
 import { VacanciesPage } from '@/features/vacancies'
 
@@ -31,6 +31,12 @@ const placeTabs: PlaceTabSlots = {
   ),
   items: (ws, place) => <PlaceItemsTab ws={ws} place={place} />,
   photos: (ws, place) => <PlacePhotosTab ws={ws} place={place} />,
+}
+
+/** Phần "Cần chuẩn bị" của trang địa điểm (nghiệp vụ lượt). */
+const placePrep: PlacePrepSlots = {
+  action: (ws, place) => <PrepFlagButton ws={ws} place={{ id: place.id, name: place.name }} />,
+  panel: (ws, place) => <PrepPanel ws={ws} placeId={place.id} />,
 }
 
 /** Các tab của trang một người thuộc nghiệp vụ khác; trang người không nhập các feature đó. */
@@ -68,7 +74,7 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <WorkspaceHomePage /> },
               { path: 'places', element: <PlacesPage /> },
-              { path: 'places/:placeId', element: <PlacePage tabs={placeTabs} /> },
+              { path: 'places/:placeId', element: <PlacePage tabs={placeTabs} prep={placePrep} /> },
               { path: 'todos', element: <TodosPage /> },
               { path: 'people', element: <PeoplePage /> },
               { path: 'people/:personId', element: <PersonPage tabs={personTabs} planStay={planStayForPerson} /> },

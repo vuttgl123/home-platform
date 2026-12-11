@@ -9,6 +9,7 @@ import { Stack } from '@/components/page/Stack'
 import { RELATION_LABEL, STAGE_LABEL, STAGE_TONE, StayStageBadge, StayWarnings, stayPath } from '@/features/people'
 import { formatDate, formatDateTime } from '@/lib/format'
 
+import { DocumentsSection } from '../components/DocumentsSection'
 import { HandoverSection } from '../components/HandoverSection'
 import { StayActions } from '../components/StayActions'
 import { StayEvents } from '../components/StayEvents'
@@ -16,7 +17,7 @@ import { formatRange } from '../labels'
 import { useStay } from '../queries'
 import type { Stay } from '../types'
 
-/** Trang `/w/:workspaceId/stays/:occupancyId`: một lượt cư trú, giai đoạn, cảnh báo, ngày, nhật ký và biên bản (spec Đợt 13, mục 5). */
+/** Trang `/w/:workspaceId/stays/:occupancyId`: một lượt cư trú, giai đoạn, cảnh báo, ngày, giấy tờ, nhật ký và biên bản (spec Đợt 13, mục 5). */
 export function StayPage() {
   const { workspaceId = '', occupancyId } = useParams()
   return (
@@ -100,6 +101,7 @@ function StayView({ ws, stay }: { ws: string; stay: Stay }) {
             ]}
           />
         </InfoCard>
+        <DocumentsSection ws={ws} occupancyId={stay.id} />
         <StayEvents ws={ws} stayId={stay.id} />
       </InfoGrid>
       <HandoverSection ws={ws} stay={stay} />

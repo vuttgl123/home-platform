@@ -78,7 +78,19 @@ export function mockStayBackend(options: {
   const documents = (options.documents ?? []).map(documentFixture)
   const preps = (options.preps ?? []).map(prepFixture)
   const writes: StayWrite[] = []
+  /** Các lần đọc điều kiện cần chuẩn bị (đường dẫn kèm query), để test biết danh sách đã tải. */
+  const requests: string[] = []
   let nextId = 8000
+
+  /** Các trường của giấy tờ từ thân request; trường trống là `null`. */
+  const documentFields = (body: Record<string, unknown>): Partial<StayDocument> => ({
+    docType: body.docType as string,
+    refNo: text(body.refNo),
+    validFrom: text(body.validFrom),
+    validUntil: text(body.validUntil),
+    deposit: text(body.deposit),
+    note: text(body.note),
+  })
 
   const hasDraftCheckOut = (id: string) => handovers.some((h) => h.occupancyId === id && h.kind === 'CHECK_OUT' && h.status === 'DRAFT')
 
@@ -317,8 +329,84 @@ export function mockStayBackend(options: {
       return HttpResponse.json(page((options.items ?? []).map(itemDetail).filter((item) => item.placeId === placeId)))
     }),
     http.get('/api/registry/places/:id/prep', ({ params, request }) => {
-      const all = new URL(request.url).searchParams.get('all') === 'true'
+      const url = new URL(request.url)
+      requests.push(`${url.pathname.replace('/api/registry', '')}${url.search}`)
+      const all = url.searchParams.get('all') === 'true'
       return HttpResponse.json(preps.filter((p) => p.placeId === params.id && (all || p.clearedOn == null)))
+    }),
+    http.post('/api/registry/places/:id/prep', async ({ request, params }) => {
+      const body = await record(request)
+      const assigneeId = text(body.assigneeId)
+      const created = prepFixture({
+        id: String(nextId++),
+        placeId: params.id as string,
+        reason: body.reason as string,
+        dueOn: text(body.dueOn),
+        assigneeId,
+        assigneeName: assigneeId && (options.names?.[assigneeId] ?? `Người ${assigneeId}`),
+        createdAt: `${today}T03:00:00Z`,
+      })
+      preps.push(created)
+      return HttpResponse.json(created, { status: 201 })
+    }),
+    http.post('/api/registry/place-preps/:id/clear', async ({ request, params }) => {
+      const body = await record(request)
+      const index = preps.findIndex((p) => p.id === params.id)
+      if (index < 0) return notFound('Place prep', params.id as string)
+      const prep = preps[index]
+      if (prep.version !== body.version) return conflict(`Place prep ${prep.id} was changed by someone else`, 'VERSION_CONFLICT')
+      if (prep.clearedOn != null) return conflict(`Place prep ${prep.id} is already cleared`, 'CLEARED')
+      const clearedById = text(body.clearedById)
+      const cleared = {
+        ...prep,
+        clearedOn: body.clearedOn as string,
+        clearNote: text(body.note),
+        clearedById,
+        clearedByName: clearedById && (options.names?.[clearedById] ?? `Người ${clearedById}`),
+        clearedAt: `${today}T03:00:00Z`,
+        version: prep.version + 1,
+      }
+      preps[index] = cleared
+      return HttpResponse.json(cleared)
+    }),
+    http.post('/api/registry/occupancies/:id/documents', async ({ request, params }) => {
+      const body = await record(request)
+      const created = documentFixture({ ...documentFields(body), id: String(nextId++), occupancyId: params.id as string })
+      documents.push(created)
+      return HttpResponse.json(created, { status: 201 })
+    }),
+    http.put('/api/registry/stay-documents/:id', async ({ request, params }) => {
+      const body = await record(request)
+      const index = documents.findIndex((d) => d.id === params.id)
+      if (index < 0) return notFound('Stay document', params.id as string)
+      if (documents[index].version !== body.version) return conflict('Stay document was changed by someone else', 'VERSION_CONFLICT')
+      documents[index] = { ...documents[index], ...documentFields(body), version: documents[index].version + 1 }
+      return HttpResponse.json(documents[index])
+    }),
+    http.post('/api/registry/stay-documents/:id/renew', async ({ request, params }) => {
+      const body = await record(request)
+      const index = documents.findIndex((d) => d.id === params.id)
+      if (index < 0) return notFound('Stay document', params.id as string)
+      const old = documents[index]
+      if (old.version !== body.version) return conflict('Stay document was changed by someone else', 'VERSION_CONFLICT')
+      if (old.replacedBy != null) return conflict(`Stay document ${old.id} is already renewed`, 'RENEWED')
+      const created = documentFixture({ ...documentFields(body), id: String(nextId++), occupancyId: old.occupancyId })
+      documents[index] = { ...old, replacedBy: created.id, version: old.version + 1 }
+      documents.push(created)
+      return HttpResponse.json(created, { status: 201 })
+    }),
+    http.delete('/api/registry/stay-documents/:id', ({ request, params }) => {
+      const url = new URL(request.url)
+      writes.push({ method: 'DELETE', path: url.pathname.replace('/api/registry', ''), body: null })
+      const index = documents.findIndex((d) => d.id === params.id)
+      if (index < 0) return notFound('Stay document', params.id as string)
+      if (String(documents[index].version) !== url.searchParams.get('version')) {
+        return conflict('Stay document was changed by someone else', 'VERSION_CONFLICT')
+      }
+      const [removed] = documents.splice(index, 1)
+      // Xoá một dòng gia hạn thì dòng nó đã thay lại thành hiện hành (như backend).
+      for (const [i, d] of documents.entries()) if (d.replacedBy === removed.id) documents[i] = { ...d, replacedBy: null }
+      return new HttpResponse(null, { status: 204 })
     }),
     change('check-in', ['PLANNED'], (stay, body) => {
       if (preps.some((p) => p.placeId === stay.placeId && p.clearedOn == null)) {
@@ -520,5 +608,5 @@ export function mockStayBackend(options: {
     return notFound('Handover line', id)
   }
 
-  return { stays, events, handovers, documents, preps, writes, view }
+  return { stays, events, handovers, documents, preps, writes, requests, view }
 }
