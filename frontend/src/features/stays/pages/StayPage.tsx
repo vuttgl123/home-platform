@@ -9,6 +9,7 @@ import { Stack } from '@/components/page/Stack'
 import { RELATION_LABEL, STAGE_LABEL, STAGE_TONE, StayStageBadge, StayWarnings, stayPath } from '@/features/people'
 import { formatDate, formatDateTime } from '@/lib/format'
 
+import { StayActions } from '../components/StayActions'
 import { StayEvents } from '../components/StayEvents'
 import { formatRange } from '../labels'
 import { useStay } from '../queries'
@@ -38,6 +39,7 @@ function StayView({ ws, stay }: { ws: string; stay: Stay }) {
           { label: stay.personFullName, to: `/w/${ws}/people/${stay.personId}` },
         ]}
         title={`Lượt ở ${stay.placeName}`}
+        actions={<StayActions ws={ws} stay={stay} />}
         facts={[
           { label: 'Giai đoạn', value: <ToneBadge tone={STAGE_TONE[stay.stage]}>{STAGE_LABEL[stay.stage]}</ToneBadge> },
           // Dòng ghi theo ngày không có giai đoạn thật: trạng thái của nó suy ra từ ngày.

@@ -20,11 +20,12 @@ export {
 } from './labels'
 export { PeoplePage } from './pages/PeoplePage'
 export { PersonPage } from './pages/PersonPage'
-export type { PersonTabSlots } from './pages/PersonPage'
+export type { PersonTabSlots, PlanStaySlot } from './pages/PersonPage'
 export {
   occupancyKeys,
   personKeys,
   refreshOccupancies,
+  useCapacityCheck,
   useOccupanciesAtPlace,
   usePerson,
   usePersonQuickFind,

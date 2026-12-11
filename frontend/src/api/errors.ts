@@ -17,6 +17,8 @@ export class ApiError extends Error {
   readonly requestId: string | null
   /** Mã máy đọc của lỗi, nếu backend gửi, ví dụ `VERSION_CONFLICT`. */
   readonly code: string | null
+  /** Các trường khác của Problem Details, ví dụ `peak`, `fullRanges` của 409 `OVER_CAPACITY`. */
+  readonly properties: Record<string, unknown>
 
   constructor(
     status: number,
@@ -26,6 +28,7 @@ export class ApiError extends Error {
       formErrors?: string[]
       requestId?: string | null
       code?: string | null
+      properties?: Record<string, unknown>
     } = {},
   ) {
     super(detail)
@@ -36,6 +39,7 @@ export class ApiError extends Error {
     this.formErrors = extra.formErrors ?? []
     this.requestId = extra.requestId ?? null
     this.code = extra.code ?? null
+    this.properties = extra.properties ?? {}
   }
 
   /**
@@ -79,7 +83,8 @@ export class ApiError extends Error {
     const requestId = typeof body.requestId === 'string' ? body.requestId : null
     const code = typeof body.code === 'string' ? body.code : null
     const detail = code === 'BUSY' ? BUSY_MESSAGE : body.detail
-    return new ApiError(status, detail, { fieldErrors, formErrors, requestId, code })
+    const properties = Object.fromEntries(Object.entries(body).filter(([key]) => !PROBLEM_FIELDS.has(key)))
+    return new ApiError(status, detail, { fieldErrors, formErrors, requestId, code, properties })
   }
 
   /** Request không tới được máy chủ: mất mạng, hoặc backend đang tắt. */
@@ -87,6 +92,9 @@ export class ApiError extends Error {
     return new ApiError(0, 'Không kết nối được máy chủ')
   }
 }
+
+/** Các trường của Problem Details mà `ApiError` đã đọc riêng. */
+const PROBLEM_FIELDS = new Set(['type', 'title', 'status', 'detail', 'instance', 'errors', 'requestId', 'code'])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null

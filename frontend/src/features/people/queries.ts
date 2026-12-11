@@ -242,7 +242,8 @@ export function usePersonQuickFind(ws: string, term: string) {
 
 /**
  * Kiểm tra sức chứa cho khoảng ngày đang nhập, 300 ms sau lần đổi cuối. Chỉ chạy khi đã có địa
- * điểm và ngày bắt đầu, và ngày kết thúc (nếu có) không đứng trước ngày bắt đầu.
+ * điểm và ngày bắt đầu, và ngày kết thúc (nếu có) không đứng trước ngày bắt đầu. Trong lúc chờ câu
+ * trả lời cho khoảng mới, giữ câu trả lời trước của cùng địa điểm, để cảnh báo không chớp tắt.
  */
 export function useCapacityCheck(ws: string, placeId: string | null, range: CapacityRange) {
   // Debounce từng giá trị, không debounce cả object: form tạo object mới mỗi lần render, và một
@@ -255,6 +256,7 @@ export function useCapacityCheck(ws: string, placeId: string | null, range: Capa
     queryKey: ['places', ws, 'capacity-check', placeId, startDate, endDate ?? '', excludeOccupancyId ?? ''],
     queryFn: () => checkCapacity(ws, placeId!, { startDate, endDate, excludeOccupancyId }),
     enabled: valid,
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[3] === placeId ? previous : undefined),
   })
 }
 

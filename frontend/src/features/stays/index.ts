@@ -1,4 +1,5 @@
 export { StayPage } from './pages/StayPage'
+export { PlanStayButton } from './components/PlanStayButton'
 export { EVENT_LABEL, formatRange } from './labels'
 export {
   refreshStay,
