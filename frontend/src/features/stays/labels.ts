@@ -1,6 +1,7 @@
+import type { Tone } from '@/components/data/tones'
 import { formatDate } from '@/lib/format'
 
-import type { StayEventKind } from './types'
+import type { HandoverKind, LineOutcome, StayEventKind } from './types'
 
 /** Thao tác trong nhật ký lượt (spec Đợt 13, H8, H11). */
 export const EVENT_LABEL: Record<StayEventKind, string> = {
@@ -17,6 +18,34 @@ export const EVENT_LABEL: Record<StayEventKind, string> = {
   CORRECTED: 'Đính chính ngày',
   HANDOVER_CORRECTED: 'Đính chính biên bản',
 }
+
+/** Biên bản theo loại (H9). */
+export const HANDOVER_KIND_LABEL: Record<HandoverKind, string> = {
+  CHECK_IN: 'Biên bản nhận',
+  CHECK_OUT: 'Biên bản trả',
+}
+
+/** Kết quả đối chiếu một mục của biên bản trả (H9). */
+export const OUTCOME_LABEL: Record<LineOutcome, string> = {
+  OK: 'Đủ',
+  MISSING: 'Thiếu',
+  DAMAGED: 'Hỏng',
+  REPLACED: 'Thay thế',
+  UNVERIFIED: 'Chưa đối chiếu được',
+  EXTRA: 'Phát sinh',
+}
+
+export const OUTCOME_TONE: Record<LineOutcome, Tone> = {
+  OK: 'success',
+  MISSING: 'danger',
+  DAMAGED: 'danger',
+  REPLACED: 'info',
+  UNVERIFIED: 'warning',
+  EXTRA: 'neutral',
+}
+
+/** Kết quả mở theo dõi chênh lệch khi trả chỗ (H10). */
+export const FOLLOWED_OUTCOMES: readonly LineOutcome[] = ['MISSING', 'DAMAGED', 'UNVERIFIED']
 
 /**
  * Một khoảng ngày để đọc: "15/12/2026 – 20/12/2026", "từ 15/12/2026" khi chưa có ngày cuối, "tới

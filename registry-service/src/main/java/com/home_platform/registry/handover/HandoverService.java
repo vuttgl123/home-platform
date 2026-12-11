@@ -390,7 +390,7 @@ public class HandoverService {
 	/**
 	 * Các mục của biên bản {@code handover} từ dữ liệu gửi lên. Mục của biên bản nhận lấy tên, món và số
 	 * lượng gốc từ dòng gốc; món trong kho lấy tên, mã hiện tại. Chênh lệch chỉ mở theo dõi ở biên bản
-	 * trả đã xác nhận (H10).
+	 * trả đã xác nhận (H10); nháp trả vẫn giữ người xử lý và hạn đã nhập.
 	 */
 	private List<HandoverLine> build(long workspaceId, Handover handover, List<HandoverLineInput> inputs,
 			Map<Long, HandoverLine> baseline) {
@@ -435,12 +435,13 @@ public class HandoverService {
 					throw new BadRequestException("Each line needs a check-in line, an item or a label");
 				}
 			}
-			boolean opens = followUp && line.outcome().opensFollowUp();
+			// Nháp trả cũng giữ người xử lý và hạn để soạn tiếp; chỉ bản đã xác nhận mới mở theo dõi.
+			boolean followed = handover.kind() == HandoverKind.CHECK_OUT && line.outcome().opensFollowUp();
 			built.add(line.withConditionText(input.condition())
 				.withNote(input.note())
-				.withFollowStatus(opens ? FollowStatus.OPEN : null)
-				.withAssigneeId(opens ? staff(workspaceId, input.assigneeId()) : null)
-				.withDueOn(opens ? input.dueOn() : null));
+				.withFollowStatus((followUp && followed) ? FollowStatus.OPEN : null)
+				.withAssigneeId(followed ? staff(workspaceId, input.assigneeId()) : null)
+				.withDueOn(followed ? input.dueOn() : null));
 		}
 		return built;
 	}

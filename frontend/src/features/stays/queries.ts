@@ -163,12 +163,20 @@ export function useCheckOut(ws: string) {
   return useStayWrite(ws, ({ id, body }: On<CheckOutBody>) => checkOut(ws, id, body))
 }
 
-/** Nháp không đổi lượt, nhưng đổi cảnh báo "Chờ xác minh trả" và việc cần làm. */
+/**
+ * Nháp không đổi lượt, nhưng đổi cảnh báo "Chờ xác minh trả" và việc cần làm. Nháp mới vào ngay danh sách
+ * biên bản, để mở lại form lúc danh sách còn đang tải lại vẫn soạn tiếp đúng nháp (và đúng `version`).
+ */
 export function useSaveHandoverDraft(ws: string) {
   const queryClient = useQueryClient()
   return useMutation<Handover, ApiError, { id: string; kind: HandoverKind; body: HandoverDraftBody }>({
     mutationFn: ({ id, kind, body }) => saveHandoverDraft(ws, id, kind, body),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: occupancyKeys.all(ws) }),
+    onSuccess: (draft) => {
+      queryClient.setQueryData<Handover[]>(stayKeys.handovers(ws, draft.occupancyId), (old) =>
+        old ? [...old.filter((h) => !(h.kind === draft.kind && h.status === 'DRAFT')), draft] : old,
+      )
+      void queryClient.invalidateQueries({ queryKey: occupancyKeys.all(ws) })
+    },
   })
 }
 

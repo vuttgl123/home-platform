@@ -26,6 +26,8 @@ import {
   ReportReturnDialog,
   RescheduleDialog,
 } from './ChangeStayDialogs'
+import { CheckInDialog } from './CheckInDialog'
+import { CheckOutDialog } from './CheckOutDialog'
 
 type Dialog = 'check-in' | 'check-out' | 'reschedule' | 'extend' | 'contact' | 'report-return' | 'cancel' | 'reinstate' | 'move' | 'correct'
 
@@ -77,6 +79,8 @@ export function StayActions({ ws, stay }: { ws: string; stay: Stay }) {
         </Button>
       )}
       {menu.length > 0 && <ActionMenu label="Thao tác khác" variant="page" groups={menu} />}
+      {primary?.dialog === 'check-in' && <CheckInDialog {...shared} open={dialog === 'check-in'} />}
+      {primary?.dialog === 'check-out' && <CheckOutDialog {...shared} open={dialog === 'check-out'} />}
       <RescheduleDialog {...shared} open={dialog === 'reschedule'} />
       <ExtendDialog {...shared} open={dialog === 'extend'} />
       <ContactDialog {...shared} open={dialog === 'contact'} />

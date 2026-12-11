@@ -175,6 +175,23 @@ class HandoverIT extends HandoverTestData {
 	}
 
 	@Test
+	void draftKeepsWhoFollowsUp() throws Exception {
+		long stay = activeWithKeysAndKettle();
+		List<String> baseline = baselineLineIds(stay);
+		String lines = """
+				[{"baselineLineId": "%s", "qty": 1, "outcome": "MISSING", "assigneeId": "%d", "dueOn": "%s"},
+				 {"baselineLineId": "%s", "qty": 1}]"""
+			.formatted(baseline.get(0), this.hung, this.today.plusDays(3), baseline.get(1));
+
+		draft(stay, null, lines).andExpect(status().isOk())
+			.andExpect(jsonPath("$.lines[0].followStatus").doesNotExist())
+			.andExpect(jsonPath("$.lines[0].assigneeId").value(String.valueOf(this.hung)))
+			.andExpect(jsonPath("$.lines[0].assigneeName").value("Hùng"))
+			.andExpect(jsonPath("$.lines[0].dueOn").value(this.today.plusDays(3).toString()))
+			.andExpect(jsonPath("$.lines[1].assigneeId").doesNotExist());
+	}
+
+	@Test
 	void draftCanBeDiscarded() throws Exception {
 		long stay = planned(this.room, this.binh, this.today, this.today.plusDays(3));
 		String draft = body(this.mvc.perform(asA(put("/occupancies/" + stay + "/handovers/CHECK_IN/draft"))
