@@ -1,0 +1,70 @@
+package com.home_platform.registry.work;
+
+import java.util.List;
+
+import com.home_platform.common.context.WorkspaceContext;
+import com.home_platform.common.web.CursorPage;
+import com.home_platform.common.web.CursorRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/work-items")
+class WorkController {
+
+	private final WorkService service;
+
+	WorkController(WorkService service) {
+		this.service = service;
+	}
+
+	@GetMapping
+	CursorPage<WorkView> listWorkItems(WorkspaceContext ctx, @RequestParam(required = false) WorkStatus status,
+			@RequestParam(required = false) Long personId, @RequestParam(required = false) String source,
+			@RequestParam(defaultValue = "false") boolean attention,
+			@RequestParam(defaultValue = "false") boolean includeClosed, CursorRequest page) {
+		return this.service.list(ctx, status, personId, source, attention, includeClosed, page);
+	}
+
+	@PostMapping
+	@ResponseStatus(HttpStatus.CREATED)
+	WorkView createWorkItem(WorkspaceContext ctx, @Valid @RequestBody WorkRequests.CreateWork request) {
+		return this.service.create(ctx, request);
+	}
+
+	@GetMapping("/{id}")
+	WorkView getWorkItem(WorkspaceContext ctx, @PathVariable long id) {
+		return this.service.get(ctx, id);
+	}
+
+	@GetMapping("/{id}/events")
+	List<WorkEvent> listWorkEvents(WorkspaceContext ctx, @PathVariable long id) {
+		return this.service.history(ctx.workspaceId(), id);
+	}
+
+	@PostMapping("/{id}/actions")
+	WorkView updateWorkItem(WorkspaceContext ctx, @PathVariable long id, @Valid @RequestBody WorkRequests.Change request) {
+		return this.service.change(ctx, id, request);
+	}
+
+	@GetMapping("/responsibilities")
+	List<WorkSourceRepository.Responsibility> listWorkResponsibilities(WorkspaceContext ctx) {
+		return this.service.responsibilities(ctx.workspaceId());
+	}
+
+	@PutMapping("/responsibilities/{placeId}")
+	List<WorkSourceRepository.Responsibility> assignWorkResponsibility(WorkspaceContext ctx, @PathVariable long placeId,
+			@Valid @RequestBody WorkRequests.ResponsibilityUpdate request) {
+		return this.service.assignRoom(ctx, placeId, request);
+	}
+
+}

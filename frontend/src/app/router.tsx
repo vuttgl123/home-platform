@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router'
 import { ActivityPage, TrashPage } from '@/features/activity'
 import { CatalogPage } from '@/features/catalog'
 import { CostsPage } from '@/features/costs'
+import { InventoryDetailPage, InventoryListPage, LabelsPage, ScanPage } from '@/features/inventory'
 import { ItemPage, ItemsPage, PersonItemsTab, PlaceItemsTab, type ItemTabSlots } from '@/features/items'
 import { MaintenanceTab } from '@/features/maintenance'
 import { PeoplePage, PersonPage, PlaceOccupantsTab, type PersonTabSlots, type PlanStaySlot } from '@/features/people'
@@ -13,6 +14,7 @@ import { ImportPage } from '@/features/imports'
 import { PlanStayButton, PrepFlagButton, PrepPanel, StayPage } from '@/features/stays'
 import { TodosPage } from '@/features/todos'
 import { VacanciesPage } from '@/features/vacancies'
+import { WorkDetailPage, WorkPage } from '@/features/work'
 
 import { AppLayout } from './layout/AppLayout'
 import { PersonPhotosTab } from './photos/PersonPhotosTab'
@@ -76,6 +78,8 @@ export const routes: RouteObject[] = [
               { path: 'places', element: <PlacesPage /> },
               { path: 'places/:placeId', element: <PlacePage tabs={placeTabs} prep={placePrep} /> },
               { path: 'todos', element: <TodosPage /> },
+              { path: 'work', element: <WorkPage /> },
+              { path: 'work/:id', element: <WorkDetailPage /> },
               { path: 'people', element: <PeoplePage /> },
               { path: 'people/:personId', element: <PersonPage tabs={personTabs} planStay={planStayForPerson} /> },
               { path: 'stays/:occupancyId', element: <StayPage /> },
@@ -83,6 +87,10 @@ export const routes: RouteObject[] = [
               { path: 'items', element: <ItemsPage /> },
               { path: 'items/:itemId', element: <ItemPage tabs={itemTabs} /> },
               { path: 'costs', element: <CostsPage /> },
+              { path: 'inventories', element: <InventoryListPage /> },
+              { path: 'inventories/labels', element: <LabelsPage /> },
+              { path: 'inventories/scan', element: <ScanPage /> },
+              { path: 'inventories/:id', element: <InventoryDetailPage /> },
               { path: 'catalog', element: <CatalogPage /> },
               { path: 'import', element: <ImportPage /> },
               { path: 'activity', element: <ActivityPage /> },

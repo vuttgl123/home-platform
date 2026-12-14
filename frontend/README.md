@@ -242,6 +242,12 @@ Thiết kế: `docs/superpowers/specs/2026-11-25-capacity-and-vacancies-design.m
 - **Chỗ trống** giữ khoảng tìm trong URL bằng `from` và `to`. Cột “Đang ở” đếm người hiện diện hôm nay. Cột “Có thể xếp” tính số suất còn trong suốt khoảng tìm. Nút Xếp người điền sẵn khoảng ngày vào form Xếp chỗ khi đang lọc theo ngày.
 - **Vận hành cư trú** trên Tổng quan đọc `stays` từ `GET /overview`. Năm số liệu mở bộ lọc tương ứng trên Việc cần làm. Khối này xuất hiện khi registry trả trường `stays`.
 
+## Theo dõi việc và kiểm kê
+
+- Mở **Việc cần làm → Theo dõi xử lý** để phân công, nhắc lại, chuyển giao có xác nhận và tra lịch sử. **Phân công theo địa điểm** đặt đầu mối mặc định cho các việc phát sinh sau đó. **Cần chú ý** đưa việc quá hạn, cản bàn giao, chờ tiếp nhận và tới mốc nhắc vào danh sách theo dõi.
+- Mở **Kiểm kê → Mở đợt kiểm** để chọn phòng, người kiểm và người duyệt. Tại từng phòng, xác nhận vị trí trước khi đếm. Tra mã bằng camera hoặc bằng mã hiện hành. Số lượng, tình trạng và nơi thực thấy chỉ được ghi khi xác nhận trên form. Chốt đợt vẫn giữ các mục chưa kiểm để đối chiếu.
+- **In tem QR** hỗ trợ chọn địa điểm hoặc tầng và lọc theo nhóm đồ, với khổ A4 hoặc cuộn 62 mm. Camera cần quyền trình duyệt trên HTTPS hoặc localhost. Form tra mã vẫn dùng được nếu thiết bị không cấp quyền camera.
+
 ## Ảnh
 
 Thiết kế: `docs/superpowers/specs/2026-11-25-photos-design.md`.

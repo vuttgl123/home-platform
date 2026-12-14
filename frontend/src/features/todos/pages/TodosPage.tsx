@@ -1,6 +1,7 @@
 import { ListChecksIcon } from 'lucide-react'
 import { useParams, useSearchParams } from 'react-router'
 
+import { ButtonLink } from '@/components/common/ButtonLink'
 import { CursorListView } from '@/components/data/CursorListView'
 import { FilterChips } from '@/components/data/FilterChips'
 import { RowList } from '@/components/data/RowList'
@@ -28,7 +29,8 @@ export function TodosPage() {
 
   return (
     <Stack>
-      <PageHeader title="Việc cần làm" description="Những thứ cần để ý trong không gian này, việc gấp nhất trước." />
+      <PageHeader title="Việc cần làm" description="Những thứ cần để ý trong không gian này, việc gấp nhất trước."
+        actions={<ButtonLink to={`/w/${workspaceId}/work`} variant="outline">Theo dõi xử lý</ButtonLink>} />
       <FilterChips
         label="Loại"
         any="Tất cả"
@@ -44,7 +46,7 @@ export function TodosPage() {
         {(todos) => (
           <RowList>
             {todos.map((todo) => (
-              <TodoRow key={todo.id} ws={workspaceId} todo={todo} />
+              <TodoRow key={todo.id} ws={workspaceId} todo={todo} showWorkLink />
             ))}
           </RowList>
         )}

@@ -1,0 +1,62 @@
+CREATE TABLE reg_work_scope (
+    workspace_id BIGINT NOT NULL PRIMARY KEY
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE reg_work_item (
+    workspace_id BIGINT NOT NULL,
+    id BIGINT NOT NULL,
+    source_key VARCHAR(160) NULL,
+    incident_key VARCHAR(160) NULL,
+    title VARCHAR(200) NOT NULL,
+    subject_type VARCHAR(16) NOT NULL,
+    subject_id BIGINT NOT NULL,
+    expected_result VARCHAR(500) NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    coordinator_id BIGINT NULL,
+    assignee_id BIGINT NULL,
+    proposed_assignee_id BIGINT NULL,
+    due_on DATE NOT NULL,
+    source_due_on DATE NULL,
+    remind_on DATE NULL,
+    repeat_days INT NULL,
+    cycle_days INT NULL,
+    next_step VARCHAR(500) NULL,
+    blocking_prep_id BIGINT NULL,
+    result VARCHAR(500) NULL,
+    resolved_on DATE NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+    created_by BIGINT NOT NULL,
+    updated_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+    updated_by BIGINT NOT NULL,
+    version INT NOT NULL DEFAULT 1,
+    deleted_at DATETIME(3) NULL,
+    PRIMARY KEY (workspace_id, id),
+    UNIQUE KEY uk_reg_work_source (workspace_id, source_key),
+    UNIQUE KEY uk_reg_work_incident (workspace_id, incident_key),
+    KEY idx_reg_work_status_due (workspace_id, status, due_on, id),
+    KEY idx_reg_work_blocker (workspace_id, blocking_prep_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE reg_work_event (
+    workspace_id BIGINT NOT NULL,
+    id BIGINT NOT NULL,
+    work_id BIGINT NOT NULL,
+    action VARCHAR(28) NOT NULL,
+    reason VARCHAR(500) NOT NULL,
+    previous_due_on DATE NULL,
+    due_on DATE NULL,
+    previous_assignee_id BIGINT NULL,
+    assignee_id BIGINT NULL,
+    status VARCHAR(24) NOT NULL,
+    observed_on DATE NULL,
+    evidence_id BIGINT NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+    created_by BIGINT NOT NULL,
+    updated_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+    updated_by BIGINT NOT NULL,
+    version INT NOT NULL DEFAULT 1,
+    deleted_at DATETIME(3) NULL,
+    PRIMARY KEY (workspace_id, id),
+    KEY idx_reg_work_event_log (workspace_id, work_id, id),
+    CONSTRAINT fk_reg_work_event_item FOREIGN KEY (workspace_id, work_id) REFERENCES reg_work_item (workspace_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

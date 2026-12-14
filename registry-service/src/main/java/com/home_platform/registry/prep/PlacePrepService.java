@@ -101,6 +101,16 @@ public class PlacePrepService {
 		return responses(workspaceId, List.of(saved)).getFirst();
 	}
 
+	/** Mở lại một điều kiện đã xác nhận nhầm để chặn nhận chỗ cho tới khi phòng thực sự sẵn sàng. */
+	@Transactional
+	public void reopen(WorkspaceContext ctx, long id) {
+		PlacePrep row = this.repository.findByIdForUpdate(ctx.workspaceId(), id)
+			.orElseThrow(() -> NotFoundException.of("Place prep", id));
+		if (row.clearedOn() != null) {
+			this.repository.update(ctx, row.withClearedOn(null).withClearNote(null).withClearedById(null).withClearedAt(null));
+		}
+	}
+
 	private void requirePerson(long workspaceId, Long personId) {
 		if (personId != null) {
 			this.people.get(workspaceId, personId);

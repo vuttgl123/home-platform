@@ -353,6 +353,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inventories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listInventories"];
+        put?: never;
+        post: operations["createInventory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getInventory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventories/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmInventory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventories/{id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordInventoryDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventories/{id}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordObservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventories/{id}/rooms/{placeId}/counted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finishInventoryRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventories/{id}/rooms/{placeId}/enter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["enterInventoryRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventories/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitInventory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventories/identify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["identifyInventoryLabel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventories/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listInventoryLabels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/item-categories": {
         parameters: {
             query?: never;
@@ -1649,6 +1809,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/work-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listWorkItems"];
+        put?: never;
+        post: operations["createWorkItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorkItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-items/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateWorkItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-items/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listWorkEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-items/responsibilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listWorkResponsibilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-items/responsibilities/{placeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["assignWorkResponsibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1717,6 +1973,25 @@ export interface components {
             /** Format: date */
             peakDate?: string;
             fullRanges?: components["schemas"]["DateRange"][];
+        };
+        Change: {
+            /** @enum {string} */
+            action: "START" | "NOTE" | "ASSIGN" | "OFFER" | "ACCEPT" | "RESCHEDULE" | "SNOOZE" | "BLOCK" | "SUBMIT" | "COMPLETE" | "DISMISS" | "REOPEN";
+            /** Format: int32 */
+            version: number;
+            reason: string;
+            nextStep?: string;
+            actorId?: string;
+            assigneeId?: string;
+            /** Format: date */
+            dueOn?: string;
+            /** Format: date */
+            remindOn?: string;
+            /** Format: date */
+            observedOn?: string;
+            placeId?: string;
+            prepId?: string;
+            relinquish?: boolean;
         };
         CheckInRequest: {
             /** Format: int32 */
@@ -1832,8 +2107,32 @@ export interface components {
             totals?: components["schemas"]["CostAmounts"];
             undated?: components["schemas"]["UndatedPurchases"];
         };
+        CreateInventory: {
+            name: string;
+            placeIds: string[];
+            inspectorId: string;
+            managerId: string;
+        };
+        CreateWork: {
+            title: string;
+            subjectType: string;
+            subjectId: string;
+            expectedResult: string;
+            coordinatorId?: string;
+            assigneeId: string;
+            /** Format: date */
+            dueOn: string;
+            /** Format: int32 */
+            repeatDays?: number;
+            /** Format: int32 */
+            cycleDays?: number;
+        };
         CursorPageActivityResponse: {
             items?: components["schemas"]["ActivityResponse"][];
+            nextCursor?: string;
+        };
+        CursorPageInventory: {
+            items?: components["schemas"]["Inventory"][];
             nextCursor?: string;
         };
         CursorPageItemResponse: {
@@ -1842,6 +2141,10 @@ export interface components {
         };
         CursorPageItemVersionSummaryResponse: {
             items?: components["schemas"]["ItemVersionSummaryResponse"][];
+            nextCursor?: string;
+        };
+        CursorPageLabel: {
+            items?: components["schemas"]["Label"][];
             nextCursor?: string;
         };
         CursorPageMaintenanceResponse: {
@@ -1888,6 +2191,10 @@ export interface components {
             items?: components["schemas"]["VacancyResponse"][];
             nextCursor?: string;
         };
+        CursorPageWorkView: {
+            items?: components["schemas"]["WorkView"][];
+            nextCursor?: string;
+        };
         DateRange: {
             /** Format: date */
             from?: string;
@@ -1906,6 +2213,34 @@ export interface components {
             /** Format: int32 */
             restored?: number;
         };
+        Decision: {
+            workspaceId?: string;
+            id?: string;
+            inventoryId?: string;
+            itemId?: string;
+            placeId?: string;
+            observationId?: string;
+            /** @enum {string} */
+            outcome?: "VERIFIED" | "MISSING" | "DAMAGED" | "MISPLACED" | "EXPLAINED" | "UNVERIFIED";
+            /** Format: int32 */
+            quantity?: number;
+            note?: string;
+            reviewerId?: string;
+            /** Format: date-time */
+            reviewedAt?: string;
+            replacesId?: string;
+            workId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            updatedBy?: string;
+            /** Format: int32 */
+            version?: number;
+            /** Format: date-time */
+            deletedAt?: string;
+        };
         EffectiveAddressResponse: {
             fromPlaceId?: string;
             address?: components["schemas"]["AddressResponse"];
@@ -1923,6 +2258,15 @@ export interface components {
             placeName?: string;
             /** Format: date */
             endDate?: string;
+        };
+        Expected: {
+            itemId?: string;
+            placeId?: string;
+            name?: string;
+            code?: string;
+            /** Format: int32 */
+            quantity?: number;
+            status?: string;
         };
         FieldDefCreateRequest: {
             /** @enum {string} */
@@ -2088,6 +2432,29 @@ export interface components {
             notices?: string[];
             totals?: components["schemas"]["Totals"];
             sheets?: components["schemas"]["SheetReport"][];
+        };
+        Inventory: {
+            workspaceId?: string;
+            id?: string;
+            name?: string;
+            /** Format: date-time */
+            snapshotAt?: string;
+            inspectorId?: string;
+            managerId?: string;
+            /** @enum {string} */
+            status?: "OPEN" | "SUBMITTED" | "CONFIRMED";
+            /** Format: date-time */
+            reviewedAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            updatedBy?: string;
+            /** Format: int32 */
+            version?: number;
+            /** Format: date-time */
+            deletedAt?: string;
         };
         ItemCategoryRequest: {
             name: string;
@@ -2317,6 +2684,17 @@ export interface components {
             changedAt?: string;
             note?: string;
         };
+        Label: {
+            id?: string;
+            code?: string;
+            name?: string;
+            /** @enum {string} */
+            kind?: "PLACE" | "ITEM";
+            placeId?: string;
+            placeName?: string;
+            /** Format: int32 */
+            quantity?: number;
+        };
         LineCorrection: {
             id?: string;
             itemId?: string;
@@ -2383,6 +2761,54 @@ export interface components {
             places?: number;
             /** Format: int32 */
             items?: number;
+        };
+        Observation: {
+            workspaceId?: string;
+            id?: string;
+            inventoryId?: string;
+            placeId?: string;
+            itemId?: string;
+            itemName?: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** @enum {string} */
+            conditionState?: "OK" | "DAMAGED" | "NOT_FOUND" | "UNVERIFIED";
+            /** @enum {string} */
+            identification?: "QR" | "MANUAL" | "UNVERIFIED";
+            note?: string;
+            /** Format: date-time */
+            observedAt?: string;
+            inspectorId?: string;
+            previousId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            updatedBy?: string;
+            /** Format: int32 */
+            version?: number;
+            /** Format: date-time */
+            deletedAt?: string;
+        };
+        Observe: {
+            /** Format: int32 */
+            version: number;
+            placeId: string;
+            itemId?: string;
+            itemName?: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** @enum {string} */
+            condition: "OK" | "DAMAGED" | "NOT_FOUND" | "UNVERIFIED";
+            /** @enum {string} */
+            identification: "QR" | "MANUAL" | "UNVERIFIED";
+            scannedCode?: string;
+            note?: string;
+            inspectorId: string;
+            /** Format: date-time */
+            observedAt?: string;
+            previousId?: string;
         };
         OccupancyCreateRequest: {
             placeId: string;
@@ -2666,6 +3092,11 @@ export interface components {
             changedAt?: string;
             note?: string;
         };
+        Phase: {
+            /** Format: int32 */
+            version: number;
+            personId: string;
+        };
         PlaceAddressRequest: {
             /** Format: int32 */
             version: number;
@@ -2930,6 +3361,54 @@ export interface components {
             resolution: string;
             resolvedById?: string;
         };
+        Responsibility: {
+            placeId?: string;
+            name?: string;
+            coordinatorId?: string;
+            coordinatorName?: string;
+            assigneeId?: string;
+            assigneeName?: string;
+        };
+        ResponsibilityUpdate: {
+            coordinatorId: string;
+            assigneeId?: string;
+        };
+        Review: {
+            /** Format: int32 */
+            version: number;
+            placeId: string;
+            itemId?: string;
+            observationId?: string;
+            /** @enum {string} */
+            outcome: "VERIFIED" | "MISSING" | "DAMAGED" | "MISPLACED" | "EXPLAINED" | "UNVERIFIED";
+            /** Format: int32 */
+            quantity?: number;
+            note: string;
+            reviewerId: string;
+            replacesId?: string;
+            needsWork?: boolean;
+            workId?: string;
+            assigneeId?: string;
+            /** Format: date */
+            dueOn?: string;
+            blocksHandover?: boolean;
+        };
+        Room: {
+            placeId?: string;
+            name?: string;
+            code?: string;
+            enteredBy?: string;
+            /** Format: date-time */
+            enteredAt?: string;
+            /** Format: date-time */
+            countedAt?: string;
+        };
+        RoomCheck: {
+            /** Format: int32 */
+            version: number;
+            personId: string;
+            scannedCode?: string;
+        };
         RowMessage: {
             /** @enum {string} */
             level?: "ERROR" | "WARNING";
@@ -3184,6 +3663,94 @@ export interface components {
             /** Format: int32 */
             free?: number;
             needsPrep?: boolean;
+        };
+        View: {
+            inventory?: components["schemas"]["Inventory"];
+            rooms?: components["schemas"]["Room"][];
+            expected?: components["schemas"]["Expected"][];
+            observations?: components["schemas"]["Observation"][];
+            decisions?: components["schemas"]["Decision"][];
+        };
+        WorkEvent: {
+            workspaceId?: string;
+            id?: string;
+            workId?: string;
+            action?: string;
+            reason?: string;
+            /** Format: date */
+            previousDueOn?: string;
+            /** Format: date */
+            dueOn?: string;
+            previousAssigneeId?: string;
+            assigneeId?: string;
+            /** @enum {string} */
+            status?: "OPEN" | "IN_PROGRESS" | "VERIFY" | "DONE" | "NOT_APPLICABLE";
+            /** Format: date */
+            observedOn?: string;
+            evidenceId?: string;
+            actorId?: string;
+            inventoryId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            updatedBy?: string;
+            /** Format: int32 */
+            version?: number;
+            /** Format: date-time */
+            deletedAt?: string;
+        };
+        WorkItem: {
+            workspaceId?: string;
+            id?: string;
+            sourceKey?: string;
+            incidentKey?: string;
+            caseKey?: string;
+            title?: string;
+            subjectType?: string;
+            subjectId?: string;
+            expectedResult?: string;
+            /** @enum {string} */
+            status?: "OPEN" | "IN_PROGRESS" | "VERIFY" | "DONE" | "NOT_APPLICABLE";
+            coordinatorId?: string;
+            assigneeId?: string;
+            proposedAssigneeId?: string;
+            /** Format: date */
+            dueOn?: string;
+            /** Format: date */
+            sourceDueOn?: string;
+            /** Format: date */
+            remindOn?: string;
+            /** Format: int32 */
+            repeatDays?: number;
+            /** Format: int32 */
+            cycleDays?: number;
+            nextStep?: string;
+            blockingPrepId?: string;
+            result?: string;
+            /** Format: date */
+            resolvedOn?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            updatedBy?: string;
+            /** Format: int32 */
+            version?: number;
+            /** Format: date-time */
+            deletedAt?: string;
+        };
+        WorkView: {
+            work?: components["schemas"]["WorkItem"];
+            assigneeName?: string;
+            coordinatorName?: string;
+            proposedAssigneeName?: string;
+            overdue?: boolean;
+            dueToday?: boolean;
+            snoozed?: boolean;
+            needsAttention?: boolean;
         };
     };
     responses: never;
@@ -4123,6 +4690,440 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listInventories: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page; omit for the first page */
+                cursor?: string;
+                /** @description Maximum number of items in the page */
+                limit?: number;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorPageInventory"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    createInventory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInventory"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getInventory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    confirmInventory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Phase"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    recordInventoryDecision: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    recordObservation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Observe"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    finishInventoryRoom: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+                placeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomCheck"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    enterInventoryRoom: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+                placeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomCheck"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    submitInventory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Phase"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    identifyInventoryLabel: {
+        parameters: {
+            query: {
+                kind: "PLACE" | "ITEM";
+                code: string;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Label"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listInventoryLabels: {
+        parameters: {
+            query: {
+                kind: "PLACE" | "ITEM";
+                rootId?: string;
+                categoryId?: string;
+                /** @description nextCursor of the previous page; omit for the first page */
+                cursor?: string;
+                /** @description Maximum number of items in the page */
+                limit?: number;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorPageLabel"];
+                };
             };
             /** @description Error, described as Problem Details */
             default: {
@@ -8357,6 +9358,274 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CursorPageTrashResponse"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listWorkItems: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "IN_PROGRESS" | "VERIFY" | "DONE" | "NOT_APPLICABLE";
+                personId?: string;
+                source?: string;
+                attention?: boolean;
+                includeClosed?: boolean;
+                /** @description nextCursor of the previous page; omit for the first page */
+                cursor?: string;
+                /** @description Maximum number of items in the page */
+                limit?: number;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorPageWorkView"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    createWorkItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWork"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkView"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getWorkItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkView"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    updateWorkItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Change"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkView"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listWorkEvents: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkEvent"][];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listWorkResponsibilities: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Responsibility"][];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    assignWorkResponsibility: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                placeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponsibilityUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Responsibility"][];
                 };
             };
             /** @description Error, described as Problem Details */

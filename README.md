@@ -104,6 +104,19 @@ Trong Đợt 13, `GET /overview` bổ sung `stays` với năm số liệu về n
 `GET /todos` bổ sung `ARRIVAL`, `STAY_REVIEW`, `DOCUMENT`, `HANDOVER_ISSUE` và `PLACE_PREP`.
 `MOVE_OUT` cũng nhắc lượt đã nhận khi chờ xác nhận trả chỗ, kể cả quá hạn. Việc của lượt dùng `subjectType=STAY`, còn việc chuẩn bị dùng `subjectType=PLACE`.
 
+### Theo dõi việc và kiểm kê
+
+| Đường dẫn | Thao tác |
+|---|---|
+| `/work-items` | `GET` đọc danh sách đã phân trang, lọc theo `status`, `personId`, `source`, `attention` hoặc `includeClosed`. `POST` tạo việc gắn với một hồ sơ, người phụ trách, hạn và kết quả mong đợi. `repeatDays` đặt nhắc lại trên cùng việc. `cycleDays` tạo việc riêng cho mỗi kỳ |
+| `/work-items/{id}` | `GET` đọc việc và `GET /events` đọc nhật ký. `POST /actions` nhận `version`, `action` và `reason`. Các thao tác gồm phân công, chuyển giao, tiếp nhận, đổi hạn, hoãn nhắc, đánh dấu cản bàn giao, ghi kết quả, xác nhận và mở lại. Việc nhận hoặc trả chỗ hoàn tất theo biên bản của lượt |
+| `/work-items/responsibilities` | `GET` đọc phân công mặc định. `PUT /{placeId}` đặt người điều phối và người phụ trách cho các việc sẽ phát sinh ở địa điểm |
+| `/inventories` | `GET` đọc các đợt, `POST` mở đợt theo danh sách phòng cùng người kiểm và người duyệt. Hệ thống lưu tên, mã, vị trí, số lượng và trạng thái dự kiến khi mở đợt |
+| `/inventories/{id}` | `GET` trả phạm vi, danh sách dự kiến, quan sát và các lần xác nhận. `POST /rooms/{placeId}/enter` xác nhận vị trí, `/counted` đánh dấu kiểm hết phòng. `POST /observations` ghi nhận tại chỗ. `POST /decisions` xác nhận hoặc đính chính, có thể thêm bằng chứng vào việc đang mở hoặc tạo việc xử lý. `POST /submit` và `/confirm` chốt đợt |
+| `/inventories/identify`, `/inventories/labels` | `GET /identify?kind=&code=` tra mã hiện hành trong không gian. `GET /labels?kind=&rootId=&categoryId=` trả dữ liệu tem có phân trang cho địa điểm hoặc món đồ |
+
+Việc chênh lệch có thể theo dõi cùng một điều kiện chuẩn bị. Xác nhận hoàn tất cập nhật kết quả xử lý và điều kiện đã liên kết. Các điều kiện mở khác tiếp tục cản nhận chỗ. Phiếu kiểm kê giữ kết quả quan sát và đính chính theo từng lần. Điều chuyển hoặc sửa hồ sơ đồ đạc vẫn thực hiện qua các thao tác của hồ sơ đó.
+
 Mọi lệnh ghi lên địa điểm cần `version` đã đọc (trong body, hoặc tham số URL với `DELETE`); `version` đã
 đổi thì nhận 409 (`code: "VERSION_CONFLICT"`) và phải đọc lại. Không lấy được khoá dòng trong 5 giây (ví dụ
 lúc một lần nhập Excel đang chạy) cũng là 409 nhưng `code: "BUSY"`: không cần đọc lại, thử lại sau. Có thể gửi

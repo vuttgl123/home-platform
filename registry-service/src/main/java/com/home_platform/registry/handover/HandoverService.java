@@ -227,6 +227,18 @@ public class HandoverService {
 		return this.mapper.toResponse(ctx.workspaceId(), saved);
 	}
 
+	/** Khôi phục theo dõi sau khi đính chính kết quả xử lý. Biên bản và số lượng đã ghi vẫn giữ nguyên. */
+	@Transactional
+	public void reopenFollowUp(WorkspaceContext ctx, long lineId) {
+		HandoverLine line = this.lines.findByIdForUpdate(ctx.workspaceId(), lineId)
+			.orElseThrow(() -> NotFoundException.of("Handover line", lineId));
+		if (line.followStatus() != FollowStatus.RESOLVED || !line.outcome().opensFollowUp()) {
+			throw new ConflictException("This handover line does not have a resolved discrepancy");
+		}
+		this.lines.update(ctx, line.withFollowStatus(FollowStatus.OPEN).withResolution(null).withResolvedOn(null)
+			.withResolvedAt(null).withResolvedById(null));
+	}
+
 	private HandoverLine openLine(long workspaceId, long lineId) {
 		HandoverLine line = this.lines.findByIdForUpdate(workspaceId, lineId)
 			.orElseThrow(() -> NotFoundException.of("Handover line", lineId));

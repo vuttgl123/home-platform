@@ -24,6 +24,7 @@ import com.home_platform.registry.fielddef.FieldDataType;
 import com.home_platform.registry.fielddef.FieldDef;
 import com.home_platform.registry.fielddef.FieldDefService;
 import com.home_platform.registry.item.ItemService;
+import com.home_platform.registry.work.WorkReminderOverlay;
 import com.home_platform.registry.item.ServiceSchedule;
 import com.home_platform.registry.support.BusinessDate;
 import com.home_platform.registry.todo.TodoRepository.DateValueRow;
@@ -71,15 +72,17 @@ public class TodoService {
 	private final TodoSeenRepository seen;
 
 	private final Clock clock;
+	private final WorkReminderOverlay work;
 
 	TodoService(TodoRepository repository, FieldDefService fieldDefs, EntityHistory history,
-			BusinessDate businessDate, TodoSeenRepository seen, Clock clock) {
+			BusinessDate businessDate, TodoSeenRepository seen, Clock clock, WorkReminderOverlay work) {
 		this.repository = repository;
 		this.fieldDefs = fieldDefs;
 		this.history = history;
 		this.businessDate = businessDate;
 		this.seen = seen;
 		this.clock = clock;
+		this.work = work;
 	}
 
 	/**
@@ -107,7 +110,7 @@ public class TodoService {
 	/** Một trang việc, có thể chỉ một loại; {@code isNew} so với mốc đã xem của người gọi. */
 	@Transactional(readOnly = true)
 	public CursorPage<TodoResponse> page(WorkspaceContext ctx, TodoKind kind, CursorRequest page) {
-		List<Todo> all = all(ctx.workspaceId());
+		List<Todo> all = visible(ctx.workspaceId());
 		Predicate<Todo> isNew = newSince(ctx);
 		return TodoOrder.page((kind != null) ? all.stream().filter(todo -> todo.kind() == kind).toList() : all, page)
 			.map(todo -> TodoResponse.of(todo, isNew.test(todo)));
@@ -116,7 +119,7 @@ public class TodoService {
 	/** Tóm tắt cho thanh bên và chuông, cùng một lần tính. */
 	@Transactional(readOnly = true)
 	public TodoSummaryResponse summary(WorkspaceContext ctx) {
-		List<Todo> all = all(ctx.workspaceId());
+		List<Todo> all = visible(ctx.workspaceId());
 		Predicate<Todo> isNew = newSince(ctx);
 		Map<TodoKind, Integer> byKind = new EnumMap<>(TodoKind.class);
 		for (TodoKind kind : TodoKind.values()) {
@@ -129,6 +132,10 @@ public class TodoService {
 			.map(todo -> TodoResponse.of(todo, isNew.test(todo)))
 			.toList();
 		return new TodoSummaryResponse(all.size(), byKind, (int) all.stream().filter(isNew).count(), latest);
+	}
+
+	private List<Todo> visible(long workspaceId) {
+		return TodoOrder.sort(this.work.visible(workspaceId, this.businessDate.today(), all(workspaceId)));
 	}
 
 	/** Người gọi vừa mở chuông: mọi việc đang có không còn là mới với họ. */
