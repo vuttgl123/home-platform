@@ -48,6 +48,7 @@ const EVENTS: Record<string, string> = {
 const SUBJECT_PATH: Record<SubjectType, string> = { PLACE: 'places', ITEM: 'items', PERSON: 'people', STAY: 'stays' }
 const SUBJECT_LABEL: Record<SubjectType, string> = { PLACE: 'Địa điểm', ITEM: 'Món đồ', PERSON: 'Người', STAY: 'Lượt ở' }
 const positive = (value: string) => value ? Number(value) : undefined
+const blocksHandover = (row: WorkView) => Boolean(row.work.blockingPrepId || row.work.sourceKey?.startsWith('PLACE_PREP:'))
 
 export function WorkPage() {
   const { workspaceId: ws = '' } = useParams()
@@ -97,7 +98,7 @@ export function WorkPage() {
 function WorkBadges({ row }: { row: WorkView }) {
   return <div className="flex flex-wrap gap-1.5">
     <ToneBadge tone={row.work.status === 'DONE' ? 'success' : 'neutral'}>{STATUS[row.work.status]}</ToneBadge>
-    {row.work.blockingPrepId && row.work.status !== 'DONE' && row.work.status !== 'NOT_APPLICABLE' && <ToneBadge tone="danger">Cản bàn giao</ToneBadge>}
+    {blocksHandover(row) && row.work.status !== 'DONE' && row.work.status !== 'NOT_APPLICABLE' && <ToneBadge tone="danger">Cản bàn giao</ToneBadge>}
     {row.overdue && <ToneBadge tone="warning">Quá hạn</ToneBadge>}
     {row.dueToday && <ToneBadge tone="warning">Đến hạn hôm nay</ToneBadge>}
     {row.snoozed && row.work.remindOn && <ToneBadge tone="info">Hoãn tới {formatDate(row.work.remindOn)}</ToneBadge>}
@@ -169,7 +170,7 @@ function WorkDetail({ ws, row }: { ws: string; row: WorkView }) {
   if (!closed && work.proposedAssigneeId) actions.push('ACCEPT')
   const available = actions.filter((entry) => !(entry === 'COMPLETE' && stayHandover)
     && !(entry === 'RESCHEDULE' && (stayHandover || source === 'DOCUMENT'))
-    && !(entry === 'SNOOZE' && (source === 'MOVE_OUT' || work.blockingPrepId || row.overdue))
+    && !(entry === 'SNOOZE' && (source === 'MOVE_OUT' || blocksHandover(row) || row.overdue))
     && !(entry === 'BLOCK' && (work.blockingPrepId || source === 'PLACE_PREP')))
   return <Stack>
     <PageHeader title={work.title} actions={<ButtonLink to={`/w/${ws}/work`} variant="outline">Danh sách việc</ButtonLink>} />

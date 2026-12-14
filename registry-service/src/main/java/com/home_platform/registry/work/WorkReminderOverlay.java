@@ -31,7 +31,7 @@ public class WorkReminderOverlay {
 
 	private static Todo display(Todo todo, WorkItem row, LocalDate today) {
 		if (row == null) return todo;
-		if (!row.status().active() || row.remindOn() != null && row.remindOn().isAfter(today) && row.blockingPrepId() == null) return null;
+		if (!row.status().active() || row.remindOn() != null && row.remindOn().isAfter(today) && !row.blocksHandover()) return null;
 		LocalDate due = todo.dueOn().equals(row.sourceDueOn()) ? row.dueOn() : todo.dueOn();
 		return new Todo(todo.key(), todo.kind(), due, todo.since(), todo.subjectType(), todo.subjectId(), todo.subjectName(),
 				todo.subjectCode(), todo.context());

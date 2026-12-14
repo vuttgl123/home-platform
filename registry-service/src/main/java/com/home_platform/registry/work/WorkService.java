@@ -34,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class WorkService {
 
 	private static final Comparator<WorkItem> ORDER = Comparator.comparing((WorkItem item) -> item.status().active() ? 0 : 1)
-		.thenComparing(item -> item.blockingPrepId() == null ? 1 : 0).thenComparing(WorkItem::dueOn)
+		.thenComparing(item -> item.blocksHandover() ? 0 : 1).thenComparing(WorkItem::dueOn)
 		.thenComparingLong(WorkItem::id);
 
 	private final WorkRepository repository;
@@ -212,7 +212,7 @@ public class WorkService {
 	}
 
 	private static WorkItem snooze(WorkItem row, LocalDate today, LocalDate date, String step) {
-		if (row.blockingPrepId() != null || row.dueOn().isBefore(today) || "MOVE_OUT".equals(WorkProjection.sourceType(row.sourceKey()))) {
+		if (row.blocksHandover() || row.dueOn().isBefore(today) || "MOVE_OUT".equals(WorkProjection.sourceType(row.sourceKey()))) {
 			throw new ConflictException("This work must stay on the priority list");
 		}
 		if (date == null || !date.isAfter(today) || date.isAfter(row.dueOn())) {

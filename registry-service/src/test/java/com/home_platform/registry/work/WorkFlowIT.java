@@ -51,6 +51,19 @@ class WorkFlowIT extends HandoverTestData {
 			.andExpect(jsonPath("$.items[0].work.resolvedOn").value(this.today.toString()));
 	}
 
+	@Test
+	void openPreparationStaysInThePriorityQueueEvenBeforeItsDeadline() throws Exception {
+		String prep = body(write("/places/" + this.room + "/prep", """
+				{"reason":"Thay lõi khóa","assigneeId":"%d","dueOn":"%s"}
+				""".formatted(this.tung, this.today.plusDays(3))).andExpect(status().isCreated()));
+		String prepId = JsonPath.read(prep, "$.id");
+		String response = body(get("/work-items").param("source", "PLACE_PREP:" + prepId).param("attention", "true"));
+		String workId = JsonPath.read(response, "$.items[0].work.id");
+		action(workId, 1, "SNOOZE", "Chờ phản hồi",
+				"\"remindOn\":\"%s\",\"nextStep\":\"Kiểm tra lại\"".formatted(this.today.plusDays(1)))
+			.andExpect(status().isConflict());
+	}
+
 	private ResultActions action(String id, int version, String action, String reason, String extra) throws Exception {
 		return write("/work-items/" + id + "/actions", """
 				{"version":%d,"action":"%s","reason":"%s",%s}

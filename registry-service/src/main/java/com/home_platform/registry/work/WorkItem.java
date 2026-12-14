@@ -20,4 +20,8 @@ public record WorkItem(long workspaceId, long id, String sourceKey, String incid
 				null);
 	}
 
+	boolean blocksHandover() {
+		return this.blockingPrepId != null || (this.sourceKey != null && this.sourceKey.startsWith("PLACE_PREP:"));
+	}
+
 }
