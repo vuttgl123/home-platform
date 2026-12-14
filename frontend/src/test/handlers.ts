@@ -30,6 +30,11 @@ export function mockShell(
     http.get('/api/identity/workspaces', () => HttpResponse.json(page(options.workspaces ?? [workspace()]))),
     http.get('/api/registry/place-types', () => HttpResponse.json(options.placeTypes ?? [placeType()])),
     http.get('/api/registry/places', () => HttpResponse.json(page(options.places ?? []))),
+    http.get('/api/registry/places/:id/prep', () => HttpResponse.json([])),
+    http.get('/api/registry/occupancies', ({ request }) => {
+      const params = new URL(request.url).searchParams
+      if (params.has('placeId') && params.get('status') === 'UPCOMING') return HttpResponse.json(page([]))
+    }),
     http.get('/api/registry/field-defs', () => HttpResponse.json([])),
     http.get('/api/registry/overview', () => HttpResponse.json(options.overview ?? emptyOverview())),
     http.get('/api/registry/todos/summary', () => HttpResponse.json(emptyTodoSummary())),

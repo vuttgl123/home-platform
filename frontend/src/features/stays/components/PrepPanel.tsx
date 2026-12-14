@@ -1,10 +1,13 @@
 import { ClipboardCheckIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 
 import { ToneBadge } from '@/components/data/ToneBadge'
 import { InfoCard } from '@/components/page/InfoCard'
 import { Button } from '@/components/ui/button'
-import { formatDate } from '@/lib/format'
+import { stayPath, useOccupanciesAtPlace } from '@/features/people'
+import { formatDate, formatNumber } from '@/lib/format'
+import { scrollAndFollow } from '@/lib/scroll'
 
 import { usePlacePrep } from '../queries'
 import type { PlacePrep } from '../types'
@@ -27,29 +30,44 @@ export function PrepFlagButton({ ws, place }: { ws: string; place: { id: string;
   )
 }
 
-/**
- * Khung "Chuẩn bị chỗ" của trang địa điểm (H10): còn điều kiện mở là **Cần chuẩn bị**, mỗi điều kiện xác
- * nhận xong riêng; hết điều kiện mở là **Sẵn sàng**, kèm vài điều kiện vừa xong. Chỗ chưa từng cần chuẩn
- * bị thì không có khung.
- */
-export function PrepPanel({ ws, placeId }: { ws: string; placeId: string }) {
+export function PrepPanel({ ws, placeId, stayId, availability }: {
+  ws: string; placeId: string; stayId?: string; availability?: { label: string; count: number | null }
+}) {
   const preps = usePlacePrep(ws, placeId, true)
-  if (!preps.data || preps.data.length === 0) return null
-  const open = preps.data.filter((prep) => prep.clearedOn == null)
-  const cleared = preps.data
+  const upcoming = useOccupanciesAtPlace(ws, placeId, 'UPCOMING', { enabled: !stayId })
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#ban-giao') return scrollAndFollow('ban-giao')
+  }, [hash, placeId])
+  const next = upcoming.items[0]
+  const open = (preps.data ?? []).filter((prep) => prep.clearedOn == null)
+  const cleared = (preps.data ?? [])
     .filter((prep) => prep.clearedOn != null)
     .sort((a, b) => (b.clearedAt ?? b.clearedOn ?? '').localeCompare(a.clearedAt ?? a.clearedOn ?? ''))
     .slice(0, RECENT_CLEARED)
 
   return (
+    <div id="ban-giao" className="scroll-mt-16">
     <InfoCard
       title="Chuẩn bị chỗ"
-      actions={open.length > 0 ? <ToneBadge tone="warning">Cần chuẩn bị</ToneBadge> : <ToneBadge tone="success">Sẵn sàng</ToneBadge>}
+      actions={preps.data ? (open.length > 0 ? <ToneBadge tone="warning">Cần chuẩn bị</ToneBadge>
+        : <ToneBadge tone="success">Sẵn sàng bàn giao</ToneBadge>) : undefined}
     >
+      {availability && <p className="text-sm">{availability.label} · <strong className="font-medium">
+        {availability.count == null ? 'Chưa đặt sức chứa' : `${formatNumber(availability.count)} chỗ`}
+      </strong></p>}
+      {preps.isPending && <p role="status" className="text-sm text-muted-foreground">Đang kiểm tra điều kiện bàn giao…</p>}
+      {preps.isError && <p className="text-sm text-muted-foreground">Chưa xác định được trạng thái bàn giao.{' '}
+        <Button size="sm" variant="outline" onClick={() => void preps.refetch()}>Thử tải lại</Button></p>}
+      {!stayId && upcoming.isLoaded && <p className="text-sm text-muted-foreground">{next ? <>
+        Lượt sắp đến{' '}
+        <Link className="font-medium text-primary hover:underline" to={stayPath(ws, next.id)}>{next.personFullName} · {formatDate(next.startDate)}</Link>
+      </> : 'Chưa có lượt sắp đến.'}</p>}
+      {stayId && <Link className="text-sm font-medium text-primary hover:underline" to={`/w/${ws}/places/${placeId}#ban-giao`}>Xem chuẩn bị tại địa điểm</Link>}
       {open.length > 0 && (
         <ul className="flex flex-col divide-y">
           {open.map((prep) => (
-            <OpenPrep key={prep.id} ws={ws} prep={prep} />
+            <OpenPrep key={prep.id} ws={ws} prep={prep} allowClear={!stayId} />
           ))}
         </ul>
       )}
@@ -69,24 +87,30 @@ export function PrepPanel({ ws, placeId }: { ws: string; placeId: string }) {
         </div>
       )}
     </InfoCard>
+    </div>
   )
 }
 
-function OpenPrep({ ws, prep }: { ws: string; prep: PlacePrep }) {
+export function PrepConditionSummary({ ws, prep }: { ws: string; prep: PlacePrep }) {
+  return <span className="flex flex-col gap-0.5 text-sm">
+    <span className="font-medium">{prep.reason}</span>
+    <span className="flex flex-wrap gap-x-2 text-muted-foreground">
+      <span>{prep.assigneeName ?? 'Chưa phân công'}</span>
+      <span className="tabular-nums">{prep.dueOn ? `Hạn ${formatDate(prep.dueOn)}` : 'Chưa có hạn'}</span>
+      <Link className="font-medium text-primary hover:underline" to={`/w/${ws}/work?source=PLACE_PREP:${prep.id}`}>Xem việc</Link>
+    </span>
+  </span>
+}
+
+function OpenPrep({ ws, prep, allowClear }: { ws: string; prep: PlacePrep; allowClear: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-      <span className="flex flex-col gap-0.5 text-sm">
-        <span className="font-medium">{prep.reason}</span>
-        <span className="flex flex-wrap gap-x-2 text-muted-foreground">
-          {prep.dueOn && <span className="tabular-nums">{`Hạn ${formatDate(prep.dueOn)}`}</span>}
-          {prep.assigneeName && <span>{prep.assigneeName}</span>}
-        </span>
-      </span>
-      <Button size="sm" variant="outline" aria-label={`Xác nhận xong ${prep.reason}`} onClick={() => setOpen(true)}>
+      <PrepConditionSummary ws={ws} prep={prep} />
+      {allowClear && <Button size="sm" variant="outline" aria-label={`Xác nhận xong ${prep.reason}`} onClick={() => setOpen(true)}>
         Xác nhận xong
-      </Button>
-      <ClearPrepDialog ws={ws} prep={prep} open={open} onOpenChange={setOpen} />
+      </Button>}
+      {allowClear && <ClearPrepDialog ws={ws} prep={prep} open={open} onOpenChange={setOpen} />}
     </li>
   )
 }

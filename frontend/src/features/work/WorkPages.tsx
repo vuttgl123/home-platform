@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ClipboardListIcon, PlusIcon } from 'lucide-react'
+import { ClipboardListIcon, ListChecksIcon, PlusIcon, UsersIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { refreshAfterWrites, useCursorList, type ApiError } from '@/api'
+import { ActionMenu } from '@/components/common/ActionMenu'
 import { ButtonLink } from '@/components/common/ButtonLink'
 import { CursorListView } from '@/components/data/CursorListView'
+import { FilterBar } from '@/components/data/FilterBar'
 import { QueryListView } from '@/components/data/QueryListView'
 import { RowList } from '@/components/data/RowList'
 import { ToneBadge } from '@/components/data/ToneBadge'
@@ -24,16 +26,18 @@ import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { toast } from '@/components/ui/toast'
-import type { PersonSummary } from '@/features/people'
+import { usePerson, type PersonSummary } from '@/features/people'
 import { PlaceField, type PlaceSearchResult } from '@/features/places'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { isId } from '@/lib/ids'
+import { operationReturn, useOperationAnchor, useOperationReturn } from '@/lib/operation-navigation'
 
-import { changeWork, createWork, getWork, listWork, workHistory, type SubjectType, type WorkAction, type WorkEvent, type WorkStatus, type WorkView } from './api'
-import { WorkItemField, WorkPersonField } from './WorkFields'
+import { changeWork, createWork, getWork, listWork, workHistory, type SubjectType, type WorkAction, type WorkEvent, type WorkFilter, type WorkStatus, type WorkView } from './api'
+import { blocksHandover, workTitle, WORK_STATUS } from './presentation'
+import { WorkItemField, WorkPersonField, WorkPlaceFilter, WorkPrepField, WorkStayField } from './WorkFields'
 import { WorkResponsibilities } from './WorkResponsibilities'
 
-const STATUS: Record<WorkStatus, string> = { OPEN: 'Cần làm', IN_PROGRESS: 'Đang xử lý', VERIFY: 'Chờ xác nhận', DONE: 'Đã xong', NOT_APPLICABLE: 'Không còn áp dụng' }
 const ACTION: Record<WorkAction, string> = {
   START: 'Bắt đầu xử lý', NOTE: 'Ghi tiến độ', ASSIGN: 'Phân công', OFFER: 'Đề nghị chuyển giao', ACCEPT: 'Tiếp nhận',
   RESCHEDULE: 'Đổi hạn', SNOOZE: 'Hoãn nhắc', BLOCK: 'Đánh dấu cản bàn giao', SUBMIT: 'Gửi xác nhận', COMPLETE: 'Xác nhận hoàn tất',
@@ -48,45 +52,80 @@ const EVENTS: Record<string, string> = {
 const SUBJECT_PATH: Record<SubjectType, string> = { PLACE: 'places', ITEM: 'items', PERSON: 'people', STAY: 'stays' }
 const SUBJECT_LABEL: Record<SubjectType, string> = { PLACE: 'Địa điểm', ITEM: 'Món đồ', PERSON: 'Người', STAY: 'Lượt ở' }
 const positive = (value: string) => value ? Number(value) : undefined
-const blocksHandover = (row: WorkView) => Boolean(row.work.blockingPrepId || row.work.sourceKey?.startsWith('PLACE_PREP:'))
+const VIEWS = [{ id: 'attention', label: 'Cần chú ý' }, { id: 'all', label: 'Tất cả' }, { id: 'closed', label: 'Đã đóng' }] as const
 
 export function WorkPage() {
   const { workspaceId: ws = '' } = useParams()
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const status = params.get('status') as WorkStatus | null
   const source = params.get('source') ?? undefined
-  const [person, setPerson] = useState<PersonSummary | null>(null)
-  const [personOpen, setPersonOpen] = useState(false)
+  const personId = params.get('person')
+  const placeId = params.get('place')
+  const term = params.get('q') ?? ''
+  const q = useDebouncedValue(term.trim(), 250)
+  const person = usePerson(ws, isId(personId) ? personId : undefined)
+  const requested = params.get('view')
+  const view = VIEWS.find((entry) => entry.id === requested)?.id ?? (source || status || params.get('closed') === 'true' ? 'all' : 'attention')
   const [creating, setCreating] = useState(false)
   const [assigning, setAssigning] = useState(false)
-  const filter = { status: status && Object.hasOwn(STATUS, status) ? status : undefined, source,
-    attention: params.get('attention') === 'true', includeClosed: params.get('closed') === 'true' || source != null, personId: person?.id }
+  const filter: WorkFilter = {
+    status: status && Object.hasOwn(WORK_STATUS, status) ? status : undefined, source,
+    attention: view === 'attention' || (!requested && params.get('attention') === 'true'),
+    includeClosed: view === 'all', closedOnly: view === 'closed',
+    personId: isId(personId) ? personId : undefined, placeId: isId(placeId) ? placeId : undefined, q: q || undefined,
+  }
   const list = useCursorList({ queryKey: ['work-items', ws, filter], fetchPage: (cursor) => listWork(ws, filter, cursor), meta: { refreshAfterWrites: true } })
+  useOperationAnchor(list.items)
   function update(key: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
     else next.delete(key)
+    if (key === 'view') {
+      next.delete('status')
+      next.delete('attention')
+      next.delete('closed')
+    }
+    if (key === 'status') next.set('view', view)
     setParams(next, { replace: true })
   }
   return (
     <Stack>
-      <PageHeader title="Theo dõi việc" description="Phân công, xử lý và xác nhận kết quả của từng việc."
-        actions={<><ButtonLink to={`/w/${ws}/todos`} variant="outline">Nhắc theo hồ sơ</ButtonLink>
-          <Button variant="outline" onClick={() => setAssigning(true)}>Phân công theo địa điểm</Button>
+      <PageHeader title="Việc hôm nay"
+        actions={<><ButtonLink to={`/w/${ws}/work/shift${filter.placeId ? `?place=${filter.placeId}` : ''}`} variant="outline">Giao ca</ButtonLink>
+          <ActionMenu label="Thao tác danh sách việc" variant="page" groups={[[
+            { label: 'Nhắc theo hồ sơ', icon: ListChecksIcon, onSelect: () => void navigate(`/w/${ws}/todos`) },
+            { label: 'Phân công theo địa điểm', icon: UsersIcon, onSelect: () => setAssigning(true) },
+          ]]} />
           <Button onClick={() => setCreating(true)}><PlusIcon aria-hidden /> Tạo việc</Button></>} />
-      <div className="flex flex-wrap items-end gap-3">
-        <SelectField label="Trạng thái" value={filter.status ?? ''} options={[{ value: '', label: 'Mọi trạng thái' }, ...Object.entries(STATUS).map(([value, label]) => ({ value, label }))]}
-          onChange={(event) => update('status', event.target.value)} />
-        <Button type="button" variant={filter.attention ? 'default' : 'outline'} aria-pressed={filter.attention} onClick={() => update('attention', filter.attention ? '' : 'true')}>Cần chú ý</Button>
-        <Button type="button" variant="outline" aria-pressed={filter.includeClosed} onClick={() => update('closed', params.get('closed') === 'true' ? '' : 'true')}>Kể cả đã đóng</Button>
-        <Button type="button" variant="outline" onClick={() => setPersonOpen(!personOpen)}>{person?.fullName ?? 'Lọc theo người'}</Button>
-        {source && <Button type="button" variant="ghost" onClick={() => update('source', '')}>Bỏ lọc hồ sơ</Button>}
+      <div role="group" aria-label="Danh sách việc" className="flex flex-wrap gap-2">
+        {VIEWS.map(({ id, label }) => (
+          <Button key={id} variant={view === id ? 'default' : 'outline'} aria-pressed={view === id} onClick={() => update('view', id)}>{label}</Button>
+        ))}
       </div>
-      {personOpen && <WorkPersonField ws={ws} label="Người tham gia" value={person} onChange={setPerson} />}
-      <CursorListView list={list} empty={<EmptyState icon={ClipboardListIcon} title="Không có việc nào khớp bộ lọc" />}>
-        {(rows) => <RowList>{rows.map((row) => <li key={row.work.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-          <div className="min-w-0 space-y-1 text-sm"><Link className="font-medium hover:underline" to={`/w/${ws}/work/${row.work.id}`}>{row.work.title}</Link>
-            <p className="text-muted-foreground">{row.assigneeName ?? 'Chưa phân công'} · Hạn {formatDate(row.work.dueOn)}</p></div><WorkBadges row={row} />
+      <div className="[&_[data-layout=bar]]:items-end">
+        <FilterBar search={{ label: 'Tìm việc', placeholder: 'Tìm tên việc, phòng hoặc mã đồ', value: term, onChange: (value) => update('q', value) }}
+          activeCount={[filter.status, filter.personId, filter.placeId, source].filter(Boolean).length}
+          onClear={() => setParams({ view, ...(term ? { q: term } : {}) }, { replace: true })}>
+          <div className="grid w-full min-w-0 gap-3 md:flex-auto md:basis-[31rem] md:grid-cols-3 md:items-start">
+            <SelectField label="Trạng thái" value={filter.status ?? ''} options={[
+              { value: '', label: 'Mọi trạng thái' },
+              ...Object.entries(WORK_STATUS).filter(([value]) => view === 'all' || (view === 'closed') === ['DONE', 'NOT_APPLICABLE'].includes(value))
+                .map(([value, label]) => ({ value, label })),
+            ]} onChange={(event) => update('status', event.target.value)} />
+            <WorkPersonField ws={ws} label="Người tham gia" value={person.data ?? null} onChange={(value) => update('person', value?.id ?? '')} />
+            <WorkPlaceFilter ws={ws} id={filter.placeId} onChange={(value) => update('place', value ?? '')} />
+          </div>
+          {source && <Button variant="ghost" onClick={() => update('source', '')}>Bỏ lọc hồ sơ</Button>}
+        </FilterBar>
+      </div>
+      <CursorListView list={list} empty={<EmptyState icon={ClipboardListIcon} title={view === 'attention' && !term && !status && !source && !personId && !placeId
+        ? 'Chưa có việc cần chú ý' : 'Không có việc nào khớp bộ lọc'} />}>
+        {(rows) => <RowList>{rows.map((row) => <li key={row.work.id} id={`work-${row.work.id}`} className="scroll-mt-16 space-y-2 px-4 py-3 sm:flex sm:flex-wrap sm:items-start sm:justify-between sm:gap-3 sm:space-y-0">
+          <div className="min-w-0 space-y-1 text-sm"><Link className="inline-flex min-h-7 items-center font-medium hover:underline" to={`/w/${ws}/work/${row.work.id}`}
+            state={operationReturn(pathname, search, `work-${row.work.id}`)}>{workTitle(row)}</Link>
+            <p className="text-muted-foreground">{[row.placeName, row.assigneeName ?? 'Chưa phân công', `Hạn ${formatDate(row.work.dueOn)}`].filter(Boolean).join(' · ')}</p></div><WorkBadges row={row} />
         </li>)}</RowList>}
       </CursorListView>
       {creating && <CreateDialog ws={ws} onClose={() => setCreating(false)} />}
@@ -97,7 +136,7 @@ export function WorkPage() {
 
 function WorkBadges({ row }: { row: WorkView }) {
   return <div className="flex flex-wrap gap-1.5">
-    <ToneBadge tone={row.work.status === 'DONE' ? 'success' : 'neutral'}>{STATUS[row.work.status]}</ToneBadge>
+    <ToneBadge tone={row.work.status === 'DONE' ? 'success' : 'neutral'}>{WORK_STATUS[row.work.status]}</ToneBadge>
     {blocksHandover(row) && row.work.status !== 'DONE' && row.work.status !== 'NOT_APPLICABLE' && <ToneBadge tone="danger">Cản bàn giao</ToneBadge>}
     {row.overdue && <ToneBadge tone="warning">Quá hạn</ToneBadge>}
     {row.dueToday && <ToneBadge tone="warning">Đến hạn hôm nay</ToneBadge>}
@@ -115,6 +154,7 @@ function CreateDialog({ ws, onClose }: { ws: string; onClose: () => void }) {
   const [subjectPerson, setSubjectPerson] = useState<PersonSummary | null>(null)
   const [place, setPlace] = useState<PlaceSearchResult | null>(null)
   const [itemId, setItemId] = useState<string | null>(null)
+  const [stayId, setStayId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const create = useMutation({ mutationFn: (form: Parameters<typeof createWork>[1]) => createWork(ws, form), onSuccess: (row) => {
     refreshAfterWrites(client); toast.add({ title: 'Đã tạo việc', type: 'success' }); void navigate(`/w/${ws}/work/${row.work.id}`)
@@ -123,7 +163,7 @@ function CreateDialog({ ws, onClose }: { ws: string; onClose: () => void }) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const value = (key: string) => String(form.get(key) ?? '').trim()
-    const subjectId = type === 'PLACE' ? place?.id : type === 'ITEM' ? itemId : type === 'PERSON' ? subjectPerson?.id : value('stay')
+    const subjectId = type === 'PLACE' ? place?.id : type === 'ITEM' ? itemId : type === 'PERSON' ? subjectPerson?.id : stayId
     if (!isId(subjectId) || !person || !value('title') || !value('expected') || !value('due')) {
       setError('Nhập tên việc, hồ sơ, người phụ trách, hạn và kết quả mong đợi.'); return
     }
@@ -138,7 +178,7 @@ function CreateDialog({ ws, onClose }: { ws: string; onClose: () => void }) {
       {type === 'PLACE' && <PlaceField ws={ws} label="Địa điểm" searchLabel="Tìm địa điểm" value={place} onChange={setPlace} required />}
       {type === 'PERSON' && <WorkPersonField ws={ws} label="Người liên quan" value={subjectPerson} onChange={setSubjectPerson} />}
       {type === 'ITEM' && <WorkItemField ws={ws} value={itemId} onChange={setItemId} />}
-      {type === 'STAY' && <TextField name="stay" label="ID lượt ở" description="Số cuối trong đường dẫn của trang lượt ở" required />}
+      {type === 'STAY' && <WorkStayField ws={ws} id={stayId} onChange={setStayId} />}
       <WorkPersonField ws={ws} label="Người phụ trách" value={person} onChange={setPerson} />
       <WorkPersonField ws={ws} label="Người điều phối" value={manager} onChange={setManager} />
       <TextField name="due" label="Hạn xử lý" type="date" required />
@@ -161,41 +201,66 @@ export function WorkDetailPage() {
 
 function WorkDetail({ ws, row }: { ws: string; row: WorkView }) {
   const [action, setAction] = useState<WorkAction | null>(null)
+  const back = useOperationReturn(ws, `/w/${ws}/work`)
   const work = row.work
   const history = useQuery<WorkEvent[], ApiError>({ queryKey: ['work-items', ws, work.id, 'events'], queryFn: () => workHistory(ws, work.id), meta: { refreshAfterWrites: true } })
   const closed = work.status === 'DONE' || work.status === 'NOT_APPLICABLE'
   const source = work.sourceKey?.split(':')[0]
   const stayHandover = source === 'ARRIVAL' || source === 'MOVE_OUT'
-  const actions: WorkAction[] = closed ? ['REOPEN'] : ['START', 'NOTE', 'ASSIGN', 'OFFER', 'RESCHEDULE', 'SNOOZE', 'BLOCK', 'SUBMIT', 'COMPLETE', 'DISMISS']
-  if (!closed && work.proposedAssigneeId) actions.push('ACCEPT')
-  const available = actions.filter((entry) => !(entry === 'COMPLETE' && stayHandover)
+  const nextAction: Record<WorkStatus, WorkAction> = {
+    OPEN: 'START', IN_PROGRESS: 'SUBMIT', VERIFY: 'COMPLETE', DONE: 'REOPEN', NOT_APPLICABLE: 'REOPEN',
+  }
+  const primary = !closed && work.proposedAssigneeId ? 'ACCEPT' : !closed && stayHandover ? null : nextAction[work.status]
+  const actions: WorkAction[] = closed ? [] : ['NOTE', 'ASSIGN', 'OFFER', 'RESCHEDULE', 'SNOOZE', 'BLOCK', 'START', 'SUBMIT', 'COMPLETE', 'DISMISS']
+  const subjectLink = `/w/${ws}/${SUBJECT_PATH[work.subjectType]}/${work.subjectId}${stayHandover || source === 'HANDOVER_ISSUE' ? '#bien-ban' : ''}`
+  const available = actions.filter((entry) => entry !== primary && !(entry === 'COMPLETE' && stayHandover)
     && !(entry === 'RESCHEDULE' && (stayHandover || source === 'DOCUMENT'))
     && !(entry === 'SNOOZE' && (source === 'MOVE_OUT' || blocksHandover(row) || row.overdue))
     && !(entry === 'BLOCK' && (work.blockingPrepId || source === 'PLACE_PREP')))
   return <Stack>
-    <PageHeader title={work.title} actions={<ButtonLink to={`/w/${ws}/work`} variant="outline">Danh sách việc</ButtonLink>} />
+    <PageHeader title={workTitle(row)} actions={<>
+      <ButtonLink to={back.href} variant="outline">{back.shift ? 'Quay lại giao ca' : 'Danh sách việc'}</ButtonLink>
+      {available.length > 0 && <ActionMenu label="Thao tác khác" variant="page"
+        groups={[available.map((value) => ({ label: ACTION[value], icon: ListChecksIcon, onSelect: () => setAction(value) }))]} />}
+      {primary ? <Button onClick={() => setAction(primary)}>{ACTION[primary]}</Button>
+        : <ButtonLink to={subjectLink}>Mở biên bản bàn giao</ButtonLink>}
+    </>} />
     <WorkBadges row={row} />
     <InfoCard title="Chi tiết việc"><InfoList rows={[
-      { label: 'Hồ sơ', value: <Link className="text-primary hover:underline" to={`/w/${ws}/${SUBJECT_PATH[work.subjectType]}/${work.subjectId}${source === 'HANDOVER_ISSUE' ? '#bien-ban' : ''}`}>{SUBJECT_LABEL[work.subjectType]}</Link> },
+      { label: 'Hồ sơ', value: <Link className="text-primary hover:underline" to={subjectLink}>{row.subjectName ?? SUBJECT_LABEL[work.subjectType]}{row.subjectCode ? ` · ${row.subjectCode}` : ''}</Link> },
+      { label: 'Địa điểm', value: row.placeId && row.placeName ? <Link className="text-primary hover:underline" to={`/w/${ws}/places/${row.placeId}`}>{row.placeName}</Link> : null },
       { label: 'Người phụ trách', value: row.assigneeName }, { label: 'Người điều phối', value: row.coordinatorName },
       { label: 'Hạn', value: formatDate(work.dueOn) }, { label: 'Kết quả mong đợi', value: work.expectedResult },
       { label: 'Bước kế tiếp', value: work.nextStep }, { label: 'Kết quả thực tế', value: work.result },
       { label: 'Ngày xử lý', value: work.resolvedOn ? formatDate(work.resolvedOn) : null },
     ]} /></InfoCard>
-    <Section title="Thao tác"><div className="flex flex-wrap gap-2">
-      {available.map((value) => <Button key={value} type="button" variant={value === 'COMPLETE' || value === 'ACCEPT' ? 'default' : 'outline'} onClick={() => setAction(value)}>{ACTION[value]}</Button>)}
-    </div></Section>
     <Section title="Lịch sử"><QueryListView query={history} empty="Chưa có lịch sử.">
-      {(rows) => <RowList>{rows.map((event) => <li key={event.id} className="space-y-1 px-4 py-3 text-sm">
-        <p className="font-medium">{EVENTS[event.action] ?? event.action} <span className="font-normal text-muted-foreground">· {formatDateTime(event.createdAt)}</span></p>
-        <p>{event.reason}</p>
-        {event.previousDueOn && event.dueOn && event.previousDueOn !== event.dueOn && <p className="text-muted-foreground">Hạn {formatDate(event.previousDueOn)} → {formatDate(event.dueOn)}</p>}
-        {event.observedOn && <p className="text-muted-foreground">Ngày ghi nhận {formatDate(event.observedOn)}</p>}
-        {event.inventoryId && <Link className="text-primary hover:underline" to={`/w/${ws}/inventories/${event.inventoryId}`}>Xem đợt kiểm kê</Link>}
-      </li>)}</RowList>}
+      {(rows) => <RowList>{rows.map((event) => <HistoryRow key={event.id} ws={ws} event={event} />)}</RowList>}
     </QueryListView></Section>
     {action && <ActionDialog key={action} ws={ws} row={row} action={action} onClose={() => setAction(null)} />}
   </Stack>
+}
+
+function HistoryRow({ ws, event }: { ws: string; event: WorkEvent }) {
+  const assignmentChanged = event.action === 'ACCEPT' || event.action === 'ASSIGN'
+    || (event.action === 'OFFER' && event.previousAssigneeId !== event.assigneeId)
+  const previous = usePerson(ws, assignmentChanged ? event.previousAssigneeId ?? undefined : undefined)
+  const assignee = usePerson(ws, assignmentChanged ? event.assigneeId ?? undefined : undefined)
+  const actor = usePerson(ws, event.actorId ?? undefined)
+  const offer = event.action === 'OFFER' ? /^(.*) \((\d+)\)$/s.exec(event.reason) : null
+  const proposed = usePerson(ws, offer?.[2])
+  return <li className="space-y-1 px-4 py-3 text-sm">
+    <p className="font-medium">{EVENTS[event.action] ?? event.action} <span className="font-normal text-muted-foreground">· {formatDateTime(event.createdAt)}</span></p>
+    <p>{offer?.[1] ?? event.reason}</p>
+    {assignmentChanged && <p className="text-muted-foreground">
+      {previous.data?.fullName ?? (event.previousAssigneeId ? 'Người phụ trách trước' : 'Chưa phân công')} → {assignee.data?.fullName ?? (event.assigneeId ? 'Người phụ trách mới' : 'Chưa phân công')}
+    </p>}
+    {actor.data && (event.action !== 'ACCEPT' || actor.data.id !== assignee.data?.id) && <p className="text-muted-foreground">Ghi nhận bởi {actor.data.fullName}</p>}
+    {proposed.data && <p className="text-muted-foreground">Đề nghị chuyển cho {proposed.data.fullName}</p>}
+    {event.previousDueOn && event.dueOn && event.previousDueOn !== event.dueOn && <p className="text-muted-foreground">Hạn {formatDate(event.previousDueOn)} → {formatDate(event.dueOn)}</p>}
+    {event.observedOn && <p className="text-muted-foreground">Ngày ghi nhận {formatDate(event.observedOn)}</p>}
+    {event.inventoryId && <Link className="text-primary hover:underline" to={`/w/${ws}/inventories/${event.inventoryId}${event.evidenceId ? `#decision-${event.evidenceId}` : ''}`}>Xem phiếu kiểm kê</Link>}
+  </li>
 }
 
 function ActionDialog({ ws, row, action, onClose }: { ws: string; row: WorkView; action: WorkAction; onClose: () => void }) {
@@ -203,10 +268,11 @@ function ActionDialog({ ws, row, action, onClose }: { ws: string; row: WorkView;
   const [person, setPerson] = useState<PersonSummary | null>(null)
   const [actor, setActor] = useState<PersonSummary | null>(null)
   const [place, setPlace] = useState<PlaceSearchResult | null>(null)
+  const [prep, setPrep] = useState('')
   const [relinquish, setRelinquish] = useState(false)
   const [error, setError] = useState('')
   const assignee = action === 'ASSIGN' || action === 'OFFER'
-  const actorVisible = assignee || action === 'COMPLETE' || action === 'ACCEPT'
+  const actorVisible = assignee || action === 'COMPLETE' || action === 'NOTE'
   const needsStep = action === 'START' || action === 'SNOOZE'
   const save = useMutation({ mutationFn: (body: Parameters<typeof changeWork>[2]) => changeWork(ws, row.work.id, body), onSuccess: (result) => {
     client.setQueryData(['work-items', ws, row.work.id], result); refreshAfterWrites(client); onClose()
@@ -216,25 +282,29 @@ function ActionDialog({ ws, row, action, onClose }: { ws: string; row: WorkView;
     const form = new FormData(event.currentTarget)
     const value = (key: string) => String(form.get(key) ?? '').trim() || undefined
     const reason = value('reason')
-    if (!reason || (assignee && !person) || (needsStep && !value('step')) || (action === 'ACCEPT' && !actor)) {
+    const verifierNeeded = action === 'COMPLETE' && (row.work.status === 'VERIFY' || blocksHandover(row))
+    if (!reason || (assignee && !person) || (needsStep && !value('step')) || (verifierNeeded && !actor)) {
       setError('Nhập lý do và điền các mục cần thiết.'); return
     }
     setError('')
     save.mutate({ action, version: row.work.version, reason, nextStep: value('step'), dueOn: value('due'),
-      remindOn: value('remind'), observedOn: value('observed'), assigneeId: person?.id, actorId: actor?.id,
-      placeId: place?.id, prepId: value('prep'), relinquish })
+      remindOn: value('remind'), observedOn: value('observed'), assigneeId: person?.id,
+      actorId: action === 'ACCEPT' ? row.work.proposedAssigneeId ?? undefined : actor?.id,
+      placeId: place?.id, prepId: prep || undefined, relinquish })
   }
   const apiError = save.error as ApiError | null
   return <FormDialog open onOpenChange={(open) => !open && onClose()} title={ACTION[action]}>
     <DialogForm onSubmit={submit} onCancel={onClose} submitLabel={ACTION[action]} pending={save.isPending}
       errors={[error, apiError?.detail ?? ''].filter(Boolean)} conflict={apiError?.isVersionConflict ? { onReload: () => { refreshAfterWrites(client); onClose() }, isReloading: false } : null}>
       {assignee && <WorkPersonField ws={ws} label="Người nhận việc" value={person} onChange={setPerson} />}
-      {actorVisible && <WorkPersonField ws={ws} label={assignee ? 'Người điều phối' : action === 'ACCEPT' ? 'Người tiếp nhận' : 'Người xác nhận'} value={actor} onChange={setActor} />}
+      {actorVisible && <WorkPersonField ws={ws}
+        label={assignee ? 'Người điều phối' : action === 'NOTE' ? 'Người ghi tiến độ' : 'Người xác nhận'} value={actor} onChange={setActor} />}
       {action === 'OFFER' && <CheckField label="Người điều phối giữ việc tạm thời" checked={relinquish} onChange={setRelinquish} />}
       {action === 'RESCHEDULE' && <TextField name="due" label="Hạn mới" type="date" defaultValue={row.work.dueOn} required />}
       {action === 'SNOOZE' && <TextField name="remind" label="Nhắc lại ngày" type="date" max={row.work.dueOn} required />}
-      {action === 'BLOCK' && <><PlaceField ws={ws} label="Địa điểm cần chuẩn bị" searchLabel="Tìm địa điểm cần chuẩn bị" value={place} onChange={setPlace} />
-        <TextField name="prep" label="ID điều kiện có sẵn" description="Bỏ trống để ghi một điều kiện chuẩn bị mới" /></>}
+      {action === 'BLOCK' && <><PlaceField ws={ws} label="Địa điểm cần chuẩn bị" searchLabel="Tìm địa điểm cần chuẩn bị" value={place}
+        hint={row.placeName ? `Địa điểm của việc này là ${row.placeName}.` : undefined} onChange={(value) => { setPlace(value); setPrep('') }} />
+        {(place?.id ?? row.placeId) && <WorkPrepField ws={ws} placeId={(place?.id ?? row.placeId)!} value={prep} onChange={setPrep} />}</>}
       {(action === 'SUBMIT' || action === 'COMPLETE') && <TextField name="observed" label="Ngày xử lý thực tế" type="date" />}
       <TextareaField name="reason" label={action === 'SUBMIT' || action === 'COMPLETE' ? 'Kết quả và căn cứ' : 'Lý do hoặc ghi chú'} required maxLength={500} rows={3} />
       {(needsStep || action === 'NOTE') && <TextareaField name="step" label="Bước kế tiếp" required={needsStep} maxLength={500} rows={2} />}

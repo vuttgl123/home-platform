@@ -25,12 +25,11 @@ async function openPlace() {
   return { ...app, page }
 }
 
-test('readyPlaceShowsNothingAndCanBeFlagged', async () => {
+test('readyPlaceShowsReadinessAndCanBeFlagged', async () => {
   const backend = setUp([])
   const { user, page } = await openPlace()
-  // Chờ danh sách điều kiện tải xong: chỗ chưa từng cần chuẩn bị thì không có khung nào.
-  await waitFor(() => expect(backend.requests).toContain('/places/201/prep?all=true'))
-  expect(page.queryByRole('region', { name: 'Chuẩn bị chỗ' })).not.toBeInTheDocument()
+  const panel = within(await page.findByRole('region', { name: 'Chuẩn bị chỗ' }))
+  expect(await panel.findByText('Sẵn sàng bàn giao')).toBeInTheDocument()
 
   await user.click(page.getByRole('button', { name: 'Đánh dấu cần chuẩn bị' }))
   const form = within(await screen.findByRole('dialog', { name: 'Đánh dấu cần chuẩn bị' }))
@@ -43,8 +42,7 @@ test('readyPlaceShowsNothingAndCanBeFlagged', async () => {
 
   await waitFor(() => expect(backend.writes).toHaveLength(1))
   expect(backend.writes[0]).toEqual({ method: 'POST', path: '/places/201/prep', body: { reason: 'Sơn lại tường', dueOn: '2026-12-14' } })
-  const panel = within(await page.findByRole('region', { name: 'Chuẩn bị chỗ' }))
-  expect(panel.getByText('Cần chuẩn bị')).toBeInTheDocument()
+  expect(await panel.findByText('Cần chuẩn bị')).toBeInTheDocument()
   expect(panel.getByText('Sơn lại tường')).toBeInTheDocument()
   expect(panel.getByText('Hạn 14/12/2026')).toBeInTheDocument()
 })
@@ -67,7 +65,7 @@ test('openConditionsListAndClear', async () => {
   expect(panel.getByText('Cần chuẩn bị')).toBeInTheDocument()
 
   await clear(user, panel, 'Thay khóa cửa')
-  expect(await panel.findByText('Sẵn sàng')).toBeInTheDocument()
+  expect(await panel.findByText('Sẵn sàng bàn giao')).toBeInTheDocument()
   expect(panel.queryByText('Cần chuẩn bị')).not.toBeInTheDocument()
   expect(panel.getAllByText('Xong 10/12/2026')).toHaveLength(2)
 })

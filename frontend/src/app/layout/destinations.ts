@@ -19,7 +19,7 @@ import { useTodoSummary } from '@/features/todos'
 /** Việc hằng ngày. `path` rỗng là trang chủ của không gian. */
 const DAILY: Destination[] = [
   { path: '', label: 'Tổng quan', icon: LayoutDashboardIcon },
-  { path: 'todos', label: 'Việc cần làm', icon: ListChecksIcon },
+  { path: 'work', label: 'Việc cần làm', icon: ListChecksIcon },
   { path: 'places', label: 'Địa điểm', icon: Building2Icon },
   { path: 'people', label: 'Người', icon: UsersIcon },
   { path: 'items', label: 'Đồ đạc', icon: PackageIcon },
@@ -42,5 +42,5 @@ const SETTINGS: Destination[] = [
  */
 export function useDestinations(ws: string): { daily: Destination[]; settings: Destination[] } {
   const todos = useTodoSummary(ws).data
-  return { daily: todos === null ? DAILY.filter(({ path }) => path !== 'todos') : DAILY, settings: SETTINGS }
+  return { daily: todos === null ? DAILY.filter(({ path }) => path !== 'work') : DAILY, settings: SETTINGS }
 }

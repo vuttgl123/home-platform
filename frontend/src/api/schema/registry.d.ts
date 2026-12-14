@@ -513,6 +513,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inventories/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPendingInventoryReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/item-categories": {
         parameters: {
             query?: never;
@@ -2159,6 +2175,10 @@ export interface components {
             items?: components["schemas"]["OwnershipResponse"][];
             nextCursor?: string;
         };
+        CursorPagePendingReview: {
+            items?: components["schemas"]["PendingReview"][];
+            nextCursor?: string;
+        };
         CursorPagePersonResponse: {
             items?: components["schemas"]["PersonResponse"][];
             nextCursor?: string;
@@ -2780,6 +2800,7 @@ export interface components {
             observedAt?: string;
             inspectorId?: string;
             previousId?: string;
+            requestId?: string;
             /** Format: date-time */
             createdAt?: string;
             createdBy?: string;
@@ -2809,6 +2830,7 @@ export interface components {
             /** Format: date-time */
             observedAt?: string;
             previousId?: string;
+            requestId?: string;
         };
         OccupancyCreateRequest: {
             placeId: string;
@@ -2961,6 +2983,23 @@ export interface components {
             endDate?: string;
             documentNo?: string;
             note?: string;
+        };
+        PendingReview: {
+            id?: string;
+            inventoryId?: string;
+            inventoryName?: string;
+            placeId?: string;
+            placeName?: string;
+            itemName?: string;
+            /** @enum {string} */
+            condition?: "OK" | "DAMAGED" | "NOT_FOUND" | "UNVERIFIED";
+            /** Format: int32 */
+            quantity?: number;
+            note?: string;
+            /** Format: date-time */
+            observedAt?: string;
+            inspectorName?: string;
+            managerName?: string;
         };
         PersonDetailResponse: {
             id?: string;
@@ -3751,6 +3790,17 @@ export interface components {
             dueToday?: boolean;
             snoozed?: boolean;
             needsAttention?: boolean;
+            subjectName?: string;
+            subjectCode?: string;
+            placeId?: string;
+            placeName?: string;
+            evidenceNote?: string;
+            /** Format: date-time */
+            evidenceAt?: string;
+            evidenceInventoryId?: string;
+            evidenceActor?: string;
+            evidencePlaceId?: string;
+            evidenceDecisionId?: string;
         };
     };
     responses: never;
@@ -5123,6 +5173,47 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CursorPageLabel"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listPendingInventoryReviews: {
+        parameters: {
+            query: {
+                shiftOn: string;
+                placeId?: string;
+                /** @description nextCursor of the previous page; omit for the first page */
+                cursor?: string;
+                /** @description Maximum number of items in the page */
+                limit?: number;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorPagePendingReview"];
                 };
             };
             /** @description Error, described as Problem Details */
@@ -9377,8 +9468,12 @@ export interface operations {
                 status?: "OPEN" | "IN_PROGRESS" | "VERIFY" | "DONE" | "NOT_APPLICABLE";
                 personId?: string;
                 source?: string;
+                placeId?: string;
+                q?: string;
+                shiftOn?: string;
                 attention?: boolean;
                 includeClosed?: boolean;
+                closedOnly?: boolean;
                 /** @description nextCursor of the previous page; omit for the first page */
                 cursor?: string;
                 /** @description Maximum number of items in the page */

@@ -73,6 +73,14 @@ class InventoryService {
 	}
 
 	@Transactional(readOnly = true)
+	CursorPage<InventoryRecords.PendingReview> pendingReviews(long ws, LocalDate shiftOn, Long place, CursorRequest page) {
+		String path = place == null ? null : this.places.get(ws, place).path();
+		Instant until = shiftOn.plusDays(1).atStartOfDay(this.calendar.zone()).toInstant();
+		return CursorPage.of(this.observations.pendingReviews(ws, until, path, cursor(page, Long.MAX_VALUE), page.limit() + 1),
+				page.limit(), row -> List.of(Long.toString(row.id())));
+	}
+
+	@Transactional(readOnly = true)
 	View get(long ws, long id) {
 		return view(this.repository.findById(ws, id).orElseThrow(() -> NotFoundException.of("Inventory", id)));
 	}
@@ -112,8 +120,15 @@ class InventoryService {
 
 	@Transactional
 	View observe(WorkspaceContext ctx, long id, InventoryRequests.Observe request) {
-		Inventory inventory = editable(ctx, id, request.version());
 		long ws = ctx.workspaceId();
+		Inventory inventory = this.repository.findByIdForUpdate(ws, id)
+			.orElseThrow(() -> NotFoundException.of("Inventory", id));
+		List<Observation> prior = this.observations.list(ws, id);
+		if (request.requestId() != null && prior.stream().anyMatch(row -> request.requestId().equalsIgnoreCase(row.requestId()))) {
+			return view(inventory);
+		}
+		if (inventory.version() != request.version()) throw ConflictException.versionConflict("Inventory", id);
+		if (inventory.status() == Status.CONFIRMED) throw new ConflictException("This inventory is already confirmed");
 		checkEntered(room(inventory, request.placeId()), request.inspectorId());
 		String note = Text.trimToNull(request.note());
 		Item item = request.itemId() == null ? null : this.items.get(ws, request.itemId());
@@ -122,12 +137,12 @@ class InventoryService {
 		if (time.isAfter(this.clock.instant()) || time.isBefore(inventory.snapshotAt())) {
 			throw new BadRequestException("Observation time must be between the snapshot and now");
 		}
-		List<Observation> prior = this.observations.list(ws, id);
 		Long previousId = previousObservation(prior, request);
 		String name = item == null ? Text.trimToNull(request.itemName()) : item.name();
 		Integer qty = request.condition() == Condition.NOT_FOUND ? 0 : request.quantity();
 		Observation observation = new Observation(0, 0, id, request.placeId(), request.itemId(), name, qty,
-				request.condition(), request.identification(), note, time, request.inspectorId(), previousId, null, 0, null, 0, 0, null);
+				request.condition(), request.identification(), note, time, request.inspectorId(), previousId,
+				request.requestId(), null, 0, null, 0, 0, null);
 		this.observations.insert(ctx, observation);
 		return view(this.repository.update(ctx, inventory));
 	}

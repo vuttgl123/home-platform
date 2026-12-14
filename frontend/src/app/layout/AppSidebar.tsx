@@ -12,7 +12,6 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
@@ -20,7 +19,6 @@ import {
 } from '@/components/ui/sidebar'
 import { PlaceTree } from '@/features/places'
 import type { Destination } from '@/features/search'
-import { useTodoSummary } from '@/features/todos'
 import type { Workspace } from '@/features/workspaces'
 
 import { useDestinations } from './destinations'
@@ -34,13 +32,13 @@ export function AppSidebar({ workspaces, current }: { workspaces: Workspace[]; c
   const { pathname } = useLocation()
   const base = `/w/${current.id}`
   const { daily, settings } = useDestinations(current.id)
-  const todos = useTodoSummary(current.id).data
   useCloseOnNavigate(pathname)
 
   // Trang chủ (`path` rỗng) chỉ sáng khi đang ở đúng trang đó.
   const isActive = (path: string) => {
     const target = path === '' ? base : `${base}/${path}`
     return pathname === target || pathname === `${target}/` || (path !== '' && pathname.startsWith(`${target}/`))
+      || (path === 'work' && pathname === `${base}/todos`)
   }
   const row = ({ path, label, icon: Icon }: Destination) => (
     <SidebarMenuItem key={path}>
@@ -49,9 +47,6 @@ export function AppSidebar({ workspaces, current }: { workspaces: Workspace[]; c
         <Icon aria-hidden="true" />
         <span>{label}</span>
       </SidebarMenuButton>
-      {path === 'todos' && todos != null && todos.total > 0 && (
-        <SidebarMenuBadge aria-label={`${todos.total} việc`}>{todos.total}</SidebarMenuBadge>
-      )}
     </SidebarMenuItem>
   )
 

@@ -130,15 +130,15 @@ test('loadsMore', async () => {
   expect(await view.findByRole('link', { name: 'Quạt' })).toBeInTheDocument()
 })
 
-test('sidebarShowsTheTodoCount', async () => {
+test('sidebarOpensWorkAndTheBellShowsReminders', async () => {
   mockShell()
-  server.use(http.get('/api/registry/todos/summary', () => HttpResponse.json({ ...emptyTodoSummary(), total: 4 })))
+  server.use(http.get('/api/registry/todos/summary', () => HttpResponse.json({ ...emptyTodoSummary(), total: 4, newCount: 4 })))
 
   renderApp({ route: '/w/7', userId: '42' })
 
   const link = await screen.findByRole('link', { name: /Việc cần làm/ })
-  expect(link).toHaveAttribute('href', '/w/7/todos')
-  await waitFor(() => expect(link.closest('li')).toHaveTextContent('4'))
+  expect(link).toHaveAttribute('href', '/w/7/work')
+  expect(await screen.findByRole('button', { name: /4 việc/ })).toBeInTheDocument()
 })
 
 test('sidebarHidesAZeroCount', async () => {

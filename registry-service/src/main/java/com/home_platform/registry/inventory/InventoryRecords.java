@@ -35,7 +35,7 @@ public final class InventoryRecords {
 
 	public record Observation(long workspaceId, long id, long inventoryId, long placeId, Long itemId, String itemName,
 			Integer quantity, Condition conditionState, Identification identification, String note, Instant observedAt,
-			long inspectorId, Long previousId, Instant createdAt, long createdBy, Instant updatedAt, long updatedBy,
+			long inspectorId, Long previousId, String requestId, Instant createdAt, long createdBy, Instant updatedAt, long updatedBy,
 			int version, Instant deletedAt) {
 	}
 
@@ -47,6 +47,11 @@ public final class InventoryRecords {
 
 	public record View(Inventory inventory, List<Room> rooms, List<Expected> expected, List<Observation> observations,
 			List<Decision> decisions) {
+	}
+
+	public record PendingReview(Long id, Long inventoryId, String inventoryName, Long placeId, String placeName,
+			String itemName, Condition condition, Integer quantity, String note, Instant observedAt,
+			String inspectorName, String managerName) {
 	}
 
 	public record Label(long id, String code, String name, LabelKind kind, Long placeId, String placeName,

@@ -1,0 +1,140 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { expect, test } from 'vitest'
+
+import { page, problem } from '@/test/fixtures'
+import { mockShell } from '@/test/handlers'
+import { mockPlaceBackend } from '@/test/placeBackend'
+import { renderApp } from '@/test/render'
+import { server } from '@/test/server'
+
+const inventory = {
+  id: '90', name: 'Kiểm kê hai phòng', snapshotAt: '2026-12-10T05:00:00Z', version: 1,
+  inspectorId: '71', managerId: '72', status: 'OPEN',
+}
+const room201 = { placeId: '201', name: 'Phòng 201', code: 'P201' }
+const room305 = { placeId: '305', name: 'Phòng 305', code: 'P305', enteredBy: '71', enteredAt: '2026-12-10T05:05:00Z' }
+const kettle = { itemId: '42', name: 'Ấm nước', code: 'AM42', placeId: '201', quantity: 1 }
+const observation = {
+  id: '98', placeId: '305', itemName: 'Ấm nước', itemId: '42', quantity: 1, conditionState: 'OK',
+  identification: 'MANUAL', observedAt: '2026-12-10T06:00:00Z', note: 'Ấm trong tủ',
+}
+const work = {
+  id: '81', title: 'Thay khóa phòng', subjectType: 'PLACE', subjectId: '305', version: 1, expectedResult: 'Có chìa khóa',
+  status: 'OPEN', dueOn: '2026-12-10', proposedAssigneeId: '72', blockingPrepId: '51', assigneeId: '71',
+}
+const workView = { work, placeName: 'Phòng 305', overdue: true, assigneeName: 'Lan', proposedAssigneeName: 'Hùng' }
+
+async function main() {
+  return within(await screen.findByRole('main'))
+}
+
+test('the default queue opens attention work and its primary action accepts a pending transfer', async () => {
+  mockShell()
+  const queries: URLSearchParams[] = []
+  const acceptance: unknown[] = []
+  server.use(
+    http.get('/api/registry/work-items', ({ request }) => {
+      const params = new URL(request.url).searchParams
+      queries.push(params)
+      return HttpResponse.json(page([workView]))
+    }),
+    http.get('/api/registry/work-items/81', () => HttpResponse.json(workView)),
+    http.get('/api/registry/work-items/81/events', () => HttpResponse.json([])),
+    http.post('/api/registry/work-items/81/actions', async ({ request }) => {
+      acceptance.push(await request.json())
+      return HttpResponse.json({ ...workView, proposedAssigneeName: undefined, work: { ...work, proposedAssigneeId: undefined, assigneeId: '72' } })
+    }),
+  )
+  const { router, user } = renderApp({ route: '/w/7/work', userId: '42' })
+  const view = await main()
+  expect(view.getByRole('button', { name: 'Cần chú ý' })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(await view.findByRole('link', { name: 'Thay khóa phòng' }))
+  expect(queries[0].get('attention')).toBe('true')
+  await user.click(await view.findByRole('button', { name: 'Tiếp nhận' }))
+  const form = within(await screen.findByRole('dialog', { name: 'Tiếp nhận' }))
+  await user.type(form.getByRole('textbox', { name: /Lý do/ }), 'Đã nhận ca')
+  await user.click(form.getByRole('button', { name: 'Tiếp nhận' }))
+  await waitFor(() => expect(acceptance[0]).toMatchObject({ action: 'ACCEPT', actorId: '72', reason: 'Đã nhận ca' }))
+  await user.click(await view.findByRole('link', { name: 'Danh sách việc' }))
+  expect(router.state.location.hash).toBe('#work-81')
+})
+
+test('inventory preserves the draft and request identity on retry and reopens the latest observation', async () => {
+  mockShell()
+  const requests: { requestId: string; previousId?: string; note?: string }[] = []
+  let state = { inventory, rooms: [room201, room305], expected: [kettle], observations: [observation], decisions: [] }
+  server.use(
+    http.get('/api/registry/inventories/90', () => HttpResponse.json(state)),
+    http.get('/api/registry/inventories/identify', () => HttpResponse.json({ ...kettle, id: '42', kind: 'ITEM', placeName: 'Phòng 201' })),
+    http.post('/api/registry/inventories/90/observations', async ({ request }) => {
+      const sent = await request.json() as typeof requests[number]
+      requests.push(sent)
+      if (requests.length === 1) return HttpResponse.json(problem(503, 'Tạm mất kết nối'), { status: 503 })
+      state = { ...state, inventory: { ...inventory, version: 2 }, observations: [
+        observation, { ...observation, ...sent, id: '99', note: sent.note ?? '' },
+      ] }
+      return HttpResponse.json(state)
+    }),
+  )
+  const { user } = renderApp({ route: '/w/7/inventories/90?room=305', userId: '42' })
+  const view = await main()
+  await user.click(await view.findByRole('button', { name: 'Nhập mã' }))
+  const form = within(await screen.findByRole('dialog', { name: 'Ghi quan sát tại chỗ' }))
+  await user.type(form.getByRole('textbox', { name: 'Mã món đồ hoặc tem QR' }), 'AM42')
+  await user.click(form.getByRole('button', { name: 'Tra mã' }))
+  expect(await form.findByText(/Đang ghi lại quan sát/)).toBeInTheDocument()
+  expect(form.getByText('Dự kiến tại', { exact: false })).toHaveTextContent('Phòng 201')
+  const note = form.getByRole('textbox', { name: /Tình trạng/ })
+  expect(note).toHaveValue('Ấm trong tủ')
+  await user.clear(note)
+  await user.type(note, 'Đã kiểm tra tay cầm')
+  await user.click(form.getByRole('button', { name: 'Lưu và tiếp tục' }))
+  expect(await form.findByText('Tạm mất kết nối')).toBeInTheDocument()
+  expect(note).toHaveValue('Đã kiểm tra tay cầm')
+  await user.click(form.getByRole('button', { name: 'Thử lưu lại' }))
+  expect(await view.findByText(/Đã lưu Ấm nước tại Phòng 305/)).toBeInTheDocument()
+  expect(requests).toHaveLength(2)
+  expect(requests[0]).toMatchObject({ previousId: '98', requestId: expect.stringMatching(/^[\da-f-]{36}$/) })
+  expect(requests[1].requestId).toBe(requests[0].requestId)
+  expect(view.getByRole('button', { name: 'Quét món' })).toBeInTheDocument()
+})
+
+test('a room label for another place prevents confirmation', async () => {
+  mockShell()
+  server.use(
+    http.get('/api/registry/inventories/90', () => HttpResponse.json({ inventory, rooms: [room201, room305], expected: [], observations: [], decisions: [] })),
+    http.get('/api/registry/inventories/identify', () => HttpResponse.json({ id: '305', name: 'Phòng 305', kind: 'PLACE', code: 'P305' })),
+  )
+  const { user } = renderApp({ route: '/w/7/inventories/90', userId: '42' })
+  await user.click(await (await main()).findByRole('button', { name: 'Xác nhận đang tại phòng' }))
+  const form = within(await screen.findByRole('dialog', { name: 'Xác nhận phòng thực tế' }))
+  await user.type(form.getByRole('textbox', { name: 'Mã địa điểm hoặc tem QR' }), 'P305')
+  await user.click(form.getByRole('button', { name: 'Tra mã' }))
+  expect(await form.findByText(/Tem này thuộc Phòng 305/)).toBeInTheDocument()
+  expect(form.getByRole('button', { name: 'Xác nhận' })).toBeDisabled()
+})
+
+test('shift opens the observation in its actual room and returns with the day and place intact', async () => {
+  mockShell()
+  mockPlaceBackend([{ id: '305', name: 'Phòng 305' }])
+  const requests: URLSearchParams[] = []
+  server.use(
+    http.get('/api/registry/work-items', () => HttpResponse.json(page([workView]))),
+    http.get('/api/registry/inventories/review-queue', ({ request }) => {
+      requests.push(new URL(request.url).searchParams)
+      return HttpResponse.json(page([{ ...observation, condition: 'OK', inventoryId: '90', inventoryName: inventory.name, placeName: room305.name, managerName: 'Hùng' }]))
+    }),
+    http.get('/api/registry/inventories/90', () => HttpResponse.json({ inventory, rooms: [room201, room305], expected: [kettle], observations: [observation], decisions: [] })),
+  )
+  const { router, user } = renderApp({ route: '/w/7/work/shift?date=2026-12-10&place=305', userId: '42' })
+  const view = await main()
+  expect(await view.findByRole('link', { name: 'Thay khóa phòng' })).toBeInTheDocument()
+  await user.click(await view.findByRole('link', { name: 'Ấm nước' }))
+  expect(router.state.location).toMatchObject({ search: '?room=305', hash: '#observation-98' })
+  expect(await view.findByRole('heading', { name: /Phòng 305/ })).toBeInTheDocument()
+  await user.click(view.getByRole('link', { name: 'Quay lại giao ca' }))
+  expect(router.state.location).toMatchObject({ search: '?date=2026-12-10&place=305', hash: '#pending-98' })
+  expect(requests[0].get('shiftOn')).toBe('2026-12-10')
+  expect(requests[0].get('placeId')).toBe('305')
+})
