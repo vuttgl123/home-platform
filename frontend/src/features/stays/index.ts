@@ -1,4 +1,5 @@
 export { StayPage } from './pages/StayPage'
+export { HandoverPrintPage } from './pages/HandoverPrintPage'
 export { PlanStayButton } from './components/PlanStayButton'
 export { PlanStayDialog } from './components/PlanStayDialog'
 export { PrepFlagButton, PrepPanel } from './components/PrepPanel'

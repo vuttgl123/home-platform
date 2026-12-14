@@ -1,4 +1,5 @@
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
+import { useState } from 'react'
 
 import { useCursorList } from '@/api'
 import { ButtonLink } from '@/components/common/ButtonLink'
@@ -10,12 +11,16 @@ import { TextField } from '@/components/form/TextField'
 import { PageHeader } from '@/components/page/PageHeader'
 import { Section } from '@/components/page/Section'
 import { Stack } from '@/components/page/Stack'
+import { Button } from '@/components/ui/button'
 import { CONDITION, listPendingReviews } from '@/features/inventory'
+import { usePlace } from '@/features/places'
 import { blocksHandover, listWork, WorkPlaceFilter, workTitle, WORK_STATUS, type WorkView } from '@/features/work'
 import { todayInBusinessZone } from '@/lib/dates'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { isId } from '@/lib/ids'
 import { operationReturn, useOperationAnchor } from '@/lib/operation-navigation'
+
+import { FinalizeShiftDialog, ShiftHistory, ShiftPacketView } from './ShiftArchive'
 
 const WORK_LANES = [
   { name: 'Cản bàn giao', contains: blocksHandover, empty: 'Không có việc đang cản bàn giao.' },
@@ -35,17 +40,21 @@ export function ShiftPage() {
   const [params, setParams] = useSearchParams()
   const day = params.get('date')
   const place = params.get('place')
+  const packetId = params.get('packet')
+  const history = params.get('view') === 'history' || isId(packetId)
+  const [finalizing, setFinalizing] = useState(false)
   const shiftOn = validDay(day) ? day : todayInBusinessZone()
   const placeId = isId(place) ? place : undefined
+  const location = usePlace(ws, placeId)
   const work = useCursorList({
     queryKey: ['work-items', ws, 'shift', shiftOn, placeId],
     fetchPage: (cursor) => listWork(ws, { shiftOn, placeId }, cursor),
-    meta: { refreshAfterWrites: true },
+    enabled: !history, meta: { refreshAfterWrites: true },
   })
   const reviews = useCursorList({
     queryKey: ['inventories', ws, 'review-queue', shiftOn, placeId],
     fetchPage: (cursor) => listPendingReviews(ws, shiftOn, placeId, cursor),
-    meta: { refreshAfterWrites: true },
+    enabled: !history, meta: { refreshAfterWrites: true },
   })
   useOperationAnchor(work.items)
   useOperationAnchor(reviews.items)
@@ -55,12 +64,30 @@ export function ShiftPage() {
     else next.delete(key)
     setParams(next, { replace: true })
   }
+  function showHistory(show: boolean, packet?: string) {
+    const next = new URLSearchParams(params)
+    if (show) next.set('view', 'history')
+    else next.delete('view')
+    if (packet) next.set('packet', packet)
+    else next.delete('packet')
+    setParams(next)
+  }
   return <Stack>
-    <PageHeader title="Giao ca" description="Việc hiện còn mở và quan sát chờ đối chiếu đến hết ngày đã chọn."
+    <PageHeader title="Giao ca" description={history ? undefined : 'Theo dõi tình trạng hiện hành, với ngày đã chọn làm mốc lọc hạn việc và quan sát.'}
       actions={<ButtonLink to={`/w/${ws}/work${placeId ? `?place=${placeId}` : ''}`} variant="outline">Việc hôm nay</ButtonLink>} />
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Chế độ giao ca">
+      <Button variant={history ? 'outline' : 'default'} aria-pressed={!history} onClick={() => showHistory(false)}>Theo dõi hiện tại</Button>
+      <Button variant={history ? 'default' : 'outline'} aria-pressed={history} onClick={() => showHistory(true)}>Ca đã chốt</Button>
+      {!history && <Button variant="outline" onClick={() => setFinalizing(true)}>Chốt giao ca</Button>}
+    </div>
+    {isId(packetId) ? <>
+      <div><Button variant="outline" onClick={() => showHistory(true)}>Về danh sách ca đã chốt</Button></div>
+      <ShiftPacketView ws={ws} id={packetId} />
+    </> : <>
     <div className="flex flex-wrap items-end gap-3">
       <div className="w-full sm:w-56">
-        <TextField label="Ngày giao ca" type="date" value={shiftOn} onChange={(event) => update('date', event.target.value)} />
+        <TextField label="Ngày giao ca" type="date" value={history && !validDay(day) ? '' : shiftOn} onChange={(event) => update('date', event.target.value)} />
+        {history && !validDay(day) && <p className="mt-1 text-xs text-muted-foreground">Đang xem tất cả ngày</p>}
       </div>
       <div className="[&_[data-layout=bar]]:items-end">
         <FilterBar activeCount={placeId ? 1 : 0} onClear={() => update('place', null)}>
@@ -68,6 +95,8 @@ export function ShiftPage() {
         </FilterBar>
       </div>
     </div>
+    {location.data && <div><ToneBadge tone="info">{location.data.name}</ToneBadge></div>}
+    {history ? <ShiftHistory ws={ws} scope={{ shiftOn: validDay(day) ? day : undefined, placeId }} open={(id) => showHistory(true, id)} /> : <>
     <CursorListView list={work} empty={<div className="space-y-4">{WORK_LANES.map(({ name, empty }) =>
       <Section key={name} title={name}><p className="text-sm text-muted-foreground">{empty}</p></Section>)}</div>}>
       {(rows) => <div className="space-y-4">{WORK_LANES.map(({ name, contains, empty }) => {
@@ -93,6 +122,12 @@ export function ShiftPage() {
         })}</RowList>}
       </CursorListView>
     </Section>
+    </>}
+    </>}
+    {finalizing && <FinalizeShiftDialog ws={ws} scope={{ shiftOn, placeId }} onClose={() => setFinalizing(false)} onSaved={(packet) => {
+      setFinalizing(false)
+      showHistory(true, packet.summary.id)
+    }} />}
   </Stack>
 }
 

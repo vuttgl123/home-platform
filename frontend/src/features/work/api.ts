@@ -1,6 +1,8 @@
 import { registry, unwrap, workspaceHeaders, type CursorPage, type Present, type RegistrySchemas } from '@/api'
 
 export type WorkStatus = 'OPEN' | 'IN_PROGRESS' | 'VERIFY' | 'DONE' | 'NOT_APPLICABLE'
+export type WorkRole = 'ANY' | 'ASSIGNEE' | 'PROPOSED' | 'COORDINATOR'
+export type WorkFocus = 'BLOCKING' | 'OVERDUE' | 'PENDING' | 'UNASSIGNED'
 export type SubjectType = 'ITEM' | 'PLACE' | 'PERSON' | 'STAY'
 export type WorkAction = 'START' | 'NOTE' | 'ASSIGN' | 'OFFER' | 'ACCEPT' | 'RESCHEDULE' | 'SNOOZE' | 'BLOCK' | 'SUBMIT' | 'COMPLETE' | 'DISMISS' | 'REOPEN'
 
@@ -21,13 +23,17 @@ export type WorkChange = {
 
 export type WorkFilter = {
   status?: WorkStatus; includeClosed?: boolean; closedOnly?: boolean; attention?: boolean;
-  personId?: string; placeId?: string; source?: string; q?: string; shiftOn?: string
+  personId?: string; placeId?: string; source?: string; q?: string; shiftOn?: string; role?: WorkRole; focus?: WorkFocus
 }
 export type Responsibility = Present<RegistrySchemas['Responsibility'], 'placeId' | 'name' | 'coordinatorId' | 'coordinatorName'>
 
 export async function listWork(ws: string, filter: WorkFilter, cursor?: string): Promise<CursorPage<WorkView & { id: string }>> {
   const page = await unwrap(registry.GET('/work-items', { params: { header: workspaceHeaders(ws), query: { ...filter, cursor } } })) as CursorPage<WorkView>
   return { ...page, items: page.items.map((row) => ({ ...row, id: row.work.id })) }
+}
+
+export async function getWorkSummary(ws: string, placeId?: string) {
+  return await unwrap(registry.GET('/work-items/summary', { params: { header: workspaceHeaders(ws), query: { placeId } } }))
 }
 
 export async function getWork(ws: string, id: string): Promise<WorkView> {

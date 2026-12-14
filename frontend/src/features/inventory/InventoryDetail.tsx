@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ScanLineIcon } from 'lucide-react'
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useLocation, useParams, useSearchParams } from 'react-router'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
-import { refreshAfterWrites, type ApiError } from '@/api'
+import { currentUserId, refreshAfterWrites, type ApiError } from '@/api'
 import { ButtonLink } from '@/components/common/ButtonLink'
 import { RowList } from '@/components/data/RowList'
 import { ToneBadge } from '@/components/data/ToneBadge'
@@ -19,14 +19,16 @@ import { Section } from '@/components/page/Section'
 import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { EvidenceButton } from '@/features/media'
 import type { PersonSummary } from '@/features/people'
 import { getWork, WorkItemField, WorkLookup, WorkPersonField, type WorkView } from '@/features/work'
 import { formatDateTime, formatNumber } from '@/lib/format'
-import { isId } from '@/lib/ids'
+import { isId, randomRequestId } from '@/lib/ids'
 import { useOperationAnchor, useOperationReturn } from '@/lib/operation-navigation'
 
 import { CONDITION, confirmInventory, enterRoom, finishRoom, getInventory, INVENTORY_STATUS, recordDecision, recordObservation, submitInventory,
   type Condition, type Decision, type InventoryView, type Label, type Observation, type Outcome, type Room } from './api'
+import { observationDraftKey, readObservationDraft, writeObservationDraft, type ObservationDraft } from './observation-draft'
 import { LabelLookup } from './QrTools'
 
 const OUTCOME: Record<Outcome, string> = { VERIFIED: 'Đã đối chiếu', DAMAGED: 'Đồ hỏng', MISSING: 'Thiếu đồ', MISPLACED: 'Sai vị trí', EXPLAINED: 'Đã có căn cứ', UNVERIFIED: 'Chưa xác minh' }
@@ -40,16 +42,20 @@ export function InventoryDetailPage() {
   </RecordView>
 }
 
-type ActiveDialog = { type: 'enter' | 'submit' | 'confirm' } | { type: 'observe'; mode?: 'scan' | 'code'; itemId?: string; itemName?: string; previous?: Observation }
+type ActiveDialog = { type: 'enter' | 'submit' | 'confirm' | 'discard' } | { type: 'observe'; mode?: 'scan' | 'code'; itemId?: string; itemName?: string; previous?: Observation; draft?: ObservationDraft }
   | { type: 'review'; observation?: Observation; previous?: Decision }
 
 function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
   const inventory = view.inventory
+  const userId = currentUserId()
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const { hash, state: locationState } = useLocation()
   const requestedRoom = params.get('room') ?? view.decisions.find((entry) => hash === `#decision-${entry.id}`)?.placeId
   const selected = view.rooms.find((entry) => entry.placeId === requestedRoom)?.placeId ?? view.rooms[0]?.placeId ?? ''
   const [dialog, setDialog] = useState<ActiveDialog | null>(null)
+  const [summary, setSummary] = useState<'rooms' | 'pending' | 'decisions' | null>(null)
+  const [, setDraftChanged] = useState(0)
   const [confirmed, setConfirmed] = useState<string | null>(() => view.rooms.some((entry) => entry.placeId === selected
     && entry.enteredBy === inventory.inspectorId) ? selected : null)
   const [saved, setSaved] = useState<Observation | null>(null)
@@ -63,16 +69,24 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
   const replaced = new Set(view.observations.map((entry) => entry.previousId).filter(Boolean))
   const current = view.observations.filter((entry) => !replaced.has(entry.id))
   const observations = current.filter((entry) => entry.placeId === selected)
-  useOperationAnchor(observations)
+  useOperationAnchor(view.rooms)
   const amended = new Set(view.decisions.map((entry) => entry.replacesId).filter(Boolean))
   const decisions = view.decisions.filter((entry) => entry.placeId === selected)
-  useOperationAnchor(decisions)
+  const draftKey = userId && selected ? observationDraftKey(userId, ws, inventory.id, selected) : null
+  const storedDraft = readObservationDraft(draftKey)
+  const draft = storedDraft?.attempt && view.observations.some((entry) => entry.requestId === storedDraft.attempt?.id) ? undefined : storedDraft
   const canObserve = !closed && confirmed === selected && room?.enteredBy === inventory.inspectorId
   const observedCount = expected.filter((entry) => observations.some((observation) => observation.itemId === entry.itemId)).length
   const roomsCounted = view.rooms.filter((entry) => entry.countedAt).length
-  function chooseRoom(id: string) {
+  const currentDecisions = view.decisions.filter((entry) => !amended.has(entry.id))
+  const reviewed = new Set(currentDecisions.map((entry) => entry.observationId))
+  const pending = current.filter((entry) => !reviewed.has(entry.id))
+  const unchecked = view.rooms.filter((entry) => !entry.countedAt)
+  const roomName = (id: string) => view.rooms.find((entry) => entry.placeId === id)?.name ?? 'Phòng kiểm'
+  function chooseRoom(id: string, anchor?: string) {
+    if (anchor) navigate({ search: new URLSearchParams({ room: id }).toString(), hash: `#${anchor}` }, { state: locationState })
+    else if (id !== selected) setParams({ room: id }, { replace: true, state: locationState })
     if (id === selected) return
-    setParams({ room: id }, { replace: true, state: locationState })
     setConfirmed(null)
     setSaved(null)
     result.reset()
@@ -83,11 +97,19 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
         {inventory.status === 'OPEN' && <Button variant="outline" onClick={() => setDialog({ type: 'submit' })}>Nộp kết quả</Button>}
         {inventory.status === 'SUBMITTED' && <Button onClick={() => setDialog({ type: 'confirm' })}>Xác nhận đợt kiểm</Button>}</>} />
     <div className="flex flex-wrap items-center gap-3 text-sm"><ToneBadge tone={closed ? 'success' : 'neutral'}>{INVENTORY_STATUS[inventory.status]}</ToneBadge>
-      <span className="tabular-nums text-muted-foreground">Đã kiểm hết {roomsCounted}/{view.rooms.length} phòng</span></div>
+      <Button variant="link" className="h-auto min-h-8 p-0 tabular-nums" onClick={() => setSummary('rooms')}>Đã kiểm hết {roomsCounted}/{view.rooms.length} phòng</Button>
+      <Button variant="link" className="h-auto min-h-8 p-0 tabular-nums" onClick={() => setSummary('pending')}>{pending.length} quan sát chờ đối chiếu</Button>
+      <Button variant="link" className="h-auto min-h-8 p-0 tabular-nums" onClick={() => setSummary('decisions')}>{currentDecisions.length} kết quả đã xác nhận</Button>
+    </div>
+    {summary && <InventorySummaryDialog title={{ rooms: 'Tiến độ theo phòng', pending: 'Quan sát chờ đối chiếu', decisions: 'Kết quả đã xác nhận' }[summary]}
+      onClose={() => setSummary(null)} onOpen={(id, anchor) => { setSummary(null); chooseRoom(id, anchor) }} rows={
+        summary === 'rooms' ? view.rooms.map((entry) => ({ id: entry.placeId, anchor: `room-${entry.placeId}`, label: `${entry.name} · ${entry.countedAt ? 'Đã kiểm hết' : 'Chưa kiểm hết'}` })) :
+          summary === 'pending' ? pending.map((entry) => ({ id: entry.placeId, anchor: `observation-${entry.id}`, label: `${entry.itemName ?? 'Vật chưa xác minh'} · ${roomName(entry.placeId)}` })) :
+            currentDecisions.map((entry) => ({ id: entry.placeId, anchor: `decision-${entry.id}`, label: `${OUTCOME[entry.outcome]} · ${roomName(entry.placeId)}` }))} />}
     <SelectField label="Chọn phòng kiểm" value={selected} options={view.rooms.map((entry) => ({
       value: entry.placeId, label: `${entry.name}${entry.code ? ` · ${entry.code}` : ''}`,
     }))} onChange={(event) => chooseRoom(event.target.value)} />
-    {room && <Card className="gap-3 px-4 py-4 sm:px-6">
+    {room && <Card id={`room-${room.placeId}`} className="scroll-mt-16 gap-3 px-4 py-4 sm:px-6">
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">{room.name}{room.code && <span className="ml-2 text-sm font-normal text-muted-foreground">{room.code}</span>}</h2>
         <p className="text-sm tabular-nums text-muted-foreground">
@@ -97,7 +119,10 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
           : room.enteredAt ? `Xác nhận gần nhất lúc ${formatDateTime(room.enteredAt)}` : 'Chưa xác nhận đang tại phòng'}</p>
       </div>
       {!closed && <div className="flex flex-wrap gap-2">
-        {canObserve ? <>
+        {canObserve && draft ? <>
+          <Button onClick={() => setDialog({ type: 'observe', draft, previous: view.observations.find((entry) => entry.id === draft.previousId) })}>Tiếp tục bản nháp</Button>
+          <Button variant="outline" onClick={() => setDialog({ type: 'discard' })}>Bỏ bản nháp</Button>
+        </> : canObserve ? <>
           <Button onClick={() => setDialog({ type: 'observe', mode: 'scan' })}><ScanLineIcon aria-hidden /> Quét món</Button>
           <Button variant="outline" onClick={() => setDialog({ type: 'observe', mode: 'code' })}>Nhập mã</Button>
           {!room.countedAt && <Button variant="outline" onClick={() => result.mutate()} disabled={result.isPending}>Đã kiểm hết phòng</Button>}
@@ -117,7 +142,7 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
             <div><Link className="font-medium hover:underline" to={`/w/${ws}/items/${entry.itemId}`}>{entry.name}</Link>
               <p className="text-muted-foreground">{entry.code && `${entry.code} · `}Dự kiến {formatNumber(entry.quantity)} tại {room?.name}{elsewhere && ` · Đã thấy tại ${view.rooms.find((entry) => entry.placeId === elsewhere.placeId)?.name ?? 'phòng khác'}`}</p></div>
             <div className="flex flex-wrap items-center gap-2"><ToneBadge tone={observed?.conditionState === 'OK' ? 'success' : 'neutral'}>{observed ? CONDITION[observed.conditionState] : 'Chưa kiểm'}</ToneBadge>
-              {canObserve && <Button size="sm" variant="outline" onClick={() => setDialog({ type: 'observe', itemId: entry.itemId, itemName: entry.name, previous: observed })}>{observed ? 'Ghi lại' : 'Ghi kết quả'}</Button>}</div>
+              {canObserve && !draft && <Button size="sm" variant="outline" onClick={() => setDialog({ type: 'observe', itemId: entry.itemId, itemName: entry.name, previous: observed })}>{observed ? 'Ghi lại' : 'Ghi kết quả'}</Button>}</div>
           </li>
         })}
       </RowList>}
@@ -134,17 +159,22 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
         <div><strong>{entry.itemName ?? 'Vật chưa xác minh'}</strong><p className="text-muted-foreground">{CONDITION[entry.conditionState]}{entry.quantity != null && ` · ${formatNumber(entry.quantity)}`} · {formatDateTime(entry.observedAt)}</p>
           {entry.note && <p>{entry.note}</p>}</div>
         <div className="flex flex-wrap items-center gap-2">
+          <EvidenceButton ws={ws} owner={{ type: 'OBSERVATION', id: entry.id }} title={`${entry.itemName ?? 'Vật chưa xác minh'} · ${room?.name ?? ''}`} />
           {confirmedDecision && <ToneBadge tone="success">Đã đối chiếu</ToneBadge>}
-          {canObserve && <Button size="sm" variant="outline" onClick={() => setDialog({ type: 'observe', itemId: entry.itemId ?? undefined, itemName: entry.itemName ?? undefined, previous: entry })}>Ghi lại</Button>}
+          {canObserve && !draft && <Button size="sm" variant="outline" onClick={() => setDialog({ type: 'observe', itemId: entry.itemId ?? undefined, itemName: entry.itemName ?? undefined, previous: entry })}>Ghi lại</Button>}
           {!closed && !confirmedDecision && <Button size="sm" variant="outline"
             onClick={() => setDialog({ type: 'review', observation: entry, previous: lastSameOutcome })}>
             {lastSameOutcome ? 'Cập nhật đối chiếu' : 'Đối chiếu'}
           </Button>}
         </div>
       </li>})}</RowList>}
-      {view.observations.some((entry) => entry.placeId === selected && replaced.has(entry.id)) && <details className="text-sm">
+      {view.observations.some((entry) => entry.placeId === selected && replaced.has(entry.id)) && <details className="text-sm"
+        open={view.observations.some((entry) => hash === `#observation-${entry.id}` && replaced.has(entry.id)) || undefined}>
         <summary className="cursor-pointer font-medium">Quan sát trước khi ghi lại</summary>
-        <ul className="mt-2 space-y-1 text-muted-foreground">{view.observations.filter((entry) => entry.placeId === selected && replaced.has(entry.id)).map((entry) => <li key={entry.id}>{formatDateTime(entry.observedAt)} · {entry.itemName ?? 'Vật chưa xác minh'} · {CONDITION[entry.conditionState]} · {entry.quantity ?? '—'}{entry.note && ` · ${entry.note}`}</li>)}</ul>
+        <ul className="mt-2 space-y-1 text-muted-foreground">{view.observations.filter((entry) => entry.placeId === selected && replaced.has(entry.id)).map((entry) => <li key={entry.id} id={`observation-${entry.id}`} className="flex scroll-mt-16 flex-wrap items-center gap-2 target:bg-primary/10">
+          <span>{formatDateTime(entry.observedAt)} · {entry.itemName ?? 'Vật chưa xác minh'} · {CONDITION[entry.conditionState]} · {entry.quantity ?? '—'}{entry.note && ` · ${entry.note}`}</span>
+          <EvidenceButton ws={ws} owner={{ type: 'OBSERVATION', id: entry.id }} title={`${entry.itemName ?? 'Vật chưa xác minh'} · ${formatDateTime(entry.observedAt)}`} />
+        </li>)}</ul>
       </details>}
     </Section>
     <Section title="Kết quả đã xác nhận">
@@ -158,7 +188,16 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
         </li>)}
       </RowList>}
     </Section>
-    {dialog && room && <InventoryDialog ws={ws} view={view} room={room} current={observations} dialog={dialog} onClose={() => setDialog(null)}
+    {dialog?.type === 'discard' && room && <FormDialog open onOpenChange={(open) => !open && setDialog(null)} title="Bỏ bản nháp" description={room.name}>
+      <DialogForm destructive submitLabel="Bỏ bản nháp" onCancel={() => setDialog(null)} onSubmit={(event) => {
+        event.preventDefault()
+        writeObservationDraft(draftKey)
+        setDraftChanged((previous) => previous + 1)
+        setDialog(null)
+      }}><p className="text-sm">Nội dung đang nhập ở phòng này sẽ được bỏ.</p></DialogForm>
+    </FormDialog>}
+    {dialog && dialog.type !== 'discard' && room && <InventoryDialog ws={ws} view={view} room={room} current={observations} dialog={dialog}
+      draftKey={draftKey} pending={pending} unchecked={unchecked} onBrowseRoom={(id) => { setDialog(null); chooseRoom(id) }} onClose={() => setDialog(null)}
       onSaved={(observation) => {
         if (dialog.type === 'enter') setConfirmed(room.placeId)
         if (observation) setSaved(observation)
@@ -167,25 +206,42 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
   </Stack>
 }
 
+function InventorySummaryDialog({ title, rows, onClose, onOpen }: {
+  title: string; rows: { id: string; anchor: string; label: string }[];
+  onClose: () => void; onOpen: (id: string, anchor: string) => void;
+}) {
+  return <FormDialog open title={title} onOpenChange={(open) => !open && onClose()}>
+    {rows.length ? <RowList>{rows.map((row) => <li key={row.anchor} className="px-4 py-2">
+      <Button variant="link" className="h-auto whitespace-normal p-0 text-left" onClick={() => onOpen(row.id, row.anchor)}>{row.label}</Button>
+    </li>)}</RowList> : <p className="text-sm text-muted-foreground">Chưa có mục nào trong danh sách này.</p>}
+  </FormDialog>
+}
+
 function updated(client: ReturnType<typeof useQueryClient>, ws: string, next: InventoryView) {
   client.setQueryData(['inventories', ws, next.inventory.id], next)
   refreshAfterWrites(client)
 }
 
-function InventoryDialog({ ws, view, room, current, dialog, onClose, onSaved }: {
-  ws: string; view: InventoryView; room: Room; current: Observation[]; dialog: ActiveDialog;
+function InventoryDialog({ ws, view, room, current, dialog, draftKey, pending, unchecked, onBrowseRoom, onClose, onSaved }: {
+  ws: string; view: InventoryView; room: Room; current: Observation[]; dialog: ActiveDialog; draftKey: string | null;
+  pending: Observation[]; unchecked: Room[]; onBrowseRoom: (id: string) => void;
   onClose: () => void; onSaved: (observation?: Observation) => void
 }) {
   const client = useQueryClient()
   const inventory = view.inventory
-  const [label, setLabel] = useState<Label | null>(null)
-  const [scanned, setScanned] = useState(false)
-  const defaultItem = dialog.type === 'observe' ? dialog.itemId : undefined
+  const restored = dialog.type === 'observe' ? dialog.draft : undefined
+  const [label, setLabel] = useState<Label | null>(restored?.label ?? null)
+  const [scanned, setScanned] = useState(restored?.scanned ?? false)
+  const [draftCode, setDraftCode] = useState(restored?.code ?? '')
+  const defaultItem = dialog.type === 'observe' ? dialog.itemId ?? restored?.itemId : undefined
   const [itemId, setItemId] = useState<string | null>(defaultItem ?? null)
   const [lookup, setLookup] = useState(true)
   const [lookingUp, setLookingUp] = useState(false)
-  const [conditionInput, setCondition] = useState<Condition | null>(null)
-  const [chosenName, setChosenName] = useState(dialog.type === 'observe' ? dialog.itemName : undefined)
+  const [conditionInput, setCondition] = useState<Condition | null>(restored?.condition ?? null)
+  const [chosenName, setChosenName] = useState(dialog.type === 'observe' ? dialog.itemName ?? restored?.itemName : undefined)
+  const [fields, setFields] = useState<ObservationDraft['fields']>(restored?.fields ?? {})
+  const [dirty, setDirty] = useState(Boolean(restored))
+  const [draftAvailable, setDraftAvailable] = useState(true)
   const chosen = label?.id ?? itemId
   const previous = dialog.type === 'observe' ? (chosen ? current.filter((entry) => entry.itemId === chosen).at(-1) : undefined) ?? dialog.previous : undefined
   const condition = conditionInput ?? previous?.conditionState ?? 'OK'
@@ -208,17 +264,35 @@ function InventoryDialog({ ws, view, room, current, dialog, onClose, onSaved }: 
   const [assignee, setAssignee] = useState<PersonSummary | null>(null)
   const [error, setError] = useState('')
   const [reloading, setReloading] = useState(false)
-  const attempt = useRef<{ input: string; id: string } | null>(null)
+  const attempt = useRef<ObservationDraft['attempt']>(restored?.attempt ?? null)
+  const draft = {
+    itemId: itemId ?? undefined, itemName: chosenName ?? previous?.itemName ?? undefined, label, scanned, condition,
+    fields, previousId: previous?.id, code: draftCode,
+  }
+  useEffect(() => {
+    if (dialog.type === 'observe' && dirty) {
+      setDraftAvailable(writeObservationDraft(draftKey, {
+        itemId: itemId ?? undefined, itemName: chosenName ?? previous?.itemName ?? undefined,
+        label, scanned, condition, fields, previousId: previous?.id, attempt: attempt.current, code: draftCode,
+      }))
+    }
+  }, [dialog.type, dirty, draftKey, itemId, chosenName, previous?.itemName, previous?.id, label, scanned, condition, fields, draftCode])
+  function editField(key: keyof ObservationDraft['fields'], value: string) {
+    setFields((previous) => ({ ...previous, [key]: value }))
+    setDirty(true)
+  }
   const base = { version: inventory.version, personId: inventory.inspectorId }
   const save = useMutation({ mutationFn: (operation: () => Promise<InventoryView>) => operation(), onSuccess: (next) => {
     updated(client, ws, next)
+    if (dialog.type === 'observe') writeObservationDraft(draftKey)
     onSaved(next.observations.find((entry) => entry.requestId && entry.requestId === attempt.current?.id))
   } })
   const roomMismatch = dialog.type === 'enter' && label && label.id !== room.placeId
-  const title = { enter: 'Xác nhận phòng thực tế', observe: 'Ghi quan sát tại chỗ', review: 'Xác nhận kết quả đối chiếu', submit: 'Nộp kết quả kiểm kê', confirm: 'Xác nhận đợt kiểm kê' }[dialog.type]
+  const incomplete = dialog.type === 'confirm' && (unchecked.length > 0 || pending.length > 0)
+  const title = { enter: 'Xác nhận phòng thực tế', observe: 'Ghi quan sát tại chỗ', review: 'Xác nhận kết quả đối chiếu', submit: 'Nộp kết quả kiểm kê', confirm: 'Xác nhận đợt kiểm kê', discard: 'Bỏ bản nháp' }[dialog.type]
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (save.isPending || lookingUp || roomMismatch) return
+    if (save.isPending || lookingUp || roomMismatch || incomplete) return
     const form = new FormData(event.currentTarget)
     const field = (key: string) => String(form.get(key) ?? '').trim() || undefined
     const quantity = field('quantity') !== undefined ? Number(field('quantity')) : undefined
@@ -238,7 +312,8 @@ function InventoryDialog({ ws, view, room, current, dialog, onClose, onSaved }: 
         note, quantity, scannedCode: identification === 'QR' ? label?.code : undefined,
       } as const
       const input = JSON.stringify(observation)
-      if (attempt.current?.input !== input) attempt.current = { input, id: observationRequestId() }
+      if (attempt.current?.input !== input) attempt.current = { input, id: randomRequestId() }
+      writeObservationDraft(draftKey, { ...draft, attempt: attempt.current })
       const requestId = attempt.current.id
       save.mutate(() => recordObservation(ws, inventory.id, { ...observation, version: inventory.version, previousId: previous?.id, requestId }))
     }
@@ -259,10 +334,11 @@ function InventoryDialog({ ws, view, room, current, dialog, onClose, onSaved }: 
     {roomMismatch && <p role="alert" className="text-sm text-destructive">Tem này thuộc {label.name}. Kiểm tra biển phòng và tra đúng mã của {room.name}.</p>}
   </>
   else if (dialog.type === 'observe') content = <>
-    {defaultItem ? <p className="font-medium">{dialog.itemName ?? previous?.itemName}</p> : <>
-      {lookup ? <LabelLookup ws={ws} kind="ITEM" value={label} startCamera={dialog.mode === 'scan'} onBusy={setLookingUp}
-        onChange={(entry, fromScan) => { setLabel(entry); setScanned(fromScan); if (entry) setCondition(null) }} />
-        : <WorkItemField ws={ws} value={itemId} onChange={(id, name) => { setItemId(id); setChosenName(name); setCondition(null) }} />}
+    {defaultItem && !restored?.label ? <p className="font-medium">{chosenName ?? previous?.itemName}</p> : <>
+      {lookup ? <LabelLookup ws={ws} kind="ITEM" value={label} initialCode={draftCode} startCamera={dialog.mode === 'scan'} onBusy={setLookingUp}
+        onCodeChange={(code) => { setDraftCode(code); setDirty(true) }}
+        onChange={(entry, fromScan) => { setLabel(entry); setScanned(fromScan); if (entry) { setCondition(null); setFields({}); setDirty(true) } }} />
+        : <WorkItemField ws={ws} value={itemId} onChange={(id, name) => { setItemId(id); setChosenName(name); setCondition(null); setFields({}); setDirty(true) }} />}
       <Button type="button" variant="ghost" disabled={lookingUp} onClick={() => {
         setLookup(!lookup); setLabel(null); setScanned(false); setItemId(null); setCondition(null)
       }}>{lookup ? 'Tìm hồ sơ theo tên' : 'Tra bằng mã hoặc QR'}</Button>
@@ -271,13 +347,19 @@ function InventoryDialog({ ws, view, room, current, dialog, onClose, onSaved }: 
       <p>Dự kiến tại <strong>{expectedRoom.name}</strong>.</p><p>Đang quan sát tại <strong>{room.name}</strong>.</p>
     </Card>}
     {previous && <p role="status" className="text-sm text-muted-foreground">Đang ghi lại quan sát lúc {formatDateTime(previous.observedAt)}.</p>}
+    {restored && <p role="status" className="text-sm text-muted-foreground">{restored.previousId !== previous?.id
+      ? 'Quan sát gần nhất đã thay đổi. Đối chiếu nội dung bản nháp trước khi lưu.'
+      : restored.attempt ? 'Bản nháp đã khôi phục. Lưu lại để kiểm tra lần gửi trước.' : 'Đã khôi phục bản nháp tại phòng này.'}</p>}
+    {!draftAvailable && <p role="status" className="text-sm text-muted-foreground">Thiết bị chưa lưu được bản nháp. Giữ màn hình mở trong lúc nhập.</p>}
     <div key={chosen ?? 'unknown'} className="space-y-3">
-      <SelectField label="Tình trạng thực tế" value={condition} options={options(CONDITION)} onChange={(event) => setCondition(event.target.value as Condition)} />
-      {condition === 'UNVERIFIED' && <TextField name="name" label="Tên hoặc mô tả vật quan sát" maxLength={200} defaultValue={previous?.itemName ?? chosenName ?? undefined} />}
+      <SelectField label="Tình trạng thực tế" value={condition} options={options(CONDITION)} onChange={(event) => { setCondition(event.target.value as Condition); setDirty(true) }} />
+      {condition === 'UNVERIFIED' && <TextField name="name" label="Tên hoặc mô tả vật quan sát" maxLength={200}
+        value={fields.name ?? previous?.itemName ?? chosenName ?? ''} onChange={(event) => editField('name', event.target.value)} />}
       <div hidden={condition === 'NOT_FOUND'}><TextField name="quantity" label="Số lượng thực thấy" type="number" min={0} max={1_000_000}
-        defaultValue={previous?.quantity ?? (chosen && (label?.quantity === 1 || expected?.quantity === 1) ? 1 : undefined)} /></div>
+        value={fields.quantity ?? previous?.quantity ?? (chosen && (label?.quantity === 1 || expected?.quantity === 1) ? 1 : '')}
+        onChange={(event) => editField('quantity', event.target.value)} /></div>
       <TextareaField name="note" label="Tình trạng, cách nhận diện hoặc căn cứ" maxLength={500} rows={2}
-        defaultValue={previous?.note ?? undefined} />
+        value={fields.note ?? previous?.note ?? ''} onChange={(event) => editField('note', event.target.value)} />
     </div>
   </>
   else if (dialog.type === 'review') content = <>
@@ -297,7 +379,12 @@ function InventoryDialog({ ws, view, room, current, dialog, onClose, onSaved }: 
       <CheckField label="Chênh lệch cản lượt bàn giao kế tiếp" checked={blocking} onChange={setBlocking} />
     </>}
   </>
-  else content = <p className="text-sm">Phòng và món chưa kiểm tiếp tục được ghi là chưa kiểm. Kết quả xác nhận có thể được đính chính kèm căn cứ.</p>
+  else if (incomplete) content = <div className="space-y-2 text-sm">
+    <p role="status">Còn {unchecked.length} phòng chưa kiểm hết và {pending.length} quan sát chờ đối chiếu. Đợt kiểm tiếp tục ở trạng thái Chờ đối chiếu.</p>
+    {[...new Set([...unchecked.map((entry) => entry.placeId), ...pending.map((entry) => entry.placeId)])].map((id) =>
+      <Button key={id} type="button" variant="outline" onClick={() => onBrowseRoom(id)}>Mở {view.rooms.find((entry) => entry.placeId === id)?.name ?? 'phòng'}</Button>)}
+  </div>
+  else content = <p className="text-sm">{dialog.type === 'submit' ? 'Nộp đợt để người quản lý đối chiếu từng kết quả.' : 'Phòng đã kiểm hết và quan sát đã được đối chiếu. Các đính chính sau này sẽ giữ căn cứ gốc.'}</p>
   const apiError = save.error as ApiError | null
   async function reload() {
     setReloading(true)
@@ -315,14 +402,13 @@ function InventoryDialog({ ws, view, room, current, dialog, onClose, onSaved }: 
     : dialog.type === 'enter' && !label ? 'Xác nhận theo biển phòng' : 'Xác nhận'
   return <FormDialog open onOpenChange={(open) => !open && !save.isPending && onClose()} title={title} description={room.name}>
     <DialogForm onSubmit={submit} onCancel={() => { if (!save.isPending) onClose() }} submitLabel={submitLabel} pending={save.isPending}
-      disabled={Boolean(roomMismatch) || lookingUp}
+      disabled={Boolean(roomMismatch) || lookingUp || incomplete}
       errors={[error, apiError?.isVersionConflict ? '' : apiError?.detail || save.error?.message || ''].filter(Boolean)}
       conflict={apiError?.isVersionConflict ? { onReload: () => void reload(), isReloading: reloading } : null}>
       {content}
     </DialogForm>
   </FormDialog>
 }
-
 function outcomeFrom(observation?: Observation, expectedPlaceId?: string): Outcome {
   switch (observation?.conditionState) {
     case 'DAMAGED': return 'DAMAGED'
@@ -330,13 +416,4 @@ function outcomeFrom(observation?: Observation, expectedPlaceId?: string): Outco
     case 'UNVERIFIED': return 'UNVERIFIED'
     default: return expectedPlaceId && expectedPlaceId !== observation?.placeId ? 'MISPLACED' : 'VERIFIED'
   }
-}
-
-function observationRequestId() {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = (bytes[6] & 15) | 64
-  bytes[8] = (bytes[8] & 63) | 128
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-')
 }

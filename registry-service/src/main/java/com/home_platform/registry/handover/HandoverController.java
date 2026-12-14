@@ -57,6 +57,12 @@ class HandoverController {
 		return this.service.list(ctx.workspaceId(), id);
 	}
 
+	@GetMapping("/occupancies/{id}/handovers/{handoverId}/versions/{version}")
+	HandoverResponse getHandoverPrintVersion(WorkspaceContext ctx, @PathVariable long id, @PathVariable long handoverId,
+			@PathVariable int version) {
+		return this.service.printVersion(ctx.workspaceId(), id, handoverId, version);
+	}
+
 	/** Lưu nháp biên bản. */
 	@PutMapping("/occupancies/{id}/handovers/{kind}/draft")
 	HandoverResponse saveDraft(WorkspaceContext ctx, @PathVariable long id, @PathVariable HandoverKind kind,

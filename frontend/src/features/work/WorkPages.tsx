@@ -33,7 +33,7 @@ import { formatDate, formatDateTime } from '@/lib/format'
 import { isId } from '@/lib/ids'
 import { operationReturn, useOperationAnchor, useOperationReturn } from '@/lib/operation-navigation'
 
-import { changeWork, createWork, getWork, listWork, workHistory, type SubjectType, type WorkAction, type WorkEvent, type WorkFilter, type WorkStatus, type WorkView } from './api'
+import { changeWork, createWork, getWork, listWork, workHistory, type SubjectType, type WorkAction, type WorkEvent, type WorkFilter, type WorkFocus, type WorkRole, type WorkStatus, type WorkView } from './api'
 import { blocksHandover, workTitle, WORK_STATUS } from './presentation'
 import { WorkItemField, WorkPersonField, WorkPlaceFilter, WorkPrepField, WorkStayField } from './WorkFields'
 import { WorkResponsibilities } from './WorkResponsibilities'
@@ -53,6 +53,8 @@ const SUBJECT_PATH: Record<SubjectType, string> = { PLACE: 'places', ITEM: 'item
 const SUBJECT_LABEL: Record<SubjectType, string> = { PLACE: 'Địa điểm', ITEM: 'Món đồ', PERSON: 'Người', STAY: 'Lượt ở' }
 const positive = (value: string) => value ? Number(value) : undefined
 const VIEWS = [{ id: 'attention', label: 'Cần chú ý' }, { id: 'all', label: 'Tất cả' }, { id: 'closed', label: 'Đã đóng' }] as const
+const ROLES: Record<WorkRole, string> = { ANY: 'Mọi vai trò', ASSIGNEE: 'Đang phụ trách', PROPOSED: 'Chờ người này tiếp nhận', COORDINATOR: 'Đang điều phối' }
+const FOCUS: Record<WorkFocus, string> = { BLOCKING: 'Cản bàn giao', OVERDUE: 'Quá hạn', PENDING: 'Chờ tiếp nhận', UNASSIGNED: 'Chưa phân công' }
 
 export function WorkPage() {
   const { workspaceId: ws = '' } = useParams()
@@ -63,11 +65,13 @@ export function WorkPage() {
   const source = params.get('source') ?? undefined
   const personId = params.get('person')
   const placeId = params.get('place')
+  const role = params.get('role') as WorkRole | null
+  const focus = params.get('focus') as WorkFocus | null
   const term = params.get('q') ?? ''
   const q = useDebouncedValue(term.trim(), 250)
   const person = usePerson(ws, isId(personId) ? personId : undefined)
   const requested = params.get('view')
-  const view = VIEWS.find((entry) => entry.id === requested)?.id ?? (source || status || params.get('closed') === 'true' ? 'all' : 'attention')
+  const view = VIEWS.find((entry) => entry.id === requested)?.id ?? (source || status || focus || params.get('closed') === 'true' ? 'all' : 'attention')
   const [creating, setCreating] = useState(false)
   const [assigning, setAssigning] = useState(false)
   const filter: WorkFilter = {
@@ -75,6 +79,8 @@ export function WorkPage() {
     attention: view === 'attention' || (!requested && params.get('attention') === 'true'),
     includeClosed: view === 'all', closedOnly: view === 'closed',
     personId: isId(personId) ? personId : undefined, placeId: isId(placeId) ? placeId : undefined, q: q || undefined,
+    role: isId(personId) && role && role !== 'ANY' && Object.hasOwn(ROLES, role) ? role : undefined,
+    focus: view !== 'closed' && focus && Object.hasOwn(FOCUS, focus) ? focus : undefined,
   }
   const list = useCursorList({ queryKey: ['work-items', ws, filter], fetchPage: (cursor) => listWork(ws, filter, cursor), meta: { refreshAfterWrites: true } })
   useOperationAnchor(list.items)
@@ -86,8 +92,14 @@ export function WorkPage() {
       next.delete('status')
       next.delete('attention')
       next.delete('closed')
+      if (value === 'closed') next.delete('focus')
     }
     if (key === 'status') next.set('view', view)
+    if (key === 'person' && !value) next.delete('role')
+    if (key === 'focus' && value) {
+      next.set('view', 'all')
+      next.delete('status')
+    }
     setParams(next, { replace: true })
   }
   return (
@@ -106,7 +118,7 @@ export function WorkPage() {
       </div>
       <div className="[&_[data-layout=bar]]:items-end">
         <FilterBar search={{ label: 'Tìm việc', placeholder: 'Tìm tên việc, phòng hoặc mã đồ', value: term, onChange: (value) => update('q', value) }}
-          activeCount={[filter.status, filter.personId, filter.placeId, source].filter(Boolean).length}
+          activeCount={[filter.status, filter.personId, filter.placeId, filter.focus, source].filter(Boolean).length}
           onClear={() => setParams({ view, ...(term ? { q: term } : {}) }, { replace: true })}>
           <div className="grid w-full min-w-0 gap-3 md:flex-auto md:basis-[31rem] md:grid-cols-3 md:items-start">
             <SelectField label="Trạng thái" value={filter.status ?? ''} options={[
@@ -117,9 +129,15 @@ export function WorkPage() {
             <WorkPersonField ws={ws} label="Người tham gia" value={person.data ?? null} onChange={(value) => update('person', value?.id ?? '')} />
             <WorkPlaceFilter ws={ws} id={filter.placeId} onChange={(value) => update('place', value ?? '')} />
           </div>
+          {filter.personId && <SelectField label="Vai trò của người đã chọn" value={filter.role ?? 'ANY'}
+            options={Object.entries(ROLES).map(([value, label]) => ({ value, label }))} onChange={(event) => update('role', event.target.value)} />}
+          {view !== 'closed' && <SelectField label="Nhóm việc mở" value={filter.focus ?? ''} options={[
+            { value: '', label: 'Mọi nhóm' }, ...Object.entries(FOCUS).map(([value, label]) => ({ value, label })),
+          ]} onChange={(event) => update('focus', event.target.value)} />}
           {source && <Button variant="ghost" onClick={() => update('source', '')}>Bỏ lọc hồ sơ</Button>}
         </FilterBar>
       </div>
+      {filter.focus && <ToneBadge tone="info">{FOCUS[filter.focus]}</ToneBadge>}
       <CursorListView list={list} empty={<EmptyState icon={ClipboardListIcon} title={view === 'attention' && !term && !status && !source && !personId && !placeId
         ? 'Chưa có việc cần chú ý' : 'Không có việc nào khớp bộ lọc'} />}>
         {(rows) => <RowList>{rows.map((row) => <li key={row.work.id} id={`work-${row.work.id}`} className="scroll-mt-16 space-y-2 px-4 py-3 sm:flex sm:flex-wrap sm:items-start sm:justify-between sm:gap-3 sm:space-y-0">

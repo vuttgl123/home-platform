@@ -289,6 +289,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/handover-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getHandoverSchedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/handovers/{id}/correct": {
         parameters: {
             query?: never;
@@ -1041,6 +1057,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/occupancies/{id}/handovers/{handoverId}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getHandoverPrintVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/occupancies/{id}/handovers/{kind}/draft": {
         parameters: {
             query?: never;
@@ -1729,6 +1761,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shift-handoffs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listShiftHandoffs"];
+        put?: never;
+        post: operations["saveShiftHandoff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shift-handoffs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getShiftHandoff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shift-handoffs/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["annotateShiftHandoff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shift-handoffs/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previewShiftHandoff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stay-documents/{id}": {
         parameters: {
             query?: never;
@@ -1921,6 +2017,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/work-items/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summarizeOpenWork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2035,6 +2147,16 @@ export interface components {
             dissent?: string;
             lines?: components["schemas"]["HandoverLineInput"][];
             prep?: components["schemas"]["PrepInput"];
+        };
+        CloseRequest: {
+            /** Format: date */
+            shiftOn: string;
+            placeId?: string;
+            outgoingId: string;
+            incomingId: string;
+            note?: string;
+            fingerprint: string;
+            requestId: string;
         };
         CodeBackfillResponse: {
             /** Format: int32 */
@@ -2173,6 +2295,10 @@ export interface components {
         };
         CursorPageOwnershipResponse: {
             items?: components["schemas"]["OwnershipResponse"][];
+            nextCursor?: string;
+        };
+        CursorPagePacketSummary: {
+            items?: components["schemas"]["PacketSummary"][];
             nextCursor?: string;
         };
         CursorPagePendingReview: {
@@ -2782,6 +2908,17 @@ export interface components {
             /** Format: int32 */
             items?: number;
         };
+        Note: {
+            id?: string;
+            actorName?: string;
+            note?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        NoteRequest: {
+            actorId: string;
+            note: string;
+        };
         Observation: {
             workspaceId?: string;
             id?: string;
@@ -2983,6 +3120,23 @@ export interface components {
             endDate?: string;
             documentNo?: string;
             note?: string;
+        };
+        Packet: {
+            summary?: components["schemas"]["PacketSummary"];
+            snapshot?: components["schemas"]["Snapshot"];
+            notes?: components["schemas"]["Note"][];
+        };
+        PacketSummary: {
+            id?: string;
+            /** Format: date */
+            shiftOn?: string;
+            placeId?: string;
+            placeName?: string;
+            outgoingName?: string;
+            incomingName?: string;
+            note?: string;
+            /** Format: date-time */
+            createdAt?: string;
         };
         PendingReview: {
             id?: string;
@@ -3379,6 +3533,10 @@ export interface components {
             dueOn?: string;
             assigneeId?: string;
         };
+        Preview: {
+            fingerprint?: string;
+            snapshot?: components["schemas"]["Snapshot"];
+        };
         /** @description Error response (RFC 9457 Problem Details) */
         ProblemDetail: {
             /** Format: uri */
@@ -3463,6 +3621,29 @@ export interface components {
             status?: "OK" | "WARNING" | "ERROR";
             messages?: components["schemas"]["RowMessage"][];
         };
+        ScheduleRow: {
+            stayId?: string;
+            placeId?: string;
+            placeName?: string;
+            personName?: string;
+            kind?: string;
+            stage?: string;
+            /** Format: date */
+            day?: string;
+            /** Format: date */
+            planned?: string;
+            /** Format: date */
+            handedOn?: string;
+            handedTime?: string;
+            /** Format: date-time */
+            confirmedAt?: string;
+            /** Format: date-time */
+            reportedAt?: string;
+            relatedStayId?: string;
+            /** Format: int32 */
+            free?: number;
+            needsPrep?: boolean;
+        };
         SetupResponse: {
             created?: boolean;
         };
@@ -3477,6 +3658,10 @@ export interface components {
             /** Format: int32 */
             warnings?: number;
             items?: components["schemas"]["RowReport"][];
+        };
+        Snapshot: {
+            work?: components["schemas"]["WorkView"][];
+            reviews?: components["schemas"]["PendingReview"][];
         };
         StayCancelRequest: {
             /** Format: int32 */
@@ -3632,6 +3817,18 @@ export interface components {
             /** Format: int32 */
             version: number;
             note?: string;
+        };
+        Summary: {
+            /** Format: int32 */
+            blocking?: number;
+            /** Format: int32 */
+            overdue?: number;
+            /** Format: int32 */
+            pending?: number;
+            /** Format: int32 */
+            unassigned?: number;
+            /** Format: date */
+            onDate?: string;
         };
         TodoResponse: {
             key?: string;
@@ -4585,6 +4782,44 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HandoverLineResponse"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getHandoverSchedule: {
+        parameters: {
+            query: {
+                from: string;
+                days?: number;
+                placeId?: string;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ScheduleRow"][];
                 };
             };
             /** @description Error, described as Problem Details */
@@ -6936,6 +7171,44 @@ export interface operations {
             };
         };
     };
+    getHandoverPrintVersion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+                handoverId: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HandoverResponse"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     saveDraft: {
         parameters: {
             query?: never;
@@ -9200,6 +9473,198 @@ export interface operations {
             };
         };
     };
+    listShiftHandoffs: {
+        parameters: {
+            query?: {
+                shiftOn?: string;
+                placeId?: string;
+                /** @description nextCursor of the previous page; omit for the first page */
+                cursor?: string;
+                /** @description Maximum number of items in the page */
+                limit?: number;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorPagePacketSummary"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    saveShiftHandoff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Packet"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getShiftHandoff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Packet"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    annotateShiftHandoff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Packet"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    previewShiftHandoff: {
+        parameters: {
+            query: {
+                shiftOn: string;
+                placeId?: string;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     update: {
         parameters: {
             query?: never;
@@ -9470,6 +9935,8 @@ export interface operations {
                 source?: string;
                 placeId?: string;
                 q?: string;
+                role?: "ANY" | "ASSIGNEE" | "PROPOSED" | "COORDINATOR";
+                focus?: "BLOCKING" | "OVERDUE" | "PENDING" | "UNASSIGNED";
                 shiftOn?: string;
                 attention?: boolean;
                 includeClosed?: boolean;
@@ -9721,6 +10188,42 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Responsibility"][];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    summarizeOpenWork: {
+        parameters: {
+            query?: {
+                placeId?: string;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Summary"];
                 };
             };
             /** @description Error, described as Problem Details */

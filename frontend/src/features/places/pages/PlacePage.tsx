@@ -3,10 +3,12 @@ import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 
 import { ActionMenu } from '@/components/common/ActionMenu'
+import { ButtonLink } from '@/components/common/ButtonLink'
 import { Stack } from '@/components/page/Stack'
 import { RecordView } from '@/components/page/RecordView'
 import { UrlTabs, type UrlTab } from '@/components/page/UrlTabs'
 import { Button } from '@/components/ui/button'
+import { useScheduleReturn } from '@/lib/operation-navigation'
 
 import { AddressDialog } from '../components/AddressDialog'
 import { DeletePlaceDialog } from '../components/DeletePlaceDialog'
@@ -61,6 +63,7 @@ export function PlacePage({ tabs = {}, prep }: { tabs?: PlaceTabSlots; prep?: Pl
 
 function PlaceView({ ws, place, slots, prep }: { ws: string; place: PlaceDetail; slots: PlaceTabSlots; prep?: PlacePrepSlots }) {
   const [dialog, setDialog] = useState<DialogName | null>(null)
+  const calendar = useScheduleReturn(ws)
   const show = (name: DialogName) => () => setDialog(name)
   const dialogProps = (name: DialogName) => ({ ws, place, open: dialog === name, onOpenChange: (open: boolean) => setDialog(open ? name : null) })
 
@@ -107,6 +110,7 @@ function PlaceView({ ws, place, slots, prep }: { ws: string; place: PlaceDetail;
         place={place}
         actions={
           <>
+            {calendar && <ButtonLink variant="outline" to={calendar}>Về lịch bàn giao</ButtonLink>}
             {prep?.action(ws, place)}
             <Button variant="outline" onClick={show('edit')}>
               <PencilIcon aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { Building2Icon, ClipboardListIcon, ClockIcon, DoorOpenIcon, FileUpIcon, LogOutIcon, PackageCheckIcon, TriangleAlertIcon, UsersIcon, WrenchIcon, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
@@ -15,6 +16,7 @@ import { CostChart, HOW_TO_RECORD_COSTS, type CostTimeline } from '@/features/co
 import { ExportButton } from '@/features/exports'
 import { ITEM_STATUS_LABEL, ITEM_STATUS_TONE, type ItemStatus } from '@/features/items'
 import type { TodoKind } from '@/features/todos'
+import { getWorkSummary } from '@/features/work'
 import { daysBetween, todayInBusinessZone } from '@/lib/dates'
 import { formatNumber } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
@@ -38,6 +40,9 @@ const STAY_METRICS: { key: keyof StayOps; kind: TodoKind; label: string; icon: L
 export function OverviewPage({ ws, overview }: { ws: string; overview: Overview }) {
   const itemsWith = (status: ItemStatus) => `/w/${ws}/items?status=${status}`
   const { missingCodes, stays } = overview
+  const work = useQuery({
+    queryKey: ['work-items', ws, 'summary'], queryFn: () => getWorkSummary(ws), meta: { refreshAfterWrites: true },
+  })
 
   return (
     <div className="flex flex-col gap-6">
@@ -90,6 +95,16 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
           </Alert>
         </Section>
       )}
+      {work.data && <Section title="Việc đang mở" actions={<SectionLink to={`/w/${ws}/work`}>Việc hôm nay</SectionLink>}>
+        <ul aria-label="Số việc đang mở" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Tile icon={WrenchIcon} tone={work.data.blocking ? 'warning' : 'neutral'} value={work.data.blocking ?? 0}
+            label="việc cản bàn giao" to={`/w/${ws}/work?focus=BLOCKING`} />
+          <Tile icon={ClockIcon} tone={work.data.overdue ? 'danger' : 'neutral'} value={work.data.overdue ?? 0}
+            label="việc quá hạn" to={`/w/${ws}/work?focus=OVERDUE`} />
+          <Tile icon={UsersIcon} tone="info" value={work.data.pending ?? 0} label="việc chờ tiếp nhận" to={`/w/${ws}/work?focus=PENDING`} />
+          <Tile icon={ClipboardListIcon} tone="neutral" value={work.data.unassigned ?? 0} label="việc chưa phân công" to={`/w/${ws}/work?focus=UNASSIGNED`} />
+        </ul>
+      </Section>}
       {stays ? (
         <Section title="Vận hành cư trú">
           <ul aria-label="Vận hành cư trú" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">

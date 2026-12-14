@@ -76,6 +76,7 @@ public class AttachmentService {
 		String text = caption(caption);
 		Attachment edited = this.transactions.execute((status) -> {
 			Attachment current = visible(ctx.workspaceId(), id);
+			requireEditable(current.ownerType());
 			this.attachments.updateCaption(ctx.workspaceId(), id, text);
 			return current.withCaption(text);
 		});
@@ -87,6 +88,7 @@ public class AttachmentService {
 	 * @throws ConflictException nếu danh sách thiếu, thừa, trùng hay sai id: đó là danh sách cũ
 	 */
 	public List<AttachmentResponse> reorder(WorkspaceContext ctx, OrderRequest request) {
+		requireEditable(request.ownerType());
 		List<Long> ids = request.attachmentIds();
 		List<Attachment> reordered = this.transactions.execute((status) -> {
 			List<Attachment> current = this.attachments.lockVisible(ctx.workspaceId(), request.ownerType(),
@@ -114,9 +116,13 @@ public class AttachmentService {
 	 */
 	public void remove(WorkspaceContext ctx, long id) {
 		this.transactions.executeWithoutResult((status) -> {
-			visible(ctx.workspaceId(), id);
+			requireEditable(visible(ctx.workspaceId(), id).ownerType());
 			this.attachments.markRemoved(ctx, id);
 		});
+	}
+
+	private static void requireEditable(OwnerType ownerType) {
+		if (ownerType.evidence()) throw new ConflictException("Keep the original evidence and append a new photo with the reason");
 	}
 
 	private Attachment visible(long workspaceId, long id) {

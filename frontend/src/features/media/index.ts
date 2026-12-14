@@ -1,4 +1,5 @@
 export { PhotosTab } from './components/PhotosTab'
+export { EvidenceButton } from './components/EvidenceButton'
 export type { PhotoHighlight } from './components/PhotoActions'
 export { photoKeys, usePhotos } from './queries'
 export type { OwnerType, Photo, PhotoOwner } from './types'

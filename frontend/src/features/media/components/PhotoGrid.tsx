@@ -16,12 +16,14 @@ export function PhotoGrid({
   onOpen,
   badge,
   actions,
+  meta,
 }: {
   ws: string
   photos: Photo[]
   onOpen?: (index: number) => void
   badge?: (photo: Photo) => ReactNode
   actions?: (photo: Photo, index: number) => ReactNode
+  meta?: (photo: Photo) => ReactNode
 }) {
   return (
     <ul aria-label="Ảnh" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -48,6 +50,7 @@ export function PhotoGrid({
             {actions && <div className="absolute top-1.5 right-1.5">{actions(photo, index)}</div>}
           </div>
           {photo.caption && <p className="line-clamp-2 text-sm">{photo.caption}</p>}
+          {meta?.(photo)}
         </li>
       ))}
     </ul>

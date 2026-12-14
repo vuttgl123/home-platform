@@ -106,6 +106,19 @@ class AttachmentEditIT extends MediaIT {
 		order("PLACE", 99).andExpect(status().isOk()).andExpect(jsonPath("$", empty()));
 	}
 
+	@Test
+	void evidenceKeepsTheOriginalWhenMorePhotosAreAdded() throws Exception {
+		for (String ownerType : new String[] { "OBSERVATION", "HANDOVER_LINE" }) {
+			String original = photo(ownerType, 99, Color.RED);
+			String supplemental = photo(ownerType, 99, Color.BLUE);
+
+			caption(original, "\"new caption\"").andExpect(status().isConflict());
+			remove(original).andExpect(status().isConflict());
+			order(ownerType, 99, supplemental, original).andExpect(status().isConflict());
+			list(ownerType, 99).andExpect(jsonPath("$[*].id", contains(original, supplemental)));
+		}
+	}
+
 	/** Tải một ảnh một màu lên bản ghi; trả {@code id} của dòng gắn. */
 	private String photo(String ownerType, long ownerId, Color color) throws Exception {
 		byte[] image = image(12, 12, "png", color);

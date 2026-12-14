@@ -115,6 +115,54 @@ test('a room label for another place prevents confirmation', async () => {
   expect(form.getByRole('button', { name: 'Xác nhận' })).toBeDisabled()
 })
 
+test('a submitted inventory shows unfinished work before confirmation', async () => {
+  mockShell()
+  server.use(http.get('/api/registry/inventories/90', () => HttpResponse.json({
+    inventory: { ...inventory, status: 'SUBMITTED' }, rooms: [room201, room305], expected: [kettle], observations: [observation], decisions: [],
+  })))
+  const { user } = renderApp({ route: '/w/7/inventories/90?room=305', userId: '42' })
+  await user.click(await (await main()).findByRole('button', { name: 'Xác nhận đợt kiểm' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Xác nhận đợt kiểm kê' }))
+  expect(dialog.getByRole('status')).toHaveTextContent('2 phòng chưa kiểm hết và 1 quan sát chờ đối chiếu')
+  expect(dialog.getByRole('button', { name: 'Xác nhận' })).toBeDisabled()
+})
+
+test('a reloaded inventory restores the isolated draft and repeats the original request', async () => {
+  mockShell()
+  const payloads: { requestId: string; note?: string }[] = []
+  const original = { inventory, rooms: [room201, room305], expected: [kettle], observations: [observation], decisions: [] }
+  server.use(
+    http.get('/api/registry/inventories/90', () => HttpResponse.json(original)),
+    http.get('/api/registry/inventories/identify', () => HttpResponse.json({ ...kettle, id: '42', kind: 'ITEM' })),
+    http.post('/api/registry/inventories/90/observations', async ({ request }) => {
+      const sent = await request.json() as typeof payloads[number]
+      payloads.push(sent)
+      if (payloads.length === 1) return HttpResponse.json(problem(503, 'Tạm mất kết nối'), { status: 503 })
+      return HttpResponse.json({ ...original, observations: [observation, { ...observation, ...sent, id: '99', previousId: '98' }] })
+    }),
+  )
+  const route = '/w/7/inventories/90?room=305'
+  const first = renderApp({ route, userId: '42' })
+  await first.user.click(await (await main()).findByRole('button', { name: 'Nhập mã' }))
+  const editing = within(await screen.findByRole('dialog', { name: 'Ghi quan sát tại chỗ' }))
+  await first.user.type(editing.getByRole('textbox', { name: 'Mã món đồ hoặc tem QR' }), 'AM42')
+  await first.user.click(editing.getByRole('button', { name: 'Tra mã' }))
+  await editing.findByText(/Đang ghi lại quan sát/)
+  await first.user.clear(editing.getByRole('textbox', { name: /Tình trạng/ }))
+  await first.user.type(editing.getByRole('textbox', { name: /Tình trạng/ }), 'Đã đối chiếu tem với Bình')
+  await first.user.click(editing.getByRole('button', { name: 'Lưu và tiếp tục' }))
+  await editing.findByText('Tạm mất kết nối')
+  first.unmount()
+
+  const reloaded = renderApp({ route, userId: '42' })
+  await reloaded.user.click(await (await main()).findByRole('button', { name: 'Tiếp tục bản nháp' }))
+  const recovered = within(await screen.findByRole('dialog', { name: 'Ghi quan sát tại chỗ' }))
+  expect(recovered.getByRole('textbox', { name: /Tình trạng/ })).toHaveValue('Đã đối chiếu tem với Bình')
+  await reloaded.user.click(recovered.getByRole('button', { name: 'Lưu và tiếp tục' }))
+  await waitFor(() => expect(payloads).toHaveLength(2))
+  expect(payloads[1].requestId).toBe(payloads[0].requestId)
+})
+
 test('shift opens the observation in its actual room and returns with the day and place intact', async () => {
   mockShell()
   mockPlaceBackend([{ id: '305', name: 'Phòng 305' }])

@@ -28,7 +28,7 @@ export function WorkPersonField({ ws, label, value, onChange }: {
           <span>{value.fullName}</span>
           <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>Đổi</Button>
         </div>
-      ) : <PersonPicker ws={ws} value={null} onChange={onChange} />}
+      ) : <PersonPicker ws={ws} value={null} searchLabel={`Tìm ${label.toLocaleLowerCase('vi')}`} onChange={onChange} />}
     </Field>
   )
 }

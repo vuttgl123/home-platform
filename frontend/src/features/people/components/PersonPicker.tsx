@@ -18,11 +18,13 @@ export function PersonPicker({
   value,
   onChange,
   onCreateNew,
+  searchLabel = 'Tìm người',
 }: {
   ws: string
   value: PersonSummary | null
   onChange: (person: PersonSummary) => void
   onCreateNew?: (name: string) => void
+  searchLabel?: string
 }) {
   const [term, setTerm] = useState('')
   const typed = term.trim()
@@ -34,7 +36,7 @@ export function PersonPicker({
     <div className="flex flex-col gap-2">
       <Input
         type="search"
-        aria-label="Tìm người"
+        aria-label={searchLabel}
         placeholder="Tìm người theo tên…"
         value={term}
         onChange={(event) => setTerm(event.target.value)}

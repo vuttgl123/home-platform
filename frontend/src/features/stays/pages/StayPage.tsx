@@ -1,6 +1,7 @@
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 
+import { ButtonLink } from '@/components/common/ButtonLink'
 import { ToneBadge } from '@/components/data/ToneBadge'
 import { InfoCard, InfoGrid, InfoList } from '@/components/page/InfoCard'
 import { RecordHeader } from '@/components/page/RecordHeader'
@@ -8,6 +9,7 @@ import { RecordView } from '@/components/page/RecordView'
 import { Stack } from '@/components/page/Stack'
 import { RELATION_LABEL, STAGE_LABEL, STAGE_TONE, StayStageBadge, StayWarnings, stayPath, useCapacityCheck } from '@/features/people'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { useScheduleReturn } from '@/lib/operation-navigation'
 
 import { DocumentsSection } from '../components/DocumentsSection'
 import { HandoverSection } from '../components/HandoverSection'
@@ -27,13 +29,15 @@ export function StayPage() {
       query={useStay(workspaceId, occupancyId)}
       notFound={{ description: 'Lượt này không có, hoặc đã bị xoá.', homeHref: `/w/${workspaceId}/people` }}
     >
-      {(stay) => <StayView ws={workspaceId} stay={stay} />}
+      {(stay) => <StayView key={stay.id} ws={workspaceId} stay={stay} />}
     </RecordView>
   )
 }
 
 function StayView({ ws, stay }: { ws: string; stay: Stay }) {
   const recorded = stay.stage === 'RECORDED'
+  const { state } = useLocation()
+  const calendar = useScheduleReturn(ws)
   return (
     <Stack>
       <RecordHeader
@@ -42,7 +46,8 @@ function StayView({ ws, stay }: { ws: string; stay: Stay }) {
           { label: stay.personFullName, to: `/w/${ws}/people/${stay.personId}` },
         ]}
         title={`Lượt ở ${stay.placeName}`}
-        actions={<StayActions ws={ws} stay={stay} />}
+        actions={<>{calendar && <ButtonLink variant="outline" to={calendar}>Về lịch bàn giao</ButtonLink>}
+          <StayActions ws={ws} stay={stay} reschedule={Boolean(calendar && state?.rescheduleFromCalendar === true)} /></>}
         facts={[
           { label: 'Giai đoạn', value: <ToneBadge tone={STAGE_TONE[stay.stage]}>{STAGE_LABEL[stay.stage]}</ToneBadge> },
           // Dòng ghi theo ngày không có giai đoạn thật: trạng thái của nó suy ra từ ngày.

@@ -22,7 +22,10 @@ function useRefresh(ws: string, owner: PhotoOwner) {
 
 export function useUploadPhoto(ws: string, owner: PhotoOwner) {
   const refresh = useRefresh(ws, owner)
-  return useMutation<Photo, ApiError, File>({ mutationFn: (file) => uploadPhoto(ws, owner, file), onSuccess: refresh })
+  return useMutation<Photo, ApiError, File | { file: File; caption?: string }>({
+    mutationFn: (input) => input instanceof File ? uploadPhoto(ws, owner, input) : uploadPhoto(ws, owner, input.file, input.caption),
+    onSuccess: refresh,
+  })
 }
 
 export function useSetCaption(ws: string, owner: PhotoOwner) {
