@@ -39,7 +39,7 @@ export function HandoverPrintPage() {
       {line.followStatus && <Link className="ml-2 text-primary hover:underline print:hidden" to={`/w/${ws}/work?source=HANDOVER_ISSUE:${line.id}`}>Xem việc</Link>}
     </> },
   ]
-  return <main className="mx-auto flex max-w-4xl flex-col gap-6 p-6 print:max-w-none print:p-0">
+  return <main className="mx-auto flex min-w-0 max-w-4xl flex-col gap-6 p-4 sm:p-6 print:max-w-none print:p-0">
     <div className="flex flex-wrap gap-2 print:hidden">
       <ButtonLink variant="outline" to={back}>Về biên bản</ButtonLink>
       <Button disabled={!record || !stay.data} onClick={() => window.print()}><PrinterIcon aria-hidden /> In biên bản</Button>
@@ -49,9 +49,9 @@ export function HandoverPrintPage() {
         : handover.error ? <ErrorState error={handover.error} onRetry={() => void handover.refetch()} />
           : stay.error ? <ErrorState error={stay.error} onRetry={() => void stay.refetch()} />
             : record && stay.data ? <>
-              <div className="space-y-2">
+              <div className="space-y-3 border-b pb-4">
                 <PageHeader title={HANDOVER_KIND_LABEL[record.kind]} description={`${stay.data.personFullName} · ${record.placeName || stay.data.placeName}`} />
-                <p className="text-sm">Biên bản {record.id} · Phiên bản {record.version}</p>
+                <p className="supporting-text tabular-nums">Biên bản {record.id} · Phiên bản {record.version}</p>
               </div>
               <InfoList rows={[
                 { label: 'Bàn giao thực tế', value: [record.handedOn && formatDate(record.handedOn), record.handedTime].filter(Boolean).join(' ') },
@@ -60,8 +60,8 @@ export function HandoverPrintPage() {
                 { label: 'Bên giao hoặc nhận', value: record.counterpart },
                 ...(record.lastDay ? [{ label: 'Ngày ở cuối', value: formatDate(record.lastDay) }] : []),
               ]} />
-              {record.note && <p>Ghi chú · {record.note}</p>}
-              {record.dissent && <p>Ý kiến bảo lưu · {record.dissent}</p>}
+              {record.note && <p className="record-note border-s-2 ps-3"><strong className="font-medium">Ghi chú</strong>{' · '}{record.note}</p>}
+              {record.dissent && <p className="record-note border-s-2 ps-3"><strong className="font-medium">Ý kiến bảo lưu</strong>{' · '}{record.dissent}</p>}
               {record.lines.length > 0 && <DataTable label="Các mục bàn giao" rows={record.lines} columns={columns} />}
             </> : <ListSkeleton rows={4} />}
   </main>

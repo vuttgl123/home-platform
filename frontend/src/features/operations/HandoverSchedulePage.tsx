@@ -4,6 +4,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 
 import { registry, unwrap, workspaceHeaders, type ApiError, type Present, type RegistrySchemas } from '@/api'
 import { FilterBar } from '@/components/data/FilterBar'
+import { MetadataList } from '@/components/data/MetadataList'
 import { QueryListView } from '@/components/data/QueryListView'
 import { RowList } from '@/components/data/RowList'
 import { ToneBadge } from '@/components/data/ToneBadge'
@@ -64,14 +65,14 @@ export function HandoverSchedulePage() {
   useOperationAnchor(filtered ?? [])
   return <Stack>
     <PageHeader title="Lịch bàn giao" description="Nhận chỗ, trả chỗ và chuyển phòng theo ngày." />
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="w-full sm:w-56"><TextField label="Ngày bắt đầu" type="date" value={from} onChange={(event) => update('from', event.target.value)} /></div>
-      <div className="flex gap-2">
+    <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+      <div className="min-w-0 basis-full sm:basis-52"><TextField label="Ngày bắt đầu" type="date" value={from} onChange={(event) => update('from', event.target.value)} /></div>
+      <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="icon" aria-label="Kỳ trước" onClick={() => update('from', addDays(from, -days))}><ChevronLeftIcon aria-hidden /></Button>
         <Button variant="outline" onClick={() => update('from', today)}>Hôm nay</Button>
         <Button variant="outline" size="icon" aria-label="Kỳ sau" onClick={() => update('from', addDays(from, days))}><ChevronRightIcon aria-hidden /></Button>
       </div>
-      <div className="w-28"><SelectField label="Khoảng xem" value={String(days)} options={[{ value: '7', label: '7 ngày' }, { value: '14', label: '14 ngày' }]}
+      <div className="w-32 max-w-full"><SelectField label="Khoảng xem" value={String(days)} options={[{ value: '7', label: '7 ngày' }, { value: '14', label: '14 ngày' }]}
         onChange={(event) => update('days', event.target.value)} /></div>
     </div>
     <FilterBar activeCount={[direction, onlyPrep, placeId].filter(Boolean).length}
@@ -80,7 +81,7 @@ export function HandoverSchedulePage() {
       <div className="md:w-40"><SelectField label="Loại bàn giao" value={direction} options={DIRECTIONS} onChange={(event) => update('kind', event.target.value)} /></div>
       <Button variant={onlyPrep ? 'default' : 'outline'} aria-pressed={onlyPrep} onClick={() => update('prep', onlyPrep ? null : '1')}>Chỗ cần chuẩn bị</Button>
     </FilterBar>
-    <p className="text-sm text-muted-foreground">{formatDate(from)} – {formatDate(addDays(from, days - 1))}{location.data && ` · ${location.data.name}`}</p>
+    <div className="border-b pb-3"><MetadataList items={[`${formatDate(from)} – ${formatDate(addDays(from, days - 1))}`, location.data?.name]} /></div>
     <QueryListView query={{ ...query, data: filtered }} empty="Không có lượt bàn giao trong khoảng đã chọn.">
       {(rows) => {
         const groups = new Map<string, ScheduleRow[]>()
@@ -89,7 +90,7 @@ export function HandoverSchedulePage() {
           sameDay.push(row)
           groups.set(row.day, sameDay)
         }
-        return <div className="space-y-4">{Array.from(groups, ([day, entries]) =>
+        return <div className="space-y-6">{Array.from(groups, ([day, entries]) =>
           <Section key={day} title={day === today ? `Hôm nay · ${formatDate(day)}` : day === addDays(today, 1) ? `Ngày mai · ${formatDate(day)}` : formatDate(day)}>
             <RowList>{entries.map((row) => {
               const anchor = `schedule-${row.stayId}-${row.kind}`
@@ -104,23 +105,24 @@ export function HandoverSchedulePage() {
 function ScheduleEntry({ ws, row, anchor, returnState }: { ws: string; row: ScheduleRow; anchor: string; returnState: { operationFrom: string } }) {
   const stay = `/w/${ws}/stays/${row.stayId}`
   const arrival = row.kind === 'ARRIVAL' || row.kind === 'TRANSFER_IN'
-  return <li id={anchor} className="scroll-mt-16 space-y-2 px-4 py-3 text-sm">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <Link className="font-medium text-primary hover:underline" to={stay} state={returnState}>{row.personName} · {row.placeName}</Link>
+  return <li id={anchor} className="grid scroll-mt-16 gap-3 px-4 py-4 sm:px-5">
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+      <h3 className="record-title min-w-0 flex-1 basis-52"><Link className="inline-block min-h-7 underline-offset-4 hover:text-primary hover:underline" to={stay} state={returnState}>
+        {row.personName}{' · '}<span className="supporting-text font-normal">{row.placeName}</span>
+      </Link></h3>
       <ToneBadge tone={row.confirmedAt ? 'success' : 'info'}>{LABEL[row.kind] ?? row.kind}</ToneBadge>
     </div>
-    <p className="text-muted-foreground">Dự kiến {row.planned ? formatDate(row.planned) : 'chưa có ngày'}
-      {row.handedOn && ` · Thực tế ${formatDate(row.handedOn)}${row.handedTime ? ` ${row.handedTime}` : ''}`}
-      {row.reportedAt && ` · Báo đã dọn ${formatDateTime(row.reportedAt)}`}
-      {row.confirmedAt && ` · Xác nhận ${formatDateTime(row.confirmedAt)}`}
-    </p>
-    <div className="flex flex-wrap items-center gap-2">
+    <MetadataList items={[`Dự kiến ${row.planned ? formatDate(row.planned) : 'chưa có ngày'}`,
+      row.handedOn ? `Thực tế ${formatDate(row.handedOn)}${row.handedTime ? ` ${row.handedTime}` : ''}` : undefined,
+      row.reportedAt ? `Báo đã dọn ${formatDateTime(row.reportedAt)}` : undefined,
+      row.confirmedAt ? `Xác nhận ${formatDateTime(row.confirmedAt)}` : undefined]} />
+    <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-sm leading-relaxed">
       <ToneBadge tone={row.free != null && row.free < 0 ? 'warning' : 'neutral'}>{row.free == null ? 'Chưa có sức chứa'
         : row.free < 0 ? `Vượt ${Math.abs(row.free)} chỗ trong ngày` : `Còn ${row.free} chỗ trong ngày`}</ToneBadge>
-      {row.needsPrep ? <Link className="text-primary hover:underline" to={`/w/${ws}/places/${row.placeId}#ban-giao`} state={returnState}>Cần chuẩn bị</Link>
+      {row.needsPrep ? <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={`/w/${ws}/places/${row.placeId}#ban-giao`} state={returnState}>Cần chuẩn bị</Link>
         : arrival && <ToneBadge tone="success">Sẵn sàng bàn giao</ToneBadge>}
-      {arrival && row.stage === 'PLANNED' && <Link className="text-primary hover:underline" to={stay} state={{ ...returnState, rescheduleFromCalendar: true }}>Dời lịch</Link>}
-      {row.relatedStayId && <Link className="text-primary hover:underline" to={`/w/${ws}/stays/${row.relatedStayId}`} state={returnState}>Lượt chuyển liên quan</Link>}
+      {arrival && row.stage === 'PLANNED' && <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={stay} state={{ ...returnState, rescheduleFromCalendar: true }}>Dời lịch</Link>}
+      {row.relatedStayId && <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={`/w/${ws}/stays/${row.relatedStayId}`} state={returnState}>Lượt chuyển liên quan</Link>}
     </div>
   </li>
 }

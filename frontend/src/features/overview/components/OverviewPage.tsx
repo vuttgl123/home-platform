@@ -184,15 +184,15 @@ function Tile({ icon: Icon, tone, value, label, to }: { icon: LucideIcon; tone: 
       <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', TONE_CLASS[tone])}>
         <Icon className="size-5" />
       </span>
-      <span className="flex flex-col">
-        <span className="text-2xl font-semibold tracking-tight tabular-nums">{formatNumber(value)}</span>{' '}
-        <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="text-2xl leading-none font-semibold tracking-tight wrap-anywhere tabular-nums">{formatNumber(value)}</span>{' '}
+        <span className="supporting-text text-pretty">{label}</span>
       </span>
     </>
   )
-  const box = 'flex h-full flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:gap-4'
+  const box = 'flex h-full min-w-0 flex-col gap-3 rounded-lg border bg-card p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-4'
   return (
-    <li>
+    <li className="min-w-0">
       {to ? (
         <Link to={to} className={cn(box, 'transition-colors hover:border-primary/40 hover:bg-accent')}>
           {content}

@@ -185,6 +185,26 @@
   html {
     @apply font-sans;}}
 
+@utility page-title {
+  @apply text-2xl leading-tight font-semibold tracking-tight text-pretty wrap-anywhere md:text-3xl;
+}
+
+@utility section-title {
+  @apply text-lg leading-snug font-semibold text-pretty wrap-anywhere;
+}
+
+@utility record-title {
+  @apply text-base leading-snug font-semibold text-pretty wrap-anywhere;
+}
+
+@utility supporting-text {
+  @apply text-sm leading-relaxed wrap-anywhere text-muted-foreground;
+}
+
+@utility record-note {
+  @apply max-w-prose text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere;
+}
+
 /* Trang in hồ sơ (`PlacePrintPage`): một dòng bảng hay một trường không bị cắt ngang giữa hai trang;
    tiêu đề bảng lặp lại ở đầu mỗi trang. */
 @media print {

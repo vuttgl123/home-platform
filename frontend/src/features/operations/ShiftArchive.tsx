@@ -4,7 +4,9 @@ import { Link, useLocation } from 'react-router'
 
 import { refreshAfterWrites, useCursorList, type ApiError, type RegistrySchemas } from '@/api'
 import { CursorListView } from '@/components/data/CursorListView'
+import { MetadataList } from '@/components/data/MetadataList'
 import { RowList } from '@/components/data/RowList'
+import { ToneBadge } from '@/components/data/ToneBadge'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { ListSkeleton } from '@/components/feedback/ListSkeleton'
 import { DialogForm } from '@/components/form/DialogForm'
@@ -14,6 +16,7 @@ import { TextField } from '@/components/form/TextField'
 import { Section } from '@/components/page/Section'
 import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import type { PersonSummary } from '@/features/people'
 import { WorkPersonField, workTitle, WORK_STATUS } from '@/features/work'
 import { todayInBusinessZone } from '@/lib/dates'
@@ -29,12 +32,11 @@ export function ShiftHistory({ ws, scope, open }: { ws: string; scope: Partial<S
   })
   return <Section title="Ca đã chốt">
     <CursorListView list={list} empty="Chưa có phiếu giao ca trong phạm vi đang xem.">{(rows) =>
-      <RowList>{rows.map((row) => <li key={row.id} className="space-y-1 px-4 py-3 text-sm">
-        <Button variant="link" className="h-auto p-0 text-left" onClick={() => open(row.id)}>
+      <RowList>{rows.map((row) => <li key={row.id} className="space-y-2 px-4 py-4 sm:px-5">
+        <h3><Button variant="link" className="record-title h-auto min-h-7 max-w-full whitespace-normal p-0 text-left" onClick={() => open(row.id)}>
           {formatDate(row.shiftOn)} · {row.placeName ?? 'Toàn không gian'}
-        </Button>
-        <p>{row.outgoingName} → {row.incomingName}</p>
-        <p className="text-muted-foreground">Chốt lúc {formatDateTime(row.createdAt)}</p>
+        </Button></h3>
+        <MetadataList items={[`${row.outgoingName} → ${row.incomingName}`, `Chốt lúc ${formatDateTime(row.createdAt)}`]} />
       </li>)}</RowList>}
     </CursorListView>
   </Section>
@@ -64,41 +66,46 @@ function StoredPacket({ ws, packet }: { ws: string; packet: ShiftPacket }) {
   return <Stack>
     <Section title={`Phiếu ngày ${formatDate(summary.shiftOn)} · ${summary.placeName ?? 'Toàn không gian'}`}
       actions={<Button variant="outline" aria-pressed={compare} onClick={() => setCompare(!compare)}>So với hiện tại</Button>}>
-      <p className="text-sm">{summary.outgoingName} → {summary.incomingName} · Chốt lúc {formatDateTime(summary.createdAt)}</p>
-      {summary.note && <p className="text-sm">{summary.note}</p>}
-      {compare && live.isPending && <p role="status" className="text-sm text-muted-foreground">Đang đối chiếu với ca hiện tại…</p>}
+      <Card className="gap-2 px-4 py-4 sm:px-5">
+        <p className="record-title">{summary.outgoingName} → {summary.incomingName}</p>
+        <MetadataList items={[`Chốt lúc ${formatDateTime(summary.createdAt)}`]} />
+        {summary.note && <p className="record-note mt-1">{summary.note}</p>}
+      </Card>
+      {compare && live.isPending && <p role="status" className="supporting-text">Đang đối chiếu với ca hiện tại…</p>}
       {compare && live.error && <ErrorState error={live.error as ApiError} onRetry={() => void live.refetch()} />}
     </Section>
     <Section title="Việc lúc chốt">
       {snapshot.work.length === 0 ? <p className="text-sm text-muted-foreground">Ca này không có việc mở.</p> :
-        <RowList>{snapshot.work.map((row) => <li key={row.work.id} id={`archived-work-${row.work.id}`} className="scroll-mt-16 space-y-1 px-4 py-3 text-sm">
-          <Link className="font-medium text-primary hover:underline" to={`/w/${ws}/work/${row.work.id}`}
-            state={operationReturn(pathname, search, `archived-work-${row.work.id}`)}>{workTitle(row)}</Link>
-          <p>{WORK_STATUS[row.work.status]} · {row.assigneeName ?? 'Chưa phân công'} · Hạn {formatDate(row.work.dueOn)}</p>
-          {row.proposedAssigneeName && <p>Chờ {row.proposedAssigneeName} tiếp nhận</p>}
-          {row.evidenceNote && <p className="break-words">{row.evidenceNote}</p>}
-          {row.evidenceInventoryId && <Link className="inline-flex min-h-8 items-center font-medium text-primary hover:underline"
+        <RowList>{snapshot.work.map((row) => <li key={row.work.id} id={`archived-work-${row.work.id}`} className="grid scroll-mt-16 gap-2.5 px-4 py-4 sm:px-5">
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+            <h3 className="record-title min-w-0 flex-1 basis-64"><Link className="inline-block min-h-7 underline-offset-4 hover:text-primary hover:underline" to={`/w/${ws}/work/${row.work.id}`}
+              state={operationReturn(pathname, search, `archived-work-${row.work.id}`)}>{workTitle(row)}</Link></h3>
+            <ToneBadge tone="neutral">{WORK_STATUS[row.work.status]}</ToneBadge>
+          </div>
+          <MetadataList items={[row.assigneeName ?? 'Chưa phân công', `Hạn ${formatDate(row.work.dueOn)}`, row.proposedAssigneeName ? `Chờ ${row.proposedAssigneeName} tiếp nhận` : undefined]} />
+          {row.evidenceNote && <p className="record-note border-s-2 ps-3">{row.evidenceNote}</p>}
+          {row.evidenceInventoryId && <Link className="inline-flex min-h-8 w-fit items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
             to={`/w/${ws}/inventories/${row.evidenceInventoryId}${row.evidencePlaceId ? `?room=${row.evidencePlaceId}` : ''}${row.evidenceDecisionId ? `#decision-${row.evidenceDecisionId}` : ''}`}
             state={operationReturn(pathname, search, `archived-work-${row.work.id}`)}>Xem phiếu kiểm kê</Link>}
-          {row.work.nextStep && <p className="text-muted-foreground">{row.work.nextStep}</p>}
-          {compare && liveWork && <p className="font-medium">Hiện tại · {liveWork.get(row.work.id) ?? 'Ngoài danh sách việc đang mở của ca'}</p>}
+          {row.work.nextStep && <p className="supporting-text">{row.work.nextStep}</p>}
+          {compare && liveWork && <p className="record-note max-w-fit rounded-md bg-muted px-2.5 py-1"><strong className="font-medium">Hiện tại</strong>{' · '}{liveWork.get(row.work.id) ?? 'Ngoài danh sách việc đang mở của ca'}</p>}
         </li>)}</RowList>}
     </Section>
     <Section title="Quan sát lúc chốt">
       {snapshot.reviews.length === 0 ? <p className="text-sm text-muted-foreground">Ca này không có quan sát chờ đối chiếu.</p> :
-        <RowList>{snapshot.reviews.map((row) => <li key={row.id} id={`archived-review-${row.id}`} className="scroll-mt-16 space-y-1 px-4 py-3 text-sm">
-          <Link className="font-medium text-primary hover:underline" to={`/w/${ws}/inventories/${row.inventoryId}?room=${row.placeId}#observation-${row.id}`}
-            state={operationReturn(pathname, search, `archived-review-${row.id}`)}>{row.itemName ?? 'Vật chưa xác minh'}</Link>
-          <p>{row.placeName} · {row.inventoryName} · {row.managerName ?? 'Chưa phân công'}</p>
-          {row.note && <p>{row.note}</p>}
-          {compare && liveReviews && <p className="font-medium">Hiện tại · {liveReviews.has(row.id)
+        <RowList>{snapshot.reviews.map((row) => <li key={row.id} id={`archived-review-${row.id}`} className="grid scroll-mt-16 gap-2.5 px-4 py-4 sm:px-5">
+          <h3 className="record-title"><Link className="inline-block min-h-7 underline-offset-4 hover:text-primary hover:underline" to={`/w/${ws}/inventories/${row.inventoryId}?room=${row.placeId}#observation-${row.id}`}
+            state={operationReturn(pathname, search, `archived-review-${row.id}`)}>{row.itemName ?? 'Vật chưa xác minh'}</Link></h3>
+          <MetadataList items={[row.placeName, row.inventoryName, row.managerName ?? 'Chưa phân công']} />
+          {row.note && <p className="record-note border-s-2 ps-3">{row.note}</p>}
+          {compare && liveReviews && <p className="record-note max-w-fit rounded-md bg-muted px-2.5 py-1"><strong className="font-medium">Hiện tại</strong>{' · '}{liveReviews.has(row.id)
             ? 'Còn chờ đối chiếu' : 'Ngoài hàng chờ đối chiếu của ca'}</p>}
         </li>)}</RowList>}
     </Section>
     <Section title="Bổ sung sau chốt" actions={<Button variant="outline" onClick={() => setAdding(true)}>Thêm ghi chú</Button>}>
       {notes.length === 0 ? <p className="text-sm text-muted-foreground">Chưa có ghi chú bổ sung.</p> :
-        <RowList>{notes.map((note) => <li key={note.id} className="space-y-1 px-4 py-3 text-sm">
-          <p>{note.note}</p><p className="text-muted-foreground">{note.actorName} · {formatDateTime(note.createdAt)}</p>
+        <RowList>{notes.map((note) => <li key={note.id} className="space-y-2 px-4 py-4 sm:px-5">
+          <p className="record-note">{note.note}</p><MetadataList items={[note.actorName, formatDateTime(note.createdAt)]} />
         </li>)}</RowList>}
     </Section>
     {adding && <ShiftNoteDialog ws={ws} id={summary.id} onClose={() => setAdding(false)} />}

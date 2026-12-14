@@ -8,6 +8,7 @@ import { ActionMenu } from '@/components/common/ActionMenu'
 import { ButtonLink } from '@/components/common/ButtonLink'
 import { CursorListView } from '@/components/data/CursorListView'
 import { FilterBar } from '@/components/data/FilterBar'
+import { MetadataList } from '@/components/data/MetadataList'
 import { QueryListView } from '@/components/data/QueryListView'
 import { RowList } from '@/components/data/RowList'
 import { ToneBadge } from '@/components/data/ToneBadge'
@@ -140,10 +141,13 @@ export function WorkPage() {
       {filter.focus && <ToneBadge tone="info">{FOCUS[filter.focus]}</ToneBadge>}
       <CursorListView list={list} empty={<EmptyState icon={ClipboardListIcon} title={view === 'attention' && !term && !status && !source && !personId && !placeId
         ? 'Chưa có việc cần chú ý' : 'Không có việc nào khớp bộ lọc'} />}>
-        {(rows) => <RowList>{rows.map((row) => <li key={row.work.id} id={`work-${row.work.id}`} className="scroll-mt-16 space-y-2 px-4 py-3 sm:flex sm:flex-wrap sm:items-start sm:justify-between sm:gap-3 sm:space-y-0">
-          <div className="min-w-0 space-y-1 text-sm"><Link className="inline-flex min-h-7 items-center font-medium hover:underline" to={`/w/${ws}/work/${row.work.id}`}
-            state={operationReturn(pathname, search, `work-${row.work.id}`)}>{workTitle(row)}</Link>
-            <p className="text-muted-foreground">{[row.placeName, row.assigneeName ?? 'Chưa phân công', `Hạn ${formatDate(row.work.dueOn)}`].filter(Boolean).join(' · ')}</p></div><WorkBadges row={row} />
+        {(rows) => <RowList>{rows.map((row) => <li key={row.work.id} id={`work-${row.work.id}`} className="flex scroll-mt-16 flex-wrap items-start justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-5">
+          <div className="min-w-0 flex-1 basis-64 space-y-2">
+            <h2 className="record-title"><Link className="inline-block min-h-7 underline-offset-4 hover:text-primary hover:underline" to={`/w/${ws}/work/${row.work.id}`}
+              state={operationReturn(pathname, search, `work-${row.work.id}`)}>{workTitle(row)}</Link></h2>
+            <MetadataList items={[row.placeName, row.assigneeName ?? 'Chưa phân công', `Hạn ${formatDate(row.work.dueOn)}`]} />
+          </div>
+          <WorkBadges row={row} />
         </li>)}</RowList>}
       </CursorListView>
       {creating && <CreateDialog ws={ws} onClose={() => setCreating(false)} />}
@@ -153,7 +157,7 @@ export function WorkPage() {
 }
 
 function WorkBadges({ row }: { row: WorkView }) {
-  return <div className="flex flex-wrap gap-1.5">
+  return <div className="flex min-w-0 max-w-full flex-wrap gap-1.5">
     <ToneBadge tone={row.work.status === 'DONE' ? 'success' : 'neutral'}>{WORK_STATUS[row.work.status]}</ToneBadge>
     {blocksHandover(row) && row.work.status !== 'DONE' && row.work.status !== 'NOT_APPLICABLE' && <ToneBadge tone="danger">Cản bàn giao</ToneBadge>}
     {row.overdue && <ToneBadge tone="warning">Quá hạn</ToneBadge>}

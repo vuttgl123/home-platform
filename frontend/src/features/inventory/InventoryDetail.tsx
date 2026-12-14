@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 
 import { currentUserId, refreshAfterWrites, type ApiError } from '@/api'
 import { ButtonLink } from '@/components/common/ButtonLink'
+import { MetadataList } from '@/components/data/MetadataList'
 import { RowList } from '@/components/data/RowList'
 import { ToneBadge } from '@/components/data/ToneBadge'
 import { CheckField } from '@/components/form/CheckField'
@@ -96,10 +97,13 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
       actions={<><ButtonLink to={back.href} variant="outline">{back.shift ? 'Quay lại giao ca' : 'Các đợt kiểm'}</ButtonLink>
         {inventory.status === 'OPEN' && <Button variant="outline" onClick={() => setDialog({ type: 'submit' })}>Nộp kết quả</Button>}
         {inventory.status === 'SUBMITTED' && <Button onClick={() => setDialog({ type: 'confirm' })}>Xác nhận đợt kiểm</Button>}</>} />
-    <div className="flex flex-wrap items-center gap-3 text-sm"><ToneBadge tone={closed ? 'success' : 'neutral'}>{INVENTORY_STATUS[inventory.status]}</ToneBadge>
-      <Button variant="link" className="h-auto min-h-8 p-0 tabular-nums" onClick={() => setSummary('rooms')}>Đã kiểm hết {roomsCounted}/{view.rooms.length} phòng</Button>
-      <Button variant="link" className="h-auto min-h-8 p-0 tabular-nums" onClick={() => setSummary('pending')}>{pending.length} quan sát chờ đối chiếu</Button>
-      <Button variant="link" className="h-auto min-h-8 p-0 tabular-nums" onClick={() => setSummary('decisions')}>{currentDecisions.length} kết quả đã xác nhận</Button>
+    <div className="grid gap-3">
+      <ToneBadge tone={closed ? 'success' : 'neutral'}>{INVENTORY_STATUS[inventory.status]}</ToneBadge>
+      <div className="grid max-w-3xl grid-cols-2 gap-2 min-[370px]:grid-cols-3 sm:gap-3">
+        <InventorySummaryMetric value={`${roomsCounted}/${view.rooms.length}`} before="Đã kiểm hết" after="phòng" onClick={() => setSummary('rooms')} />
+        <InventorySummaryMetric value={pending.length} after="quan sát chờ đối chiếu" onClick={() => setSummary('pending')} />
+        <InventorySummaryMetric value={currentDecisions.length} after="kết quả đã xác nhận" className="col-span-2 min-[370px]:col-span-1" onClick={() => setSummary('decisions')} />
+      </div>
     </div>
     {summary && <InventorySummaryDialog title={{ rooms: 'Tiến độ theo phòng', pending: 'Quan sát chờ đối chiếu', decisions: 'Kết quả đã xác nhận' }[summary]}
       onClose={() => setSummary(null)} onOpen={(id, anchor) => { setSummary(null); chooseRoom(id, anchor) }} rows={
@@ -109,13 +113,11 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
     <SelectField label="Chọn phòng kiểm" value={selected} options={view.rooms.map((entry) => ({
       value: entry.placeId, label: `${entry.name}${entry.code ? ` · ${entry.code}` : ''}`,
     }))} onChange={(event) => chooseRoom(event.target.value)} />
-    {room && <Card id={`room-${room.placeId}`} className="scroll-mt-16 gap-3 px-4 py-4 sm:px-6">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">{room.name}{room.code && <span className="ml-2 text-sm font-normal text-muted-foreground">{room.code}</span>}</h2>
-        <p className="text-sm tabular-nums text-muted-foreground">
-          {expected.length > 0 && `${observedCount}/${expected.length} món dự kiến đã ghi nhận · `}{observations.length} quan sát
-        </p>
-        <p className="text-sm">{room.countedAt ? `Đã kiểm hết lúc ${formatDateTime(room.countedAt)}`
+    {room && <Card id={`room-${room.placeId}`} className="scroll-mt-16 gap-4 px-4 py-4 sm:px-6">
+      <div className="space-y-2">
+        <h2 className="section-title">{room.name}{room.code && <span className="supporting-text ms-2 font-normal">{room.code}</span>}</h2>
+        <MetadataList items={[expected.length > 0 ? `${observedCount}/${expected.length} món dự kiến đã ghi nhận` : undefined, `${observations.length} quan sát`]} />
+        <p className="record-note">{room.countedAt ? `Đã kiểm hết lúc ${formatDateTime(room.countedAt)}`
           : room.enteredAt ? `Xác nhận gần nhất lúc ${formatDateTime(room.enteredAt)}` : 'Chưa xác nhận đang tại phòng'}</p>
       </div>
       {!closed && <div className="flex flex-wrap gap-2">
@@ -138,10 +140,10 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
         {expected.map((entry) => {
           const observed = observations.find((item) => item.itemId === entry.itemId)
           const elsewhere = current.find((item) => item.itemId === entry.itemId && item.placeId !== selected && (item.quantity ?? 0) > 0 && item.conditionState !== 'UNVERIFIED')
-          return <li key={entry.itemId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-            <div><Link className="font-medium hover:underline" to={`/w/${ws}/items/${entry.itemId}`}>{entry.name}</Link>
-              <p className="text-muted-foreground">{entry.code && `${entry.code} · `}Dự kiến {formatNumber(entry.quantity)} tại {room?.name}{elsewhere && ` · Đã thấy tại ${view.rooms.find((entry) => entry.placeId === elsewhere.placeId)?.name ?? 'phòng khác'}`}</p></div>
-            <div className="flex flex-wrap items-center gap-2"><ToneBadge tone={observed?.conditionState === 'OK' ? 'success' : 'neutral'}>{observed ? CONDITION[observed.conditionState] : 'Chưa kiểm'}</ToneBadge>
+          return <li key={entry.itemId} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-5">
+            <div className="min-w-0 flex-1 basis-56 space-y-2"><h3 className="record-title"><Link className="inline-block min-h-7 underline-offset-4 hover:text-primary hover:underline" to={`/w/${ws}/items/${entry.itemId}`}>{entry.name}</Link></h3>
+              <MetadataList items={[entry.code, `Dự kiến ${formatNumber(entry.quantity)} tại ${room?.name}`, elsewhere ? `Đã thấy tại ${view.rooms.find((entry) => entry.placeId === elsewhere.placeId)?.name ?? 'phòng khác'}` : undefined]} /></div>
+            <div className="flex min-w-0 flex-wrap items-center gap-2"><ToneBadge tone={observed?.conditionState === 'OK' ? 'success' : 'neutral'}>{observed ? CONDITION[observed.conditionState] : 'Chưa kiểm'}</ToneBadge>
               {canObserve && !draft && <Button size="sm" variant="outline" onClick={() => setDialog({ type: 'observe', itemId: entry.itemId, itemName: entry.name, previous: observed })}>{observed ? 'Ghi lại' : 'Ghi kết quả'}</Button>}</div>
           </li>
         })}
@@ -155,10 +157,11 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
         const confirmedDecision = decisionsForItem.find((decision) => decision.observationId === entry.id)
         const lastSameOutcome = entry.itemId ? decisionsForItem.find((decision) =>
           decision.itemId === entry.itemId && decision.outcome === outcomeFrom(entry, expectedPlace)) : undefined
-        return <li key={entry.id} id={`observation-${entry.id}`} className="flex scroll-mt-16 flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm target:bg-primary/10">
-        <div><strong>{entry.itemName ?? 'Vật chưa xác minh'}</strong><p className="text-muted-foreground">{CONDITION[entry.conditionState]}{entry.quantity != null && ` · ${formatNumber(entry.quantity)}`} · {formatDateTime(entry.observedAt)}</p>
-          {entry.note && <p>{entry.note}</p>}</div>
-        <div className="flex flex-wrap items-center gap-2">
+        return <li key={entry.id} id={`observation-${entry.id}`} className="flex scroll-mt-16 flex-wrap items-start justify-between gap-x-6 gap-y-3 px-4 py-4 target:bg-primary/10 sm:px-5">
+        <div className="min-w-0 flex-1 basis-56 space-y-2"><h3 className="record-title">{entry.itemName ?? 'Vật chưa xác minh'}</h3>
+          <MetadataList items={[CONDITION[entry.conditionState], entry.quantity == null ? undefined : formatNumber(entry.quantity), formatDateTime(entry.observedAt)]} />
+          {entry.note && <p className="record-note">{entry.note}</p>}</div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <EvidenceButton ws={ws} owner={{ type: 'OBSERVATION', id: entry.id }} title={`${entry.itemName ?? 'Vật chưa xác minh'} · ${room?.name ?? ''}`} />
           {confirmedDecision && <ToneBadge tone="success">Đã đối chiếu</ToneBadge>}
           {canObserve && !draft && <Button size="sm" variant="outline" onClick={() => setDialog({ type: 'observe', itemId: entry.itemId ?? undefined, itemName: entry.itemName ?? undefined, previous: entry })}>Ghi lại</Button>}
@@ -179,10 +182,11 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
     </Section>
     <Section title="Kết quả đã xác nhận">
       {decisions.length === 0 ? <p className="text-sm text-muted-foreground">Chưa có kết quả đã xác nhận.</p> : <RowList>
-        {decisions.map((entry) => <li key={entry.id} id={`decision-${entry.id}`} className="flex scroll-mt-16 flex-wrap items-start justify-between gap-2 px-4 py-3 text-sm target:bg-primary/10">
-          <div><strong>{OUTCOME[entry.outcome]}</strong>{entry.quantity != null && ` · ${entry.quantity}`} {amended.has(entry.id) && <ToneBadge tone="neutral">Đã đính chính</ToneBadge>}
-            <p>{entry.note}</p><p className="text-muted-foreground">{formatDateTime(entry.reviewedAt)}</p>
-            {entry.workId && <Link className="text-primary hover:underline" to={`/w/${ws}/work/${entry.workId}`}>Việc theo dõi</Link>}</div>
+        {decisions.map((entry) => <li key={entry.id} id={`decision-${entry.id}`} className="flex scroll-mt-16 flex-wrap items-start justify-between gap-x-6 gap-y-3 px-4 py-4 target:bg-primary/10 sm:px-5">
+          <div className="min-w-0 flex-1 basis-56 space-y-2">
+            <div className="flex flex-wrap items-center gap-2"><h3 className="record-title">{OUTCOME[entry.outcome]}</h3>{entry.quantity != null && <span className="supporting-text tabular-nums">{entry.quantity}</span>} {amended.has(entry.id) && <ToneBadge tone="neutral">Đã đính chính</ToneBadge>}</div>
+            <MetadataList items={[formatDateTime(entry.reviewedAt)]} /><p className="record-note">{entry.note}</p>
+            {entry.workId && <Link className="inline-block min-h-7 text-sm font-medium text-primary underline-offset-4 hover:underline" to={`/w/${ws}/work/${entry.workId}`}>Việc theo dõi</Link>}</div>
           {!amended.has(entry.id) && <Button size="sm" variant="outline" onClick={() => setDialog({ type: 'review', previous: entry,
             observation: current.find((row) => row.id === entry.observationId) ?? observations.find((row) => row.itemId === entry.itemId) })}>Đính chính</Button>}
         </li>)}
@@ -204,6 +208,17 @@ function InventoryDetail({ ws, view }: { ws: string; view: InventoryView }) {
         setDialog(null)
       }} />}
   </Stack>
+}
+
+function InventorySummaryMetric({ value, before, after, className, onClick }: {
+  value: number | string; before?: string; after: string; className?: string; onClick: () => void;
+}) {
+  const label = [before, value, after].filter((part) => part != null).join(' ')
+  return <Button aria-label={label} variant="outline" onClick={onClick}
+    className={`h-auto min-w-0 flex-col items-start gap-1.5 px-3 py-3 text-left whitespace-normal sm:px-4 ${className ?? ''}`}>
+    <span className="record-title text-xl tabular-nums">{value}</span>
+    <span className="supporting-text text-left">{before ? `${before} ${after}` : after}</span>
+  </Button>
 }
 
 function InventorySummaryDialog({ title, rows, onClose, onOpen }: {
