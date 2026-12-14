@@ -2,9 +2,11 @@ import type { CursorList } from '@/api'
 import { CursorListView } from '@/components/data/CursorListView'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { RowLink } from '@/components/data/RowLink'
+import { ToneBadge } from '@/components/data/ToneBadge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { capacityText, placeUrl } from '@/features/places'
+import { placeUrl } from '@/features/places'
+import { formatNumber } from '@/lib/format'
 
 import type { Vacancy } from '../types'
 
@@ -26,12 +28,27 @@ export function VacancyList({
         <>
           <RowLink to={placeUrl(ws, vacancy.id)}>{vacancy.name}</RowLink>
           {vacancy.code && <span className="ml-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">{vacancy.code}</span>}
+          {vacancy.needsPrep && (
+            <ToneBadge tone="warning" className="ml-2">
+              Cần chuẩn bị
+            </ToneBadge>
+          )}
         </>
       ),
     },
     { header: 'Nằm trong', cell: (vacancy) => vacancy.ancestors.map((ancestor) => ancestor.name).join(' › ') },
     { header: 'Loại', cell: (vacancy) => vacancy.placeTypeName },
-    { header: 'Sức chứa', cell: (vacancy) => <Room vacancy={vacancy} /> },
+    { header: 'Đang ở', cell: (vacancy) => <Occupants vacancy={vacancy} /> },
+    {
+      header: 'Có thể xếp',
+      className: 'whitespace-nowrap',
+      cell: (vacancy) =>
+        vacancy.free == null ? (
+          <span className="text-muted-foreground">Chưa đặt sức chứa</span>
+        ) : (
+          <span className="tabular-nums">{`còn ${formatNumber(vacancy.free)} chỗ`}</span>
+        ),
+    },
   ]
   return (
     <CursorListView list={list} empty="Không còn chỗ trống nào khớp bộ lọc">
@@ -51,16 +68,16 @@ export function VacancyList({
   )
 }
 
-/** Còn mấy chỗ: thanh đang ở/sức chứa kèm chữ; chưa đặt sức chứa thì chỉ ghi là đang trống. */
-function Room({ vacancy }: { vacancy: Vacancy }) {
+/** Số đang ở hôm nay: thanh đang ở/sức chứa kèm chữ; chưa đặt sức chứa thì chỉ có số người. */
+function Occupants({ vacancy }: { vacancy: Vacancy }) {
   if (vacancy.capacity == null) {
-    return <span className="text-muted-foreground">Trống, chưa đặt sức chứa</span>
+    return <span className="tabular-nums">{`${formatNumber(vacancy.occupantCount)} người`}</span>
   }
   const percent = vacancy.capacity === 0 ? 100 : Math.round((vacancy.occupantCount / vacancy.capacity) * 100)
   return (
     <span className="flex items-center gap-3 max-sm:inline-flex">
       <Progress value={percent} aria-label={`Đã ở ${percent}%`} className="w-24 [&_[data-slot=progress-track]]:h-1.5" />
-      <span className="tabular-nums">{capacityText(vacancy.capacity, vacancy.occupantCount)}</span>
+      <span className="tabular-nums">{`${formatNumber(vacancy.occupantCount)}/${formatNumber(vacancy.capacity)} người`}</span>
     </span>
   )
 }

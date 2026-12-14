@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
 import { todayInBusinessZone } from '@/lib/dates'
+import { scrollAndFollow } from '@/lib/scroll'
 
 import { codeRuleApi } from '../api'
 import { codeExample, PREFIX_PATTERN } from '../codeRules'
@@ -35,32 +36,6 @@ function ruleKey({ target, typeId }: { target: CodeTarget; typeId: string }): st
 
 /** Neo của phần này trên URL; nút "Cấp mã" ở Tổng quan dẫn tới `/catalog#ma-tu-cap`. */
 const ANCHOR = 'ma-tu-cap'
-
-/** Thời gian cuộn theo khi trang còn đổi cao sau lần cuộn đầu. */
-const FOLLOW_MS = 3_000
-
-/**
- * Cuộn tới phần tử `id`, rồi cuộn lại mỗi khi trang đổi cao trong `FOLLOW_MS`: có dữ liệu chỉ
- * tải sau dữ liệu khác, và phông chữ, bảng phía trên còn đẩy phần tử đi sau lần cuộn đầu. Người dùng tự
- * cuộn, chạm hay bấm phím thì thôi theo.
- * @returns hàm dừng theo
- */
-function scrollAndFollow(id: string): () => void {
-  const scroll = () => document.getElementById(id)?.scrollIntoView({ block: 'start' })
-  scroll()
-  if (typeof ResizeObserver === 'undefined') return () => {}
-  const observer = new ResizeObserver(scroll)
-  observer.observe(document.body)
-  const events = ['wheel', 'touchstart', 'keydown'] as const
-  const stop = () => {
-    observer.disconnect()
-    events.forEach((name) => window.removeEventListener(name, stop))
-    window.clearTimeout(timer)
-  }
-  events.forEach((name) => window.addEventListener(name, stop, { passive: true }))
-  const timer = window.setTimeout(stop, FOLLOW_MS)
-  return stop
-}
 
 /**
  * Phần "Mã tự cấp": dạng mã của địa điểm và đồ đạc (chung, hoặc riêng cho một loại, một nhóm), và

@@ -13,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OverviewService {
 
+	/** Khung "sắp nhận chỗ" của phần vận hành cư trú, như việc cần làm (spec Đợt 13, H15). */
+	static final int ARRIVING_SOON_DAYS = 7;
+
 	private final OverviewRepository repository;
 
 	private final CodeBackfillService codes;
@@ -52,7 +55,8 @@ public class OverviewService {
 				new EndingSoon(this.repository.countEndingSoon(workspaceId, today, today.plusDays(ENDING_SOON_DAYS)),
 						this.repository.endingSoon(workspaceId, today, today.plusDays(ENDING_SOON_DAYS),
 								ENDING_SOON_ROWS)),
-				this.costs.lastTwelveMonths(workspaceId));
+				this.costs.lastTwelveMonths(workspaceId),
+				this.repository.stayOps(workspaceId, today, today.plusDays(ARRIVING_SOON_DAYS)));
 	}
 
 }

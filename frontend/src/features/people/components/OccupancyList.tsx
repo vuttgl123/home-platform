@@ -6,12 +6,12 @@ import { PersonAvatar } from '@/components/common/PersonAvatar'
 import { CursorListView } from '@/components/data/CursorListView'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { RowLink } from '@/components/data/RowLink'
-import { ToneBadge } from '@/components/data/ToneBadge'
 import { formatDate } from '@/lib/format'
 
-import { OCCUPANCY_STATUS_TONE, RELATION_LABEL, STATUS_LABEL } from '../labels'
+import { RELATION_LABEL, stayPath } from '../labels'
 import type { Occupancy } from '../types'
 import { PersonHoverCard } from './PersonHoverCard'
+import { StayStageBadge, StayWarnings } from './StayBadges'
 
 /**
  * Bảng các dòng cư trú. Cột đầu là địa điểm (trang một người) hoặc người (tab Người ở của một
@@ -69,7 +69,15 @@ export function OccupancyList({
     {
       header: 'Trạng thái',
       phone: 'aside',
-      cell: (row) => <ToneBadge tone={OCCUPANCY_STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</ToneBadge>,
+      // Nhãn giai đoạn mở trang lượt (spec Đợt 13, mục 5); cảnh báo đứng ngoài liên kết.
+      cell: (row) => (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <Link to={stayPath(ws, row.id)} className="rounded-md outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring">
+            <StayStageBadge row={row} />
+          </Link>
+          <StayWarnings warnings={row.warnings} />
+        </span>
+      ),
     },
   ]
   return (

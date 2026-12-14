@@ -6,6 +6,7 @@ import {
   LayoutDashboardIcon,
   ListChecksIcon,
   PackageIcon,
+  ScanLineIcon,
   TagsIcon,
   Trash2Icon,
   UsersIcon,
@@ -24,6 +25,7 @@ const DAILY: Destination[] = [
   { path: 'items', label: 'Đồ đạc', icon: PackageIcon },
   { path: 'costs', label: 'Chi phí', icon: WalletIcon },
   { path: 'vacancies', label: 'Chỗ trống', icon: BedDoubleIcon },
+  { path: 'inventories', label: 'Kiểm kê', icon: ScanLineIcon },
 ]
 
 /** Việc thỉnh thoảng mới làm. */

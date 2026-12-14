@@ -38,8 +38,11 @@ const SLOTS = [
  */
 export type PersonTabSlots = Partial<Record<(typeof SLOTS)[number]['value'], (ws: string, person: PersonDetail) => ReactNode>>
 
+/** Nút "Xếp chỗ" cho một người, do `app/` ghép vào tab nơi ở (nghiệp vụ lượt). */
+export type PlanStaySlot = (ws: string, person: PersonDetail) => ReactNode
+
 /** Trang `/w/:workspaceId/people/:personId`: hồ sơ một người, những nơi họ đã, đang ở, và đồ của họ. */
-export function PersonPage({ tabs = {} }: { tabs?: PersonTabSlots }) {
+export function PersonPage({ tabs = {}, planStay }: { tabs?: PersonTabSlots; planStay?: PlanStaySlot }) {
   const { workspaceId = '', personId } = useParams()
   return (
     <RecordView
@@ -47,12 +50,12 @@ export function PersonPage({ tabs = {} }: { tabs?: PersonTabSlots }) {
       query={usePerson(workspaceId, personId)}
       notFound={{ description: 'Người này không có, hoặc đã bị xoá.', homeHref: `/w/${workspaceId}/people` }}
     >
-      {(person) => <PersonView ws={workspaceId} person={person} slots={tabs} />}
+      {(person) => <PersonView ws={workspaceId} person={person} slots={tabs} planStay={planStay} />}
     </RecordView>
   )
 }
 
-function PersonView({ ws, person, slots }: { ws: string; person: PersonDetail; slots: PersonTabSlots }) {
+function PersonView({ ws, person, slots, planStay }: { ws: string; person: PersonDetail; slots: PersonTabSlots; planStay?: PlanStaySlot }) {
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   return (
     <Stack>
@@ -88,7 +91,7 @@ function PersonView({ ws, person, slots }: { ws: string; person: PersonDetail; s
       <UrlTabs
         tabs={[
           { value: 'info', label: 'Thông tin', content: <PersonInfoTab ws={ws} person={person} /> },
-          { value: 'places', label: 'Nơi ở', content: <PersonPlacesTab ws={ws} person={person} /> },
+          { value: 'places', label: 'Nơi ở', content: <PersonPlacesTab ws={ws} person={person} planStay={planStay} /> },
           ...SLOTS.flatMap(({ value, label }) => (slots[value] ? [{ value, label, content: slots[value](ws, person) }] : [])),
           { value: 'history', label: 'Lịch sử', content: <PersonHistoryTab ws={ws} person={person} /> },
         ]}
@@ -105,18 +108,21 @@ function PersonView({ ws, person, slots }: { ws: string; person: PersonDetail; s
   )
 }
 
-/** Tab "Nơi ở": mọi nơi người này đã và đang ở, mới nhất trước. */
-function PersonPlacesTab({ ws, person }: { ws: string; person: PersonDetail }) {
+/** Tab "Nơi ở": mọi nơi người này đã và đang ở, mới nhất trước. Có nút "Xếp chỗ" thì "Thêm nơi ở" (ghi theo ngày) lùi xuống nút phụ. */
+function PersonPlacesTab({ ws, person, planStay }: { ws: string; person: PersonDetail; planStay?: PlanStaySlot }) {
   const stays = useOccupanciesOfPerson(ws, person.id)
   const [adding, setAdding] = useState(false)
   return (
     <Stack>
       <Toolbar
         actions={
-          <Button onClick={() => setAdding(true)}>
-            <MapPinPlusIcon aria-hidden="true" />
-            Thêm nơi ở
-          </Button>
+          <>
+            {planStay?.(ws, person)}
+            <Button variant={planStay ? 'outline' : 'default'} onClick={() => setAdding(true)}>
+              <MapPinPlusIcon aria-hidden="true" />
+              Thêm nơi ở
+            </Button>
+          </>
         }
       />
       <OccupancyTimelineCard ws={ws} owner={{ personId: person.id }} />

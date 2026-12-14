@@ -12,7 +12,7 @@ export type { PlaceChoice } from './components/PlacePicker'
 export { PlaceTree } from './components/PlaceTree'
 export { PlacePage } from './pages/PlacePage'
 export { PlacesPage } from './pages/PlacesPage'
-export type { PlaceTabSlots } from './pages/PlacePage'
+export type { PlacePrepSlots, PlaceTabSlots } from './pages/PlacePage'
 export {
   placeKeys,
   useChildren,

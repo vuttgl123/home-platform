@@ -1,0 +1,371 @@
+package com.home_platform.registry.work;
+
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+
+import com.home_platform.common.context.WorkspaceContext;
+import com.home_platform.common.web.BadRequestException;
+import com.home_platform.common.web.ConflictException;
+import com.home_platform.common.web.CursorCodec;
+import com.home_platform.common.web.CursorPage;
+import com.home_platform.common.web.CursorRequest;
+import com.home_platform.common.web.NotFoundException;
+import com.home_platform.registry.handover.HandoverService;
+import com.home_platform.registry.handover.ResolveRequest;
+import com.home_platform.registry.item.ItemService;
+import com.home_platform.registry.occupancy.OccupancyService;
+import com.home_platform.registry.person.PersonService;
+import com.home_platform.registry.place.PlaceService;
+import com.home_platform.registry.prep.PlacePrepClearRequest;
+import com.home_platform.registry.prep.PlacePrepRequest;
+import com.home_platform.registry.prep.PlacePrepService;
+import com.home_platform.registry.support.BusinessDate;
+import com.home_platform.registry.support.Text;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class WorkService {
+
+	private static final Comparator<WorkItem> ORDER = Comparator.comparing((WorkItem item) -> item.status().active() ? 0 : 1)
+		.thenComparing(item -> item.blocksHandover() ? 0 : 1).thenComparing(WorkItem::dueOn)
+		.thenComparingLong(WorkItem::id);
+
+	private final WorkRepository repository;
+	private final WorkEventRepository events;
+	private final WorkProjection projection;
+	private final WorkSourceRepository sources;
+	private final BusinessDate calendar;
+	private final PersonService people;
+	private final PlaceService places;
+	private final ItemService items;
+	private final OccupancyService stays;
+	private final PlacePrepService preps;
+	private final HandoverService handovers;
+
+	WorkService(WorkRepository repository, WorkEventRepository events, WorkProjection projection,
+			WorkSourceRepository sources, BusinessDate calendar, PersonService people, PlaceService places, ItemService items,
+			OccupancyService stays, PlacePrepService preps, HandoverService handovers) {
+		this.repository = repository;
+		this.events = events;
+		this.projection = projection;
+		this.sources = sources;
+		this.calendar = calendar;
+		this.people = people;
+		this.places = places;
+		this.items = items;
+		this.stays = stays;
+		this.preps = preps;
+		this.handovers = handovers;
+	}
+
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	CursorPage<WorkView> list(WorkspaceContext ctx, WorkStatus status, Long person, String source,
+			boolean attention, boolean includeClosed, CursorRequest page) {
+		this.repository.lockScope(ctx.workspaceId());
+		LocalDate today = this.calendar.today();
+		List<WorkItem> rows = this.projection.collect(ctx, today);
+		WorkItem last = null;
+		if (page.cursor() != null) {
+			List<String> parts = CursorCodec.decode(page.cursor());
+			if (parts.size() != 1 || !parts.getFirst().matches("[0-9]{1,18}")) {
+				throw new BadRequestException("Invalid work cursor");
+			}
+			long id = Long.parseLong(parts.getFirst());
+			last = rows.stream().filter(row -> row.id() == id).findFirst()
+				.orElseThrow(() -> new BadRequestException("Invalid work cursor"));
+		}
+		WorkItem marker = last;
+		Predicate<WorkItem> inStatus = row -> status != null ? row.status() == status : includeClosed || row.status().active();
+		List<WorkItem> selected = rows.stream()
+			.filter(inStatus)
+			.filter(row -> person == null || Objects.equals(row.assigneeId(), person)
+					|| Objects.equals(row.coordinatorId(), person) || Objects.equals(row.proposedAssigneeId(), person))
+			.filter(row -> source == null || source.equals(row.sourceKey())
+					|| row.sourceKey() != null && row.sourceKey().startsWith(source + ":"))
+			.filter(row -> !attention || WorkView.of(row, Map.of(), today, this.calendar.zone()).needsAttention())
+			.filter(row -> marker == null || ORDER.compare(row, marker) > 0)
+			.sorted(ORDER).limit(page.limit() + 1L).toList();
+		Map<Long, String> peopleById = names(ctx.workspaceId(), selected);
+		return CursorPage.of(selected, page.limit(), row -> List.of(Long.toString(row.id())))
+			.map(row -> WorkView.of(row, peopleById, today, this.calendar.zone()));
+	}
+
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	WorkView create(WorkspaceContext ctx, WorkRequests.CreateWork request) {
+		long ws = ctx.workspaceId();
+		this.repository.lockScope(ws);
+		requireSubject(ws, request.subjectType(), request.subjectId());
+		requirePerson(ws, request.assigneeId());
+		requirePerson(ws, request.coordinatorId());
+		WorkItem draft = WorkItem.create(request.title().strip(), request.subjectType(), request.subjectId(),
+				request.expectedResult().strip(), request.coordinatorId(), request.assigneeId(), request.dueOn())
+			.withRepeatDays(request.repeatDays()).withCycleDays(request.cycleDays());
+		return view(ws, this.projection.insert(ctx, draft, "CREATED", "Tạo việc theo dõi"));
+	}
+
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	WorkView get(WorkspaceContext ctx, long id) {
+		long ws = ctx.workspaceId();
+		this.repository.lockScope(ws);
+		WorkItem row = require(ws, id);
+		if (row.sourceKey() != null) {
+			row = this.projection.collect(ctx, this.calendar.today()).stream().filter(item -> item.id() == id)
+				.findFirst().orElse(row);
+		}
+		return view(ws, row);
+	}
+
+	@Transactional(readOnly = true)
+	List<WorkEvent> history(long workspaceId, long id) {
+		require(workspaceId, id);
+		return this.events.history(workspaceId, id);
+	}
+
+	@Transactional(readOnly = true)
+	List<WorkSourceRepository.Responsibility> responsibilities(long ws) {
+		return this.sources.responsibilities(ws);
+	}
+
+	@Transactional
+	List<WorkSourceRepository.Responsibility> assignRoom(WorkspaceContext ctx, long placeId, WorkRequests.ResponsibilityUpdate request) {
+		long ws = ctx.workspaceId();
+		this.places.get(ws, placeId);
+		requirePerson(ws, request.coordinatorId());
+		requirePerson(ws, request.assigneeId());
+		this.sources.assign(ws, placeId, request.coordinatorId(), request.assigneeId());
+		return this.sources.responsibilities(ws);
+	}
+
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	WorkView change(WorkspaceContext ctx, long id, WorkRequests.Change request) {
+		long ws = ctx.workspaceId();
+		this.repository.lockScope(ws);
+		WorkItem previous = require(ws, id);
+		if (previous.version() != request.version()) throw ConflictException.versionConflict("Work item", id);
+		boolean reopen = request.action() == WorkAction.REOPEN;
+		if (previous.status().active() == reopen) throw new ConflictException("Action does not match the work status");
+		requirePerson(ws, request.actorId());
+		requirePerson(ws, request.assigneeId());
+		LocalDate today = this.calendar.today();
+		LocalDate on = request.observedOn() == null ? today : request.observedOn();
+		if (on.isAfter(today)) throw new BadRequestException("observedOn must not be after today");
+		String reason = request.reason().strip();
+		String nextStep = Text.trimToNull(request.nextStep());
+		WorkItem changed = switch (request.action()) {
+			case START -> previous.withStatus(WorkStatus.IN_PROGRESS).withNextStep(requiredStep(nextStep));
+			case NOTE -> previous.withNextStep(nextStep == null ? previous.nextStep() : nextStep);
+			case ASSIGN -> previous.withAssigneeId(requiredPerson(request.assigneeId()))
+				.withCoordinatorId(request.actorId() == null ? previous.coordinatorId() : request.actorId())
+				.withProposedAssigneeId(null);
+			case OFFER -> offer(previous, request);
+			case ACCEPT -> accept(previous, request.actorId());
+			case RESCHEDULE -> reschedule(previous, request.dueOn());
+			case SNOOZE -> snooze(previous, today, request.remindOn(), nextStep);
+			case BLOCK -> block(ctx, previous, request, reason);
+			case SUBMIT -> previous.withStatus(WorkStatus.VERIFY).withResult(reason).withResolvedOn(on);
+			case COMPLETE -> complete(ctx, previous, request.actorId(), on, reason);
+			case DISMISS -> previous.withStatus(WorkStatus.NOT_APPLICABLE).withResult(reason).withResolvedOn(on)
+				.withRemindOn(null).withProposedAssigneeId(null).withIncidentKey(null);
+			case REOPEN -> reopen(ctx, previous);
+		};
+		WorkItem result = previous.equals(changed) ? previous : this.repository.update(ctx, changed);
+		String eventReason = request.action() == WorkAction.OFFER ? reason + " (" + request.assigneeId() + ")" : reason;
+		if (eventReason.length() > 500) eventReason = eventReason.substring(0, 500);
+		this.events.insert(ctx, WorkEvent.of(previous, result, request.action().name(), eventReason, on, null,
+				request.actorId(), null));
+		return view(ws, result);
+	}
+
+	private static WorkItem offer(WorkItem row, WorkRequests.Change request) {
+		long next = requiredPerson(request.assigneeId());
+		boolean relinquish = Boolean.TRUE.equals(request.relinquish());
+		if (Objects.equals(row.assigneeId(), next)) throw new BadRequestException("Choose a different assignee");
+		if (relinquish && request.actorId() == null && row.coordinatorId() == null) {
+			throw new BadRequestException("Choose a coordinator to keep responsibility until acceptance");
+		}
+		Long coordinator = row.coordinatorId() != null ? row.coordinatorId() : request.actorId();
+		return row.withCoordinatorId(coordinator).withAssigneeId(relinquish ? coordinator : row.assigneeId())
+			.withProposedAssigneeId(next);
+	}
+
+	private static WorkItem accept(WorkItem row, Long actor) {
+		if (actor == null || !actor.equals(row.proposedAssigneeId())) {
+			throw new ConflictException("Only the proposed assignee can accept this work");
+		}
+		return row.withAssigneeId(actor).withProposedAssigneeId(null);
+	}
+
+	private static WorkItem reschedule(WorkItem row, LocalDate date) {
+		if (date == null) throw new BadRequestException("Choose the new due date");
+		String type = WorkProjection.sourceType(row.sourceKey());
+		if ("ARRIVAL".equals(type) || "MOVE_OUT".equals(type) || "DOCUMENT".equals(type)) {
+			throw new BadRequestException("Update the date on the linked stay or document");
+		}
+		return row.withDueOn(date).withRemindOn(row.remindOn() != null && row.remindOn().isAfter(date) ? null : row.remindOn());
+	}
+
+	private static WorkItem snooze(WorkItem row, LocalDate today, LocalDate date, String step) {
+		if (row.blocksHandover() || row.dueOn().isBefore(today) || "MOVE_OUT".equals(WorkProjection.sourceType(row.sourceKey()))) {
+			throw new ConflictException("This work must stay on the priority list");
+		}
+		if (date == null || !date.isAfter(today) || date.isAfter(row.dueOn())) {
+			throw new BadRequestException("Choose a reminder after today and on or before the due date");
+		}
+		return row.withRemindOn(date).withNextStep(requiredStep(step));
+	}
+
+	private WorkItem block(WorkspaceContext ctx, WorkItem row, WorkRequests.Change request, String reason) {
+		if (row.blockingPrepId() != null) throw new ConflictException("Work already has a linked preparation condition");
+		if ("PLACE_PREP".equals(WorkProjection.sourceType(row.sourceKey()))) {
+			throw new ConflictException("This work already follows a preparation condition");
+		}
+		Long place = request.placeId();
+		if (place == null && "PLACE".equals(row.subjectType())) place = row.subjectId();
+		if (place == null && "ITEM".equals(row.subjectType())) place = this.items.get(ctx.workspaceId(), row.subjectId()).placeId();
+		if (place == null && "STAY".equals(row.subjectType())) place = this.stays.get(ctx.workspaceId(), row.subjectId()).placeId();
+		if (place == null) throw new BadRequestException("Choose the place whose handover is blocked");
+		long placeId = place;
+		Long prepId = request.prepId();
+		if (prepId != null) {
+			WorkSourceRepository.FollowSource prep = this.sources.follow(ctx.workspaceId(), "PLACE_PREP", prepId)
+				.orElseThrow(() -> new BadRequestException("Choose an open preparation condition"));
+			if (prep.finishedOn() != null || prep.placeId() != placeId) throw new BadRequestException("Preparation does not match this place");
+			if (this.repository.rows(ctx.workspaceId()).stream().anyMatch(item -> Objects.equals(item.blockingPrepId(), request.prepId()))) {
+				throw new ConflictException("That preparation condition already belongs to another work item");
+			}
+		}
+		else {
+			prepId = this.preps.create(ctx, placeId, new PlacePrepRequest(reason, row.dueOn(), row.assigneeId())).id();
+		}
+		return row.withBlockingPrepId(prepId).withRemindOn(null);
+	}
+
+	private WorkItem complete(WorkspaceContext ctx, WorkItem row, Long actor, LocalDate date, String reason) {
+		String type = WorkProjection.sourceType(row.sourceKey());
+		if ("ARRIVAL".equals(type) || "MOVE_OUT".equals(type)) {
+			throw new ConflictException("Confirm the actual handover on the stay before closing this work");
+		}
+		if ((row.blockingPrepId() != null || row.status() == WorkStatus.VERIFY || "PLACE_PREP".equals(type)) && actor == null) {
+			throw new BadRequestException("Choose who verified the result");
+		}
+		if ("HANDOVER_ISSUE".equals(type)) {
+			long line = WorkProjection.sourceId(row.sourceKey());
+			this.sources.follow(ctx.workspaceId(), type, line).filter(source -> source.finishedOn() == null)
+				.ifPresent(source -> this.handovers.resolve(ctx, line, new ResolveRequest(source.version(), date, reason, actor)));
+		}
+		if ("PLACE_PREP".equals(type)) clearPrep(ctx, WorkProjection.sourceId(row.sourceKey()), actor, date, reason);
+		if (row.blockingPrepId() != null) clearPrep(ctx, row.blockingPrepId(), actor, date, reason);
+		return row.withStatus(WorkStatus.DONE).withResult(reason).withResolvedOn(date).withRemindOn(null)
+			.withProposedAssigneeId(null).withIncidentKey(null);
+	}
+
+	private void clearPrep(WorkspaceContext ctx, long id, Long actor, LocalDate date, String reason) {
+		this.sources.follow(ctx.workspaceId(), "PLACE_PREP", id).filter(source -> source.finishedOn() == null)
+			.ifPresent(source -> this.preps.clear(ctx, id, new PlacePrepClearRequest(source.version(), date, reason, actor)));
+	}
+
+	private WorkItem reopen(WorkspaceContext ctx, WorkItem row) {
+		String source = WorkProjection.sourceType(row.sourceKey());
+		if ("HANDOVER_ISSUE".equals(source) && row.status() == WorkStatus.DONE) {
+			this.handovers.reopenFollowUp(ctx, WorkProjection.sourceId(row.sourceKey()));
+		}
+		if ("PLACE_PREP".equals(source)) this.preps.reopen(ctx, WorkProjection.sourceId(row.sourceKey()));
+		if (row.blockingPrepId() != null) this.preps.reopen(ctx, row.blockingPrepId());
+		if (row.caseKey() != null && this.repository.byIncident(ctx.workspaceId(), row.caseKey()).isPresent()) {
+			throw new ConflictException("There is already an open work item for this incident");
+		}
+		return row.withStatus(row.nextStep() == null ? WorkStatus.OPEN : WorkStatus.IN_PROGRESS).withResult(null)
+			.withResolvedOn(null).withRemindOn(null).withIncidentKey(row.caseKey());
+	}
+
+	/** Inventory approval calls this in the same transaction as its immutable observation revision. */
+	@Transactional
+	public long addEvidence(WorkspaceContext ctx, Evidence request) {
+		long ws = ctx.workspaceId();
+		this.repository.lockScope(ws);
+		WorkItem work;
+		if (request.workId() != null) {
+			work = require(ws, request.workId());
+			if (!work.status().active()) throw new ConflictException("Reopen the work before adding evidence for the same incident");
+		}
+		else {
+			requireSubject(ws, request.subjectType(), request.subjectId());
+			requirePerson(ws, request.assigneeId());
+			work = matchingHandover(ctx, request);
+			if (work == null) work = this.repository.byIncident(ws, request.incidentKey()).orElseGet(() -> this.projection.insert(ctx,
+					WorkItem.create(request.title(), request.subjectType(), request.subjectId(), request.note(),
+							request.coordinatorId(), request.assigneeId(), request.dueOn()).withIncidentKey(request.incidentKey())
+						.withCaseKey(request.incidentKey()),
+					"CREATED", "Phát sinh từ kiểm kê"));
+		}
+		WorkItem latest = work;
+		if (request.blockingPlaceId() != null && work.blockingPrepId() == null) {
+			long prep = this.preps.create(ctx, request.blockingPlaceId(),
+					new PlacePrepRequest(request.note(), work.dueOn(), work.assigneeId())).id();
+			latest = this.repository.update(ctx, work.withBlockingPrepId(prep).withRemindOn(null));
+		}
+		this.events.insert(ctx, WorkEvent.of(work, latest, "INVENTORY_EVIDENCE", request.note(), request.observedOn(),
+				request.evidenceId(), request.coordinatorId(), request.inventoryId()));
+		return latest.id();
+	}
+
+	public record Evidence(Long workId, String incidentKey, String title, String subjectType, long subjectId, String note,
+			LocalDate observedOn, long evidenceId, long inventoryId, Long assigneeId, Long coordinatorId, LocalDate dueOn,
+			Long blockingPlaceId) {
+	}
+
+	private WorkItem matchingHandover(WorkspaceContext ctx, Evidence request) {
+		String kind = request.incidentKey().split(":", 2)[0];
+		if (!"ITEM".equals(request.subjectType()) || !("MISSING".equals(kind) || "DAMAGED".equals(kind))) return null;
+		List<String> keys = this.sources.openHandoverKeys(ctx.workspaceId(), request.subjectId(), kind);
+		if (keys.size() > 1) throw new ConflictException("Several handovers match; select the work item for this incident");
+		if (keys.isEmpty()) return null;
+		return this.projection.collect(ctx, this.calendar.today()).stream()
+			.filter(row -> keys.contains(row.sourceKey()) && row.status().active()).findFirst().orElse(null);
+	}
+
+	private void requireSubject(long ws, String type, long id) {
+		switch (type) {
+			case "PLACE" -> this.places.get(ws, id);
+			case "ITEM" -> this.items.get(ws, id);
+			case "PERSON" -> this.people.get(ws, id);
+			case "STAY" -> this.stays.get(ws, id);
+			default -> throw new BadRequestException("Unknown subject type");
+		}
+	}
+
+	private void requirePerson(long ws, Long id) {
+		if (id != null) this.people.get(ws, id);
+	}
+
+	private static long requiredPerson(Long id) {
+		if (id == null) throw new BadRequestException("Choose an assignee");
+		return id;
+	}
+
+	private static String requiredStep(String step) {
+		if (step == null) throw new BadRequestException("Describe the next step");
+		return step;
+	}
+
+	private WorkItem require(long ws, long id) {
+		return this.repository.findById(ws, id).orElseThrow(() -> NotFoundException.of("Work item", id));
+	}
+
+	private WorkView view(long ws, WorkItem row) {
+		return WorkView.of(row, names(ws, List.of(row)), this.calendar.today(), this.calendar.zone());
+	}
+
+	private Map<Long, String> names(long ws, List<WorkItem> rows) {
+		return this.people.names(ws, rows.stream().flatMap(row -> Stream.of(row.assigneeId(), row.coordinatorId(),
+				row.proposedAssigneeId())).filter(Objects::nonNull).distinct().toList());
+	}
+
+}

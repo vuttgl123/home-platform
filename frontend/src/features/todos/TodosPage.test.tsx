@@ -60,6 +60,37 @@ test('listsTodosWithLinksAndDueLabels', async () => {
   expect(within(rows[2]).getByText('hôm nay')).toBeInTheDocument()
 })
 
+test('stayTodosLinkToTheStay', async () => {
+  mockShell()
+  const stay = { subjectType: 'STAY', subjectId: '900', subjectName: 'Trần Bình', dueOn: TODAY }
+  mockTodos([
+    todo({ ...stay, kind: 'ARRIVAL', context: 'P201' }),
+    todo({ ...stay, kind: 'MOVE_OUT', context: 'P305' }),
+    todo({ ...stay, kind: 'STAY_REVIEW', context: 'P305' }),
+    todo({ ...stay, kind: 'DOCUMENT', context: 'Hợp đồng HĐ-12' }),
+    todo({ ...stay, kind: 'HANDOVER_ISSUE', context: 'Chìa khóa · chưa giao người' }),
+    todo({ kind: 'PLACE_PREP', subjectType: 'PLACE', subjectId: '305', subjectName: 'P305', dueOn: TODAY, context: 'Thay khóa' }),
+  ])
+
+  renderApp({ route: '/w/7/todos', userId: '42' })
+
+  const view = await main()
+  for (const label of ['Sắp nhận chỗ', 'Trả chỗ', 'Xem lại lượt', 'Giấy tờ hết hạn', 'Chênh lệch bàn giao', 'Chuẩn bị chỗ']) {
+    expect(view.getByRole('button', { name: new RegExp(`^${label}`) })).toBeInTheDocument()
+  }
+  const rows = await view.findAllByRole('listitem')
+  expect(rows).toHaveLength(6)
+  expect(within(rows[0]).getByRole('link', { name: 'Trần Bình' })).toHaveAttribute('href', '/w/7/stays/900')
+  expect(within(rows[0]).getByText('Đến P201')).toBeInTheDocument()
+  expect(within(rows[1]).getByText('Chuyển khỏi P305')).toBeInTheDocument()
+  expect(within(rows[2]).getByText('Ở P305')).toBeInTheDocument()
+  expect(within(rows[3]).getByText('Hợp đồng HĐ-12')).toBeInTheDocument()
+  expect(within(rows[4]).getByRole('link', { name: 'Trần Bình' })).toHaveAttribute('href', '/w/7/stays/900#bien-ban')
+  expect(within(rows[4]).getByText('Chìa khóa · chưa giao người')).toBeInTheDocument()
+  expect(within(rows[5]).getByRole('link', { name: 'P305' })).toHaveAttribute('href', '/w/7/places/305')
+  expect(within(rows[5]).getByText('Thay khóa')).toBeInTheDocument()
+})
+
 test('kindToggleFiltersAndLandsOnTheUrl', async () => {
   mockShell()
   const asked = mockTodos([todo({ kind: 'BROKEN' }), todo({ kind: 'WARRANTY', subjectId: '901', subjectName: 'Máy giặt' })])

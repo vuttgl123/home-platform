@@ -9,12 +9,19 @@ import { useOccupancyTimeline } from '../queries'
 import { timelineLayout } from '../timeline'
 import type { Occupancy, OccupancyStatus } from '../types'
 
-/** Màu thanh theo trạng thái, như nhãn trạng thái cư trú (Đợt 5): đang ở, sắp đến, đã đi. */
+/**
+ * Màu thanh theo trạng thái, như nhãn trạng thái cư trú (Đợt 5): đang ở, sắp đến, đã đi. Lượt đã hủy
+ * không lên dòng thời gian (spec Đợt 13, H5); màu của nó chỉ để đủ kiểu.
+ */
 const BAR_CLASS: Record<OccupancyStatus, { solid: string; open: string }> = {
   CURRENT: { solid: 'bg-success/75', open: 'bg-linear-to-r from-success/75 from-60% to-success/15' },
   UPCOMING: { solid: 'bg-warning/75', open: 'bg-linear-to-r from-warning/75 from-60% to-warning/15' },
   PAST: { solid: 'bg-muted-foreground/45', open: 'bg-linear-to-r from-muted-foreground/45 from-60% to-transparent' },
+  CANCELLED: { solid: 'bg-muted-foreground/20', open: 'bg-muted-foreground/20' },
 }
+
+/** Lượt chờ nhận chỗ là kế hoạch, chưa chiếm chỗ thật: viền nét đứt, nền nhạt. */
+const PLANNED_BAR_CLASS = 'border-2 border-dashed border-warning bg-warning/15'
 
 /**
  * Dòng thời gian cư trú: mỗi người (`groupBy="person"`, ở một địa điểm) hay mỗi địa điểm
@@ -67,9 +74,10 @@ export function OccupancyTimeline({
                       aria-label={bar.title}
                       tabIndex={0}
                       data-status={bar.status}
+                      data-planned={bar.planned || undefined}
                       className={cn(
                         'absolute inset-y-1 min-w-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        bar.open ? BAR_CLASS[bar.status].open : BAR_CLASS[bar.status].solid,
+                        bar.planned ? PLANNED_BAR_CLASS : bar.open ? BAR_CLASS[bar.status].open : BAR_CLASS[bar.status].solid,
                       )}
                       style={{ left: `${bar.left}%`, width: `${bar.width}%` }}
                     />

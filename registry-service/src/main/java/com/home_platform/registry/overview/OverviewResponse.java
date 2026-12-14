@@ -18,10 +18,11 @@ import com.home_platform.registry.item.ItemStatus;
  *   vẫn có dòng với các số 0
  * @param endingSoon người đang ở có ngày kết thúc từ hôm nay tới hôm nay + 30
  * @param costs tiền đã chi từng tháng của tháng này và 11 tháng trước
+ * @param stays các hàng đợi của vận hành cư trú
  */
 public record OverviewResponse(int places, List<PlaceTypeCount> placeTypes, int people, int peopleLiving,
 		Map<ItemStatus, Integer> itemsByStatus, MissingCodes missingCodes, List<DayActivity> activityByDay,
-		EndingSoon endingSoon, CostTimelineResponse costs) {
+		EndingSoon endingSoon, CostTimelineResponse costs, StayOpsResponse stays) {
 
 	public record MissingCodes(int places, int items) {
 	}

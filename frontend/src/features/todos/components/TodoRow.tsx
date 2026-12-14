@@ -7,7 +7,7 @@ import { TODO_KIND_ICON, TODO_KIND_LABEL, dueLabel, todoContext, todoHref } from
 import type { Todo } from '../types'
 
 /** Một việc: biểu tượng loại, tên hồ sơ (mở được), chữ phụ, nhãn hạn. `onOpen` chạy khi bấm vào tên. */
-export function TodoRow({ ws, todo, onOpen, showNew = false }: { ws: string; todo: Todo; onOpen?: () => void; showNew?: boolean }) {
+export function TodoRow({ ws, todo, onOpen, showNew = false, showWorkLink = false }: { ws: string; todo: Todo; onOpen?: () => void; showNew?: boolean; showWorkLink?: boolean }) {
   const Icon = TODO_KIND_ICON[todo.kind]
   const due = dueLabel(todo, todayInBusinessZone())
   const context = todoContext(todo)
@@ -29,6 +29,7 @@ export function TodoRow({ ws, todo, onOpen, showNew = false }: { ws: string; tod
           {todo.subjectCode && <span className="text-xs tabular-nums text-muted-foreground">{todo.subjectCode}</span>}
         </div>
         {context && <span className="text-muted-foreground">{context}</span>}
+        {showWorkLink && <Link className="w-fit text-xs text-primary hover:underline" to={`/w/${ws}/work?source=${encodeURIComponent(todo.key)}`}>Theo dõi việc</Link>}
       </div>
       <ToneBadge tone={due.tone} className="shrink-0">
         {due.text}

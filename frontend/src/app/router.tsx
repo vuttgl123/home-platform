@@ -3,15 +3,18 @@ import type { RouteObject } from 'react-router'
 import { ActivityPage, TrashPage } from '@/features/activity'
 import { CatalogPage } from '@/features/catalog'
 import { CostsPage } from '@/features/costs'
+import { InventoryDetailPage, InventoryListPage, LabelsPage, ScanPage } from '@/features/inventory'
 import { ItemPage, ItemsPage, PersonItemsTab, PlaceItemsTab, type ItemTabSlots } from '@/features/items'
 import { MaintenanceTab } from '@/features/maintenance'
-import { PeoplePage, PersonPage, PlaceOccupantsTab, type PersonTabSlots } from '@/features/people'
+import { PeoplePage, PersonPage, PlaceOccupantsTab, type PersonTabSlots, type PlanStaySlot } from '@/features/people'
 import { PersonOwnershipsTab, PlaceOwnersTab } from '@/features/ownership'
-import { PlacePage, PlacesPage, type PlaceTabSlots } from '@/features/places'
+import { PlacePage, PlacesPage, type PlacePrepSlots, type PlaceTabSlots } from '@/features/places'
 import { PlacePrintPage } from '@/features/print'
 import { ImportPage } from '@/features/imports'
+import { PlanStayButton, PrepFlagButton, PrepPanel, StayPage } from '@/features/stays'
 import { TodosPage } from '@/features/todos'
 import { VacanciesPage } from '@/features/vacancies'
+import { WorkDetailPage, WorkPage } from '@/features/work'
 
 import { AppLayout } from './layout/AppLayout'
 import { PersonPhotosTab } from './photos/PersonPhotosTab'
@@ -25,9 +28,17 @@ import { RequireWorkspace } from './session/RequireWorkspace'
 /** Các tab của trang địa điểm thuộc nghiệp vụ khác; trang địa điểm không nhập các feature đó. */
 const placeTabs: PlaceTabSlots = {
   owners: (ws, place) => <PlaceOwnersTab ws={ws} place={place} />,
-  people: (ws, place) => <PlaceOccupantsTab ws={ws} place={place} />,
+  people: (ws, place) => (
+    <PlaceOccupantsTab ws={ws} place={place} planStay={<PlanStayButton ws={ws} place={{ id: place.id, name: place.name }} />} />
+  ),
   items: (ws, place) => <PlaceItemsTab ws={ws} place={place} />,
   photos: (ws, place) => <PlacePhotosTab ws={ws} place={place} />,
+}
+
+/** Phần "Cần chuẩn bị" của trang địa điểm (nghiệp vụ lượt). */
+const placePrep: PlacePrepSlots = {
+  action: (ws, place) => <PrepFlagButton ws={ws} place={{ id: place.id, name: place.name }} />,
+  panel: (ws, place) => <PrepPanel ws={ws} placeId={place.id} />,
 }
 
 /** Các tab của trang một người thuộc nghiệp vụ khác; trang người không nhập các feature đó. */
@@ -36,6 +47,9 @@ const personTabs: PersonTabSlots = {
   items: (ws, person) => <PersonItemsTab ws={ws} person={person} />,
   photos: (ws, person) => <PersonPhotosTab ws={ws} person={person} />,
 }
+
+/** Nút "Xếp chỗ" trên tab nơi ở của một người (nghiệp vụ lượt). */
+const planStayForPerson: PlanStaySlot = (ws, person) => <PlanStayButton ws={ws} person={{ id: person.id, fullName: person.fullName }} />
 
 /** Các tab của trang món đồ thuộc nghiệp vụ khác. */
 const itemTabs: ItemTabSlots = {
@@ -62,14 +76,21 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <WorkspaceHomePage /> },
               { path: 'places', element: <PlacesPage /> },
-              { path: 'places/:placeId', element: <PlacePage tabs={placeTabs} /> },
+              { path: 'places/:placeId', element: <PlacePage tabs={placeTabs} prep={placePrep} /> },
               { path: 'todos', element: <TodosPage /> },
+              { path: 'work', element: <WorkPage /> },
+              { path: 'work/:id', element: <WorkDetailPage /> },
               { path: 'people', element: <PeoplePage /> },
-              { path: 'people/:personId', element: <PersonPage tabs={personTabs} /> },
+              { path: 'people/:personId', element: <PersonPage tabs={personTabs} planStay={planStayForPerson} /> },
+              { path: 'stays/:occupancyId', element: <StayPage /> },
               { path: 'vacancies', element: <VacanciesPage /> },
               { path: 'items', element: <ItemsPage /> },
               { path: 'items/:itemId', element: <ItemPage tabs={itemTabs} /> },
               { path: 'costs', element: <CostsPage /> },
+              { path: 'inventories', element: <InventoryListPage /> },
+              { path: 'inventories/labels', element: <LabelsPage /> },
+              { path: 'inventories/scan', element: <ScanPage /> },
+              { path: 'inventories/:id', element: <InventoryDetailPage /> },
               { path: 'catalog', element: <CatalogPage /> },
               { path: 'import', element: <ImportPage /> },
               { path: 'activity', element: <ActivityPage /> },

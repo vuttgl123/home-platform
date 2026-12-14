@@ -8,6 +8,7 @@ import { mockShell } from '@/test/handlers'
 import { mockPeopleBackend } from '@/test/peopleBackend'
 import { renderApp } from '@/test/render'
 import { server } from '@/test/server'
+import { mockStayBackend } from '@/test/stayBackend'
 
 const types = [
   placeType({ id: '100', code: 'BUILDING', name: 'Toà nhà', sortOrder: 10 }),
@@ -66,10 +67,47 @@ test('listsPlacesWithRoom', async () => {
   const content = await main()
   expect(content.getByRole('heading', { name: 'Chỗ trống' })).toBeInTheDocument()
   expect(await content.findByRole('link', { name: 'P101' })).toHaveAttribute('href', '/w/7/places/301')
-  expect(content.getByText('1/4 người · còn 3 chỗ')).toBeInTheDocument()
+  expect(content.getByRole('columnheader', { name: 'Đang ở' })).toBeInTheDocument()
+  expect(content.getByRole('columnheader', { name: 'Có thể xếp' })).toBeInTheDocument()
+  expect(content.getByText('1/4 người')).toBeInTheDocument()
+  expect(content.getByText('còn 3 chỗ')).toBeInTheDocument()
   expect(content.getAllByText('Toà A › Tầng 1')).toHaveLength(2)
-  expect(content.getByText('Trống, chưa đặt sức chứa')).toBeInTheDocument()
+  expect(content.getByText('Chưa đặt sức chứa')).toBeInTheDocument()
   expect(content.getAllByRole('progressbar')).toHaveLength(1)
+  expect(content.queryByText('Cần chuẩn bị')).not.toBeInTheDocument()
+})
+
+test('rangeIsSentAndShown', async () => {
+  const { requests } = setUp([{ items: [vacancy({ occupantCount: 1, peak: 3, free: 1, needsPrep: true })] }])
+  const { user, router } = renderApp({ route: '/w/7/vacancies?from=2026-12-20&to=2026-12-31', userId: '42' })
+
+  const content = await main()
+  await content.findByRole('link', { name: 'P101' })
+  expect(requests.at(-1)?.searchParams.get('from')).toBe('2026-12-20')
+  expect(requests.at(-1)?.searchParams.get('to')).toBe('2026-12-31')
+  expect(content.getByText('Những chỗ còn xếp thêm người được suốt từ 20/12/2026 tới 31/12/2026.')).toBeInTheDocument()
+  expect(content.getByLabelText('Từ ngày')).toHaveValue('2026-12-20')
+  expect(content.getByLabelText('Đến ngày')).toHaveValue('2026-12-31')
+  // Hôm nay một người ở; trong khoảng có lúc giữ 3 chỗ, nên chỉ còn xếp được 1.
+  expect(content.getByText('1/4 người')).toBeInTheDocument()
+  expect(content.getByText('còn 1 chỗ')).toBeInTheDocument()
+  expect(content.getByText('Cần chuẩn bị')).toBeInTheDocument()
+
+  await user.clear(content.getByLabelText('Đến ngày'))
+  await user.type(content.getByLabelText('Đến ngày'), '2027-01-15')
+  await waitFor(() => expect(requests.at(-1)?.searchParams.get('to')).toBe('2027-01-15'))
+  expect(router.state.location.search).toBe('?from=2026-12-20&to=2027-01-15')
+
+  // Ngày đến trước ngày từ: báo lỗi, không hỏi lại.
+  const before = requests.length
+  await user.clear(content.getByLabelText('Đến ngày'))
+  await user.type(content.getByLabelText('Đến ngày'), '2026-12-10')
+  expect(await content.findByText('Đến ngày không được trước 20/12/2026.')).toBeInTheDocument()
+  expect(requests).toHaveLength(before)
+
+  await user.click(content.getByRole('button', { name: 'Bỏ lọc' }))
+  await waitFor(() => expect(router.state.location.search).toBe(''))
+  await waitFor(() => expect(requests.at(-1)?.searchParams.has('from')).toBe(false))
 })
 
 test('sidebarLinksToVacancies', async () => {
@@ -128,6 +166,26 @@ test('seatSomeoneOpensTheFormForThatPlace', async () => {
   await waitFor(() => expect(backend.writes).toHaveLength(1))
   expect(backend.writes[0]).toMatchObject({ method: 'POST', path: '/occupancies', body: { placeId: '301', personId: '55' } })
   await waitFor(() => expect(requests.length).toBeGreaterThan(before))
+})
+
+test('seatsSomeoneForTheSearchedDates', async () => {
+  const backend = mockStayBackend({ today: '2026-12-10' })
+  setUp()
+  const { user } = renderApp({ route: '/w/7/vacancies?from=2026-12-20&to=2026-12-31', userId: '42' })
+
+  await user.click(await (await main()).findByRole('button', { name: 'Xếp người vào P101' }))
+  const form = within(await screen.findByRole('dialog', { name: 'Xếp chỗ' }))
+  expect(form.getByText('Tại P101')).toBeInTheDocument()
+  expect(form.getByLabelText(/^Ngày nhận dự kiến/)).toHaveValue('2026-12-20')
+  expect(form.getByLabelText('Ngày cuối dự kiến')).toHaveValue('2026-12-31')
+
+  await user.type(form.getByRole('searchbox', { name: 'Tìm người' }), 'Nguyễn')
+  await user.click(await form.findByRole('radio', { name: 'Nguyễn An' }))
+  await user.click(form.getByRole('button', { name: 'Xếp chỗ' }))
+  await waitFor(() => expect(backend.writes).toContainEqual(expect.objectContaining({
+    path: '/occupancies/plan',
+    body: expect.objectContaining({ placeId: '301', personId: '55', plannedStartDate: '2026-12-20', plannedEndDate: '2026-12-31' }),
+  })))
 })
 
 test('emptyStateWhenNothingMatches', async () => {

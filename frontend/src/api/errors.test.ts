@@ -77,3 +77,19 @@ test('busyConflictReadsInVietnamese', () => {
   expect(error.isBusy).toBe(true)
   expect(error.isVersionConflict).toBe(false)
 })
+
+test('keepsTheOtherProblemProperties', () => {
+  const full = ApiError.from(409, {
+    type: 'about:blank',
+    title: 'Conflict',
+    status: 409,
+    detail: 'Place 201 is full',
+    instance: '/occupancies/plan',
+    code: 'OVER_CAPACITY',
+    peak: 2,
+    fullRanges: [{ from: '2026-12-19', to: '2026-12-20' }],
+  })
+
+  expect(full.code).toBe('OVER_CAPACITY')
+  expect(full.properties).toEqual({ peak: 2, fullRanges: [{ from: '2026-12-19', to: '2026-12-20' }] })
+})

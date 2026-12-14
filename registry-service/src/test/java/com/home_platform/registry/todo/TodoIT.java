@@ -112,8 +112,8 @@ class TodoIT extends OccupancyTestData {
 		occupancy(this.room, chi, this.today.minusDays(10), null);
 
 		todos("MOVE_OUT").andExpect(jsonPath("$.items[*].key", contains("MOVE_OUT:" + leaving)))
-			.andExpect(jsonPath("$.items[0].subjectType").value("PERSON"))
-			.andExpect(jsonPath("$.items[0].subjectId").value(String.valueOf(an)))
+			.andExpect(jsonPath("$.items[0].subjectType").value("STAY"))
+			.andExpect(jsonPath("$.items[0].subjectId").value(String.valueOf(leaving)))
 			.andExpect(jsonPath("$.items[0].subjectName").value("An"))
 			.andExpect(jsonPath("$.items[0].context").value("P101"));
 		this.mvc.perform(asA(get("/overview"))).andExpect(jsonPath("$.endingSoon.total").value(1));

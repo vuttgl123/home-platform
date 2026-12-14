@@ -40,8 +40,19 @@ export function mockPeopleBackend(options: {
   const writes: PeopleWrite[] = []
   let nextId = 8000
 
+  // Như OccupancyStatus.of của backend (spec Đợt 13, H5): lượt có quản lý theo giai đoạn, còn lại theo ngày.
   const statusOf = (o: Occupancy): Occupancy['status'] =>
-    o.startDate > today ? 'UPCOMING' : o.endDate != null && o.endDate < today ? 'PAST' : 'CURRENT'
+    o.stage === 'PLANNED'
+      ? 'UPCOMING'
+      : o.stage === 'ACTIVE'
+        ? 'CURRENT'
+        : o.stage === 'CANCELLED'
+          ? 'CANCELLED'
+          : o.startDate > today
+            ? 'UPCOMING'
+            : o.endDate != null && o.endDate < today
+              ? 'PAST'
+              : 'CURRENT'
 
   function row(o: Occupancy): Occupancy {
     return {

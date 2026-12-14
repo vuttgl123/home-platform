@@ -34,10 +34,19 @@ const SLOTS = [
  */
 export type PlaceTabSlots = Partial<Record<(typeof SLOTS)[number]['value'], (ws: string, place: PlaceDetail) => ReactNode>>
 
+/**
+ * Phần "Cần chuẩn bị" của nghiệp vụ lượt (spec Đợt 13, H10), do `app/` ghép vào: `action` là nút đặt cạnh
+ * "Sửa", `panel` là khung các điều kiện, ngay dưới đầu trang và thấy ở mọi tab.
+ */
+export type PlacePrepSlots = {
+  action: (ws: string, place: PlaceDetail) => ReactNode
+  panel: (ws: string, place: PlaceDetail) => ReactNode
+}
+
 type DialogName = 'edit' | 'addChild' | 'move' | 'address' | 'reissueCode' | 'delete'
 
 /** Trang `/w/:workspaceId/places/:placeId`, màn hình chính. Tab đang mở nằm trên URL (`?tab=`). */
-export function PlacePage({ tabs = {} }: { tabs?: PlaceTabSlots }) {
+export function PlacePage({ tabs = {}, prep }: { tabs?: PlaceTabSlots; prep?: PlacePrepSlots }) {
   const { workspaceId = '', placeId } = useParams()
   return (
     <RecordView
@@ -45,12 +54,12 @@ export function PlacePage({ tabs = {} }: { tabs?: PlaceTabSlots }) {
       query={usePlace(workspaceId, placeId)}
       notFound={{ description: 'Địa điểm này không có, hoặc đã bị xoá.', homeHref: `/w/${workspaceId}` }}
     >
-      {(place) => <PlaceView ws={workspaceId} place={place} slots={tabs} />}
+      {(place) => <PlaceView ws={workspaceId} place={place} slots={tabs} prep={prep} />}
     </RecordView>
   )
 }
 
-function PlaceView({ ws, place, slots }: { ws: string; place: PlaceDetail; slots: PlaceTabSlots }) {
+function PlaceView({ ws, place, slots, prep }: { ws: string; place: PlaceDetail; slots: PlaceTabSlots; prep?: PlacePrepSlots }) {
   const [dialog, setDialog] = useState<DialogName | null>(null)
   const show = (name: DialogName) => () => setDialog(name)
   const dialogProps = (name: DialogName) => ({ ws, place, open: dialog === name, onOpenChange: (open: boolean) => setDialog(open ? name : null) })
@@ -98,6 +107,7 @@ function PlaceView({ ws, place, slots }: { ws: string; place: PlaceDetail; slots
         place={place}
         actions={
           <>
+            {prep?.action(ws, place)}
             <Button variant="outline" onClick={show('edit')}>
               <PencilIcon aria-hidden="true" />
               Sửa
@@ -118,6 +128,7 @@ function PlaceView({ ws, place, slots }: { ws: string; place: PlaceDetail; slots
           </>
         }
       />
+      {prep?.panel(ws, place)}
       <UrlTabs tabs={tabs} />
       <PlaceFormDialog mode="edit" {...dialogProps('edit')} />
       <PlaceFormDialog

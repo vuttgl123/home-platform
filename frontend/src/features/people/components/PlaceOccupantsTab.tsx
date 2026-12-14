@@ -1,5 +1,5 @@
 import { UserPlusIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Stack } from '@/components/page/Stack'
 import { CollapsibleSection, Section, Toolbar } from '@/components/page/Section'
@@ -16,8 +16,10 @@ import { OccupancyTimelineCard } from './OccupancyTimeline'
 /**
  * Tab "Người ở" của một địa điểm: đang ở, sắp đến, đã rời (chỉ tải khi mở). Địa điểm có chỗ con
  * thì xem được người đang ở trong cả bên trong (ví dụ cả toà nhà).
+ *
+ * @param planStay nút "Xếp chỗ" do `app/` ghép vào (nghiệp vụ lượt); có nó thì "Thêm người ở" (ghi theo ngày) lùi xuống nút phụ
  */
-export function PlaceOccupantsTab({ ws, place }: { ws: string; place: PlaceDetail }) {
+export function PlaceOccupantsTab({ ws, place, planStay }: { ws: string; place: PlaceDetail; planStay?: ReactNode }) {
   const [whole, setWhole] = useState(false)
   const [showPast, setShowPast] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -31,10 +33,13 @@ export function PlaceOccupantsTab({ ws, place }: { ws: string; place: PlaceDetai
     <Stack>
       <Toolbar
         actions={
-          <Button onClick={() => setAdding(true)}>
-            <UserPlusIcon aria-hidden="true" />
-            Thêm người ở
-          </Button>
+          <>
+            {planStay}
+            <Button variant={planStay ? 'outline' : 'default'} onClick={() => setAdding(true)}>
+              <UserPlusIcon aria-hidden="true" />
+              Thêm người ở
+            </Button>
+          </>
         }
       >
         <InsideSwitch ws={ws} placeId={place.id} checked={whole} onChange={setWhole} />

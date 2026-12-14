@@ -1,8 +1,12 @@
 package com.home_platform.registry.occupancy;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.home_platform.common.jdbc.RepositorySupport;
 import com.home_platform.common.jdbc.WorkspaceRepository;
@@ -13,14 +17,12 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class OccupancyRepository extends WorkspaceRepository<Occupancy> {
 
-	/** Thay cho ngày kết thúc trống khi so khoảng thời gian. */
-	private static final LocalDate OPEN_END = LocalDate.of(9999, 12, 31);
-
 	OccupancyRepository(RepositorySupport support) {
 		super(support, "reg_occupancy", Occupancy.class);
 	}
 
-	private static final String CURRENT = "start_date <= :today AND (end_date IS NULL OR end_date >= :today)";
+	/** Đang ở hôm nay (spec Đợt 13, H4). */
+	private static final String CURRENT = StaySql.living("");
 
 	/**
 	 * Cư trú ở một địa điểm theo trạng thái. Đang ở và sắp đến: theo ngày bắt đầu; đã rời: ngày
@@ -33,11 +35,17 @@ public class OccupancyRepository extends WorkspaceRepository<Occupancy> {
 			case CURRENT -> keyset().where("place_id = :placeId AND " + CURRENT, params)
 				.orderBy("start_date")
 				.fetch(workspaceId, page);
-			case UPCOMING -> keyset().where("place_id = :placeId AND start_date > :today", params)
+			case UPCOMING -> keyset()
+				.where("place_id = :placeId AND (stage = 'PLANNED' OR (stage = 'RECORDED' AND start_date > :today))",
+						params)
 				.orderBy("start_date")
 				.fetch(workspaceId, page);
-			case PAST -> keyset().where("place_id = :placeId AND end_date < :today", params)
+			case PAST -> keyset()
+				.where("place_id = :placeId AND stage IN ('RECORDED', 'ENDED') AND end_date < :today", params)
 				.orderByDesc("end_date")
+				.fetch(workspaceId, page);
+			case CANCELLED -> keyset().where("place_id = :placeId AND stage = 'CANCELLED'", params)
+				.orderByDesc("start_date")
 				.fetch(workspaceId, page);
 		};
 	}
@@ -82,7 +90,8 @@ public class OccupancyRepository extends WorkspaceRepository<Occupancy> {
 
 	private List<Occupancy> latest(String condition, long workspaceId, long ownerId, int limit) {
 		return jdbc().sql("SELECT " + columns() + " FROM reg_occupancy WHERE workspace_id = :workspaceId "
-				+ "AND deleted_at IS NULL AND " + condition + " ORDER BY start_date DESC, id DESC LIMIT :limit")
+				+ "AND deleted_at IS NULL AND stage <> 'CANCELLED' AND " + condition
+				+ " ORDER BY start_date DESC, id DESC LIMIT :limit")
 			.param("workspaceId", workspaceId)
 			.param("ownerId", ownerId)
 			.param("limit", limit)
@@ -102,23 +111,63 @@ public class OccupancyRepository extends WorkspaceRepository<Occupancy> {
 	}
 
 	/**
-	 * Người này đã có dòng chưa xoá nào ở địa điểm này mà khoảng thời gian giao với
-	 * {@code [start, end]} chưa (ngày cuối trống là vô hạn), không kể dòng {@code excludeId}.
-	 * Index (workspace_id, person_id, start_date).
+	 * Người này đã có lượt chưa xoá nào ở địa điểm này giữ chỗ giao với {@code [start, end]} chưa
+	 * ({@code end} trống là vô hạn; giữ chỗ theo {@link StaySql#holdingBetween}, lượt đã hủy không
+	 * tính), không kể dòng {@code excludeId}. Index (workspace_id, person_id, start_date).
 	 */
 	public boolean overlaps(long workspaceId, long personId, long placeId, LocalDate start, LocalDate end,
-			long excludeId) {
+			long excludeId, LocalDate today) {
 		return jdbc().sql("SELECT EXISTS (SELECT 1 FROM reg_occupancy WHERE workspace_id = :workspaceId "
 				+ "AND person_id = :personId AND place_id = :placeId AND deleted_at IS NULL AND id <> :excludeId "
-				+ "AND start_date <= :end AND (end_date IS NULL OR end_date >= :start))")
+				+ "AND " + StaySql.holdingBetween("") + ")")
 			.param("workspaceId", workspaceId)
 			.param("personId", personId)
 			.param("placeId", placeId)
 			.param("excludeId", excludeId)
-			.param("start", start)
-			.param("end", (end != null) ? end : OPEN_END)
+			.param("from", start)
+			.param("to", end)
+			.param("today", today)
 			.query(Integer.class)
 			.single() == 1;
+	}
+
+	/** Lượt sau của từng dòng trong {@code ids}: lượt chưa xoá có {@code previous_id} trỏ về dòng đó. */
+	public Map<Long, Long> nextIds(long workspaceId, Collection<Long> ids) {
+		Map<Long, Long> next = new HashMap<>();
+		if (ids.isEmpty()) {
+			return next;
+		}
+		jdbc().sql("SELECT previous_id, id FROM reg_occupancy WHERE workspace_id = :workspaceId "
+				+ "AND previous_id IN (:ids) AND deleted_at IS NULL")
+			.param("workspaceId", workspaceId)
+			.param("ids", ids)
+			.query((rs, rowNum) -> next.put(rs.getLong("previous_id"), rs.getLong("id")))
+			.list();
+		return next;
+	}
+
+	/** Lượt có biên bản đã xác nhận: không xoá được, phải đính chính (spec Đợt 13, H8). */
+	public boolean hasConfirmedHandover(long workspaceId, long id) {
+		return jdbc().sql("SELECT EXISTS (SELECT 1 FROM reg_handover WHERE workspace_id = :workspaceId "
+				+ "AND occupancy_id = :id AND status = 'CONFIRMED' AND deleted_at IS NULL)")
+			.param("workspaceId", workspaceId)
+			.param("id", id)
+			.query(Integer.class)
+			.single() == 1;
+	}
+
+	/** Trong {@code ids}, những lượt đang có biên bản trả nháp (cảnh báo chờ xác minh trả, H6). */
+	public Set<Long> withDraftCheckOut(long workspaceId, Collection<Long> ids) {
+		if (ids.isEmpty()) {
+			return Set.of();
+		}
+		return new HashSet<>(jdbc().sql("SELECT DISTINCT occupancy_id FROM reg_handover WHERE "
+				+ "workspace_id = :workspaceId AND occupancy_id IN (:ids) AND kind = 'CHECK_OUT' "
+				+ "AND status = 'DRAFT' AND deleted_at IS NULL")
+			.param("workspaceId", workspaceId)
+			.param("ids", ids)
+			.query(Long.class)
+			.list());
 	}
 
 }

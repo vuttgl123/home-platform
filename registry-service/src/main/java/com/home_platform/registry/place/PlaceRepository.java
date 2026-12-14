@@ -17,6 +17,7 @@ import com.home_platform.common.web.BadRequestException;
 import com.home_platform.common.web.CursorCodec;
 import com.home_platform.common.web.CursorPage;
 import com.home_platform.common.web.CursorRequest;
+import com.home_platform.registry.occupancy.StaySql;
 import com.home_platform.registry.search.SqlCondition;
 import com.home_platform.registry.search.TextSearch;
 import org.springframework.stereotype.Repository;
@@ -37,8 +38,16 @@ public class PlaceRepository extends WorkspaceRepository<Place> {
 	public static final String PEOPLE_LIVING_HERE = "(SELECT COUNT(DISTINCT o.person_id) FROM reg_occupancy o "
 			+ "JOIN reg_person pe ON pe.workspace_id = o.workspace_id AND pe.id = o.person_id "
 			+ "WHERE o.workspace_id = reg_place.workspace_id AND o.place_id = reg_place.id "
-			+ "AND o.deleted_at IS NULL AND pe.deleted_at IS NULL AND o.start_date <= :today "
-			+ "AND (o.end_date IS NULL OR o.end_date >= :today))";
+			+ "AND o.deleted_at IS NULL AND pe.deleted_at IS NULL AND " + StaySql.living("o") + ")";
+
+	/**
+	 * Số người khác nhau giữ chỗ trực tiếp tại địa điểm ngày {@code :today} (spec Đợt 13, H4): cả lượt chờ
+	 * nhận. Cần ba tham số {@code :from}, {@code :to}, {@code :today} cùng là hôm nay.
+	 */
+	public static final String PEOPLE_HOLDING_HERE = "(SELECT COUNT(DISTINCT o.person_id) FROM reg_occupancy o "
+			+ "JOIN reg_person pe ON pe.workspace_id = o.workspace_id AND pe.id = o.person_id "
+			+ "WHERE o.workspace_id = reg_place.workspace_id AND o.place_id = reg_place.id "
+			+ "AND o.deleted_at IS NULL AND pe.deleted_at IS NULL AND " + StaySql.holdingBetween("o") + ")";
 
 	PlaceRepository(RepositorySupport support) {
 		super(support, "reg_place", Place.class);
@@ -86,17 +95,15 @@ public class PlaceRepository extends WorkspaceRepository<Place> {
 	}
 
 	/**
-	 * Địa điểm còn chỗ ngày {@code today}, theo tên (spec Đợt 6, L4): có sức chứa và số người đang ở
-	 * nhỏ hơn sức chứa; hoặc chưa đặt sức chứa, không có con chưa xoá và không có ai đang ở.
-	 * @param placeTypeId chỉ loại này; {@code null} là mọi loại
-	 * @param rootPath chỉ các hậu duệ (không gồm gốc) của địa điểm có {@code path} này; {@code null} là cả không gian
+	 * Địa điểm có thể nhận người (spec Đợt 13, H14): sức chứa lớn hơn 0, hoặc chưa đặt sức chứa và là chỗ
+	 * cuối cây; theo tên rồi {@code id}. Còn chỗ hay không do {@code CapacityService} tính.
+	 * @param rootPath chỉ lấy các địa điểm bên dưới địa điểm có đường dẫn này; {@code null} là mọi nơi
 	 */
-	public CursorPage<Place> vacancies(long workspaceId, Long placeTypeId, String rootPath, LocalDate today,
+	public CursorPage<Place> vacancyCandidates(long workspaceId, Long placeTypeId, String rootPath,
 			CursorRequest page) {
-		KeysetQuery<Place> query = keyset().where("((capacity IS NOT NULL AND " + PEOPLE_LIVING_HERE
-				+ " < capacity) OR (capacity IS NULL AND NOT EXISTS (SELECT 1 FROM reg_place c "
-				+ "WHERE c.workspace_id = reg_place.workspace_id AND c.parent_id = reg_place.id "
-				+ "AND c.deleted_at IS NULL) AND " + PEOPLE_LIVING_HERE + " = 0))", Map.of("today", today));
+		KeysetQuery<Place> query = keyset().where("(capacity > 0 OR (capacity IS NULL AND NOT EXISTS (SELECT 1 "
+				+ "FROM reg_place c WHERE c.workspace_id = reg_place.workspace_id AND c.parent_id = reg_place.id "
+				+ "AND c.deleted_at IS NULL)))", Map.of());
 		if (placeTypeId != null) {
 			query = query.where("place_type_id = :placeTypeId", Map.of("placeTypeId", placeTypeId));
 		}
@@ -147,7 +154,8 @@ public class PlaceRepository extends WorkspaceRepository<Place> {
 					Map.of("subtreePrefix", filter.rootPath() + "%", "rootPath", filter.rootPath()));
 		}
 		if (filter.hasRoom()) {
-			query = query.where("capacity IS NOT NULL AND " + PEOPLE_LIVING_HERE + " < capacity", Map.of("today", today));
+			query = query.where("capacity IS NOT NULL AND " + PEOPLE_HOLDING_HERE + " < capacity",
+					Map.of("from", today, "to", today, "today", today));
 		}
 		for (SqlCondition condition : filter.attributes()) {
 			query = query.where(condition.sql(), condition.params());
@@ -259,7 +267,7 @@ public class PlaceRepository extends WorkspaceRepository<Place> {
 	/** Số dòng cư trú chưa xoá đang hoặc sắp có hiệu lực: chưa có ngày kết thúc, hoặc kết thúc từ hôm nay trở đi. */
 	public int countCurrentOccupancies(long workspaceId, long placeId, LocalDate today) {
 		return count("SELECT COUNT(*) FROM reg_occupancy WHERE workspace_id = :workspaceId AND place_id = :placeId "
-				+ "AND deleted_at IS NULL AND (end_date IS NULL OR end_date >= :today)", workspaceId, placeId, today);
+				+ "AND deleted_at IS NULL AND " + StaySql.live(""), workspaceId, placeId, today);
 	}
 
 	/** Số dòng sở hữu chưa xoá đang hoặc sắp có hiệu lực. Index (workspace_id, place_id, end_date, start_date). */
