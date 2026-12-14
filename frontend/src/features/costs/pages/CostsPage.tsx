@@ -12,12 +12,14 @@ import { Stack } from '@/components/page/Stack'
 import { Trail } from '@/components/page/Trail'
 import { CategoryFilter } from '@/features/catalog'
 import { BuildingFilter, usePlace } from '@/features/places'
+import { WorkPlaceFilter } from '@/features/work'
 import { todayInBusinessZone } from '@/lib/dates'
 import { formatNumber } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 
 import { CostItemsView } from '../components/CostItemsView'
 import { CostPlacesView } from '../components/CostPlacesView'
+import { CostReconciliationView } from '../components/CostReconciliationView'
 import { CostTiles } from '../components/CostTiles'
 import { CostTimelineView } from '../components/CostTimelineView'
 import { COST_TABS, periodRange, readCostFilter, writeCostFilter, type CostFilter, type CostPeriodChoice } from '../costFilter'
@@ -47,7 +49,7 @@ export function CostsPage() {
 
   return (
     <Stack>
-      <PageHeader title="Chi phí" description="Tiền mua, sửa chữa và bảo trì đồ đạc." />
+      <PageHeader title="Chi phí" description="Tiền mua, bảo trì và chi phí xử lý công việc." />
       <FilterBar
         activeCount={[filter.period !== '12m', filter.rootId, filter.categoryId].filter(Boolean).length}
         onClear={() => update({ period: '12m', rootId: null, categoryId: null })}
@@ -60,7 +62,8 @@ export function CostsPage() {
           onChange={(period) => update({ period: period ?? '12m' })}
         />
         {/* Đang xem một tầng hay phòng thì ô này là toà chứa nó. */}
-        <BuildingFilter ws={ws} value={root?.ancestors[0]?.id ?? filter.rootId} onChange={(rootId) => update({ rootId })} />
+        {filter.tab === 'reconciliation' ? <WorkPlaceFilter ws={ws} id={filter.rootId ?? undefined} onChange={(rootId) => update({ rootId })} />
+          : <BuildingFilter ws={ws} value={root?.ancestors[0]?.id ?? filter.rootId} onChange={(rootId) => update({ rootId })} />}
         <CategoryFilter ws={ws} value={filter.categoryId} onChange={(categoryId) => update({ categoryId })} />
       </FilterBar>
       {root && (
@@ -73,7 +76,8 @@ export function CostsPage() {
           current={root.name}
         />
       )}
-      {timeline.error ? (
+      <FilterTabs label="Xem chi phí" tabs={[...COST_TABS]} value={filter.tab} onChange={(tab) => update({ tab })} />
+      {filter.tab === 'reconciliation' ? <CostReconciliationView ws={ws} scope={scope} /> : timeline.error ? (
         <ErrorState error={timeline.error} onRetry={() => void timeline.refetch()} />
       ) : (
         <>
@@ -83,7 +87,6 @@ export function CostsPage() {
             <EmptyState icon={WalletIcon} title="Chưa có khoản chi nào trong kỳ này" description={HOW_TO_RECORD_COSTS} />
           ) : (
             <>
-              <FilterTabs label="Xem chi phí" tabs={[...COST_TABS]} value={filter.tab} onChange={(tab) => update({ tab })} />
               {filter.tab === 'places' && <CostPlacesView ws={ws} scope={scope} insideUrl={(rootId) => url({ rootId })} />}
               {filter.tab === 'items' && <CostItemsView ws={ws} scope={scope} />}
               {filter.tab === 'months' &&

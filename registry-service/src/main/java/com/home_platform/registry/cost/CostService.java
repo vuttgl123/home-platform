@@ -10,6 +10,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import com.home_platform.common.web.BadRequestException;
+import com.home_platform.common.web.CursorRequest;
 import com.home_platform.registry.cost.CostRepository.SpendingDays;
 import com.home_platform.registry.item.ItemService;
 import com.home_platform.registry.itemcategory.ItemCategoryService;
@@ -38,6 +39,7 @@ public class CostService {
 	static final int MAX_YEARS = 50;
 
 	private final CostRepository repository;
+	private final CostReconciliationRepository reconciliation;
 
 	private final PlaceService places;
 
@@ -47,9 +49,10 @@ public class CostService {
 
 	private final BusinessDate businessDate;
 
-	CostService(CostRepository repository, PlaceService places, ItemCategoryService categories, ItemService items,
+	CostService(CostRepository repository, CostReconciliationRepository reconciliation, PlaceService places, ItemCategoryService categories, ItemService items,
 			BusinessDate businessDate) {
 		this.repository = repository;
+		this.reconciliation = reconciliation;
 		this.places = places;
 		this.categories = categories;
 		this.items = items;
@@ -128,6 +131,10 @@ public class CostService {
 	public CostAmounts ofItem(long workspaceId, long itemId) {
 		this.items.get(workspaceId, itemId);
 		return this.repository.ofItem(workspaceId, itemId);
+	}
+
+	CostReconciliation reconciliation(long workspaceId, CostPeriod period, Long rootId, Long categoryId, CursorRequest page) {
+		return this.reconciliation.report(workspaceId, filter(workspaceId, period, rootId, categoryId), page, this.businessDate.zone());
 	}
 
 	private CostFilter filter(long workspaceId, CostPeriod period, Long rootId, Long categoryId) {

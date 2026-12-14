@@ -77,6 +77,15 @@ public class AttachmentRepository {
 		return ofOwner("SELECT COUNT(*)" + OF_OWNER, workspaceId, ownerType, ownerId).query(Integer.class).single();
 	}
 
+	List<Long> withWorkCostEvidence(long workspaceId, List<Long> workIds) {
+		return this.jdbc.sql("""
+				SELECT DISTINCT a.owner_id FROM med_attachment a
+				JOIN med_file f ON f.workspace_id = a.workspace_id AND f.id = a.file_id AND f.status = 'READY'
+				WHERE a.workspace_id = :ws AND a.owner_type = 'WORK_COST' AND a.owner_id IN (:workIds) AND a.removed_at IS NULL
+				ORDER BY a.owner_id
+				""").param("ws", workspaceId).param("workIds", workIds).query(Long.class).list();
+	}
+
 	/** Ảnh đang hiện có {@code id} này, khoá tới hết transaction. */
 	public Optional<Attachment> findVisibleForUpdate(long workspaceId, long id) {
 		return this.jdbc.sql("SELECT " + COLUMNS + " FROM med_attachment WHERE workspace_id = :workspaceId "

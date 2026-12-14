@@ -7,15 +7,16 @@ import { InventoryDetailPage, InventoryListPage, LabelsPage, ScanPage } from '@/
 import { ItemPage, ItemsPage, PersonItemsTab, PlaceItemsTab, type ItemTabSlots } from '@/features/items'
 import { loadHandoverSchedule, PlaceTimeline, ShiftPage } from '@/features/operations'
 import { MaintenanceTab } from '@/features/maintenance'
-import { PeoplePage, PersonPage, PlaceOccupantsTab, type PersonTabSlots, type PlanStaySlot } from '@/features/people'
+import { PeoplePage, PersonPage, PlaceOccupantsTab, useCapacityCheck, type PersonTabSlots, type PlanStaySlot } from '@/features/people'
 import { PersonOwnershipsTab, PlaceOwnersTab } from '@/features/ownership'
-import { PlacePage, PlacesPage, type PlacePrepSlots, type PlaceTabSlots } from '@/features/places'
+import { PlacePage, PlacesPage, remainingCapacityText, type PlaceDetail, type PlacePrepSlots, type PlaceTabSlots } from '@/features/places'
 import { PlacePrintPage } from '@/features/print'
 import { ImportPage } from '@/features/imports'
 import { HandoverPrintPage, PlanStayButton, PrepFlagButton, PrepPanel, RoomChecklistTemplateButton, StayPage } from '@/features/stays'
 import { TodosPage } from '@/features/todos'
 import { VacanciesPage } from '@/features/vacancies'
 import { WorkDetailPage, WorkPage } from '@/features/work'
+import { todayInBusinessZone } from '@/lib/dates'
 
 import { AppLayout } from './layout/AppLayout'
 import { PersonPhotosTab } from './photos/PersonPhotosTab'
@@ -40,8 +41,22 @@ const placeTabs: PlaceTabSlots = {
 /** Phần "Cần chuẩn bị" của trang địa điểm (nghiệp vụ lượt). */
 const placePrep: PlacePrepSlots = {
   action: (ws, place) => <PrepFlagButton ws={ws} place={{ id: place.id, name: place.name }} />,
-  panel: (ws, place) => <PrepPanel ws={ws} placeId={place.id} templateAction={<RoomChecklistTemplateButton ws={ws} typeId={place.placeTypeId} />}
-    availability={{ label: 'Chỗ còn hôm nay', count: place.capacity == null ? null : Math.max(0, place.capacity - place.occupantCount) }} />,
+  panel: (ws, place) => <PlaceReadiness ws={ws} place={place} />,
+}
+
+function PlaceReadiness({ ws, place }: { ws: string; place: PlaceDetail }) {
+  const today = todayInBusinessZone()
+  const capacity = place.capacity
+  const planned = useCapacityCheck(ws, capacity == null ? null : place.id, { startDate: today, endDate: today })
+  const projected = planned.data
+  const afterBookings = capacity == null ? remainingCapacityText(null) : projected
+    ? remainingCapacityText(projected.capacity == null ? null : projected.capacity - projected.peak)
+    : planned.isError ? 'Chưa tải được' : 'Đang tải…'
+  return <PrepPanel ws={ws} placeId={place.id} templateAction={<RoomChecklistTemplateButton ws={ws} typeId={place.placeTypeId} />}
+    availability={[
+      { label: 'Theo số người đang ở', detail: remainingCapacityText(capacity == null ? null : capacity - place.occupantCount) },
+      { label: 'Sau khi tính lịch hôm nay', detail: afterBookings },
+    ]} />
 }
 
 /** Các tab của trang một người thuộc nghiệp vụ khác; trang người không nhập các feature đó. */

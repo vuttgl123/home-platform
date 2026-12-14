@@ -68,6 +68,11 @@ public class AttachmentService {
 		return withFiles(workspaceId, this.attachments.visible(workspaceId, ownerType, ownerId));
 	}
 
+	List<Long> withWorkCostEvidence(long workspaceId, List<Long> workIds) {
+		if (workIds.isEmpty() || workIds.size() > 100) throw new BadRequestException("Supply between 1 and 100 work ids");
+		return this.attachments.withWorkCostEvidence(workspaceId, workIds);
+	}
+
 	/**
 	 * Đổi chú thích của một ảnh đang hiện.
 	 * @throws NotFoundException nếu ảnh không có, đã gỡ, hay thuộc không gian khác

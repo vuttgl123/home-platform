@@ -6,7 +6,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -60,6 +63,28 @@ class HandoverScheduleRepository {
 				row.getObject("event_on", LocalDate.class), row.getObject("planned", LocalDate.class), row.getObject("handed_on", LocalDate.class),
 				row.getString("handed_time"), instant(row, "confirmed_at"), instant(row, "reported_at"), row.getObject("related_id", Long.class))).list();
 	}
+
+	Map<Long, PrepWork> workForPreps(long ws, Collection<Long> ids) {
+		if (ids.isEmpty()) return Map.of();
+		return this.jdbc.sql("""
+				SELECT p.id AS prep_id, w.id, w.due_on, w.updated_at, pe.full_name
+				FROM reg_place_prep p JOIN reg_work_item w ON w.workspace_id = p.workspace_id
+				    AND (w.blocking_prep_id = p.id OR w.source_key = CONCAT('PLACE_PREP:', p.id))
+				LEFT JOIN reg_person pe ON pe.workspace_id = w.workspace_id AND pe.id = w.assignee_id AND pe.deleted_at IS NULL
+				WHERE p.workspace_id = :ws AND p.id IN (:ids) AND w.deleted_at IS NULL
+				    AND w.status NOT IN ('DONE', 'NOT_APPLICABLE')
+				ORDER BY (w.blocking_prep_id = p.id) DESC, w.updated_at DESC, w.id DESC
+				""").param("ws", ws).param("ids", ids).query(row -> {
+			Map<Long, PrepWork> work = new HashMap<>();
+			while (row.next()) {
+				work.putIfAbsent(row.getLong("prep_id"), new PrepWork(row.getLong("id"), row.getString("full_name"),
+						row.getObject("due_on", LocalDate.class), instant(row, "updated_at")));
+			}
+			return work;
+		});
+	}
+
+	record PrepWork(long id, String assigneeName, LocalDate dueOn, Instant updatedAt) { }
 
 	private static Instant instant(ResultSet row, String name) throws SQLException {
 		var value = row.getObject(name, LocalDateTime.class);

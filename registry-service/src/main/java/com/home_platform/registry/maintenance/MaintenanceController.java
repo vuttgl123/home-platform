@@ -35,6 +35,11 @@ class MaintenanceController {
 		return this.service.ofItem(ctx.workspaceId(), itemId, page).map(this.mapper::toResponse);
 	}
 
+	@GetMapping("/{id}")
+	MaintenanceResponse getMaintenance(WorkspaceContext ctx, @PathVariable long id) {
+		return this.mapper.toResponse(this.service.get(ctx.workspaceId(), id));
+	}
+
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	MaintenanceResponse create(WorkspaceContext ctx, @Valid @RequestBody MaintenanceCreateRequest request) {

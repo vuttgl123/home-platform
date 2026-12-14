@@ -9,6 +9,7 @@ import { RecordView } from '@/components/page/RecordView'
 import { Stack } from '@/components/page/Stack'
 import { RELATION_LABEL, STAGE_LABEL, STAGE_TONE, StayStageBadge, StayWarnings, stayPath, useCapacityCheck } from '@/features/people'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { remainingCapacityText } from '@/features/places'
 import { useScheduleReturn } from '@/lib/operation-navigation'
 
 import { DocumentsSection } from '../components/DocumentsSection'
@@ -128,7 +129,7 @@ function StayReadiness({ ws, stay }: { ws: string; stay: Stay }) {
   const space = capacity.data
   return <PrepPanel ws={ws} placeId={stay.placeId} stayId={stay.id}
     checklistRemaining={checklist.data?.steps.filter((step) => step.required && step.outcome !== 'PASS').length}
-    availability={space ? { label: 'Chỗ còn trong kỳ dự kiến', count: space.capacity == null ? null : Math.max(0, space.capacity - space.peak) } : undefined} />
+    availability={space ? [{ label: 'Sau khi tính lịch trong kỳ dự kiến', detail: remainingCapacityText(space.capacity == null ? null : space.capacity - space.peak) }] : undefined} />
 }
 
 /**

@@ -345,6 +345,7 @@ export function placePrep(overrides: Partial<PlacePrep> = {}): PlacePrep {
     clearedByName: null,
     clearedAt: null,
     createdAt: AT,
+    updatedAt: AT,
     version: 1,
     ...overrides,
   }

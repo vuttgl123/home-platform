@@ -63,4 +63,10 @@ class AttachmentController {
 		return this.service.list(ctx.workspaceId(), ownerType, ownerId);
 	}
 
+	/** Trả các việc có ít nhất một ảnh chứng từ đang hiện trong cùng không gian. */
+	@GetMapping("/work-cost-evidence")
+	List<Long> workCostEvidence(WorkspaceContext ctx, @RequestParam List<Long> workIds) {
+		return this.service.withWorkCostEvidence(ctx.workspaceId(), workIds);
+	}
+
 }

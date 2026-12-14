@@ -14,12 +14,14 @@ import { PageHeader } from '@/components/page/PageHeader'
 import { Section } from '@/components/page/Section'
 import { Stack } from '@/components/page/Stack'
 import { Button } from '@/components/ui/button'
-import { usePlace } from '@/features/places'
+import { remainingCapacityText, usePlace } from '@/features/places'
 import { WorkPlaceFilter } from '@/features/work'
 import { addDays, todayInBusinessZone } from '@/lib/dates'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { isId } from '@/lib/ids'
 import { operationReturn, useOperationAnchor } from '@/lib/operation-navigation'
+
+import { HandoverViewMenu } from './HandoverViews'
 
 type ScheduleRow = Present<RegistrySchemas['ScheduleRow'], 'stayId' | 'placeId' | 'placeName' | 'personName' | 'kind' | 'day'>
 
@@ -41,16 +43,18 @@ export function HandoverSchedulePage() {
   const [params, setParams] = useSearchParams()
   const today = todayInBusinessZone()
   const from = calendarDate(params.get('from'), today)
-  const days = params.get('days') === '14' ? 14 : params.get('days') === '7' ? 7 : 2
+  const days = params.get('days') === '14' ? 14 : params.get('days') === '7' ? 7 : params.get('days') === '1' ? 1 : 2
+  const queryDays = days === 1 ? 2 : days
   const place = params.get('place')
   const placeId = isId(place) ? place : undefined
   const direction = params.get('kind') ?? ''
   const onlyPrep = params.get('prep') === '1'
+  const onlyOverdue = params.get('overdue') === '1'
   const location = usePlace(ws, placeId)
   const query = useQuery<ScheduleRow[], ApiError>({
-    queryKey: ['handover-schedule', ws, from, days, placeId],
+    queryKey: ['handover-schedule', ws, from, queryDays, placeId],
     queryFn: async () => await unwrap(registry.GET('/handover-schedule', {
-      params: { header: workspaceHeaders(ws), query: { from, days, placeId } },
+      params: { header: workspaceHeaders(ws), query: { from, days: queryDays, placeId } },
     })) as ScheduleRow[],
     meta: { refreshAfterWrites: true },
   })
@@ -60,11 +64,13 @@ export function HandoverSchedulePage() {
     else next.delete(key)
     setParams(next, { replace: true })
   }
-  const filtered = query.data?.filter((row) => (!onlyPrep || row.needsPrep || (isArrival(row) && (row.checklistRemaining ?? 0) > 0))
+  const filtered = query.data?.filter((row) => (days !== 1 || row.day === from)
+    && (!onlyPrep || row.needsPrep || (isArrival(row) && (row.checklistRemaining ?? 0) > 0))
+    && (!onlyOverdue || (isArrival(row) && row.stage === 'PLANNED' && hasOverduePrep(row)))
     && (!direction || row.kind === direction || (direction === 'TRANSFER' && row.kind.startsWith('TRANSFER'))))
   useOperationAnchor(filtered ?? [])
   return <Stack>
-    <PageHeader title="Lịch bàn giao" description="Nhận chỗ, trả chỗ và chuyển phòng theo ngày." />
+    <PageHeader title="Lịch bàn giao" description="Số chỗ theo ngày đã tính các lượt đang ở và các lượt đã xếp lịch." actions={<HandoverViewMenu ws={ws} />} />
     <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
       <div className="min-w-0 basis-full sm:basis-52"><TextField label="Ngày bắt đầu" type="date" value={from} onChange={(event) => update('from', event.target.value)} /></div>
       <div className="flex flex-wrap gap-2">
@@ -72,16 +78,18 @@ export function HandoverSchedulePage() {
         <Button variant="outline" onClick={() => update('from', today)}>Hôm nay</Button>
         <Button variant="outline" size="icon" aria-label="Kỳ sau" onClick={() => update('from', addDays(from, days))}><ChevronRightIcon aria-hidden /></Button>
       </div>
-      <div className="w-44 max-w-full"><SelectField label="Khoảng xem" value={String(days)} options={[{ value: '2', label: 'Hôm nay và ngày mai' }, { value: '7', label: '7 ngày' }, { value: '14', label: '14 ngày' }]}
+      <div className="w-44 max-w-full"><SelectField label="Khoảng xem" value={String(days)} options={[{ value: '1', label: '1 ngày' }, { value: '2', label: '2 ngày' }, { value: '7', label: '7 ngày' }, { value: '14', label: '14 ngày' }]}
         onChange={(event) => update('days', event.target.value)} /></div>
     </div>
-    <FilterBar activeCount={[direction, onlyPrep, placeId].filter(Boolean).length}
+    <FilterBar activeCount={[direction, onlyPrep, onlyOverdue, placeId].filter(Boolean).length}
       onClear={() => setParams({ from, days: String(days) }, { replace: true })}>
       <div className="md:w-56"><WorkPlaceFilter ws={ws} id={placeId} onChange={(id) => update('place', id)} /></div>
       <div className="md:w-40"><SelectField label="Loại bàn giao" value={direction} options={DIRECTIONS} onChange={(event) => update('kind', event.target.value)} /></div>
       <Button variant={onlyPrep ? 'default' : 'outline'} aria-pressed={onlyPrep} onClick={() => update('prep', onlyPrep ? null : '1')}>Chỗ cần chuẩn bị</Button>
+      <Button variant={onlyOverdue ? 'default' : 'outline'} aria-pressed={onlyOverdue}
+        onClick={() => update('overdue', onlyOverdue ? null : '1')}>Điều kiện quá hạn</Button>
     </FilterBar>
-    <div className="border-b pb-3"><MetadataList items={[`${formatDate(from)} – ${formatDate(addDays(from, days - 1))}`, location.data?.name]} /></div>
+    <div className="border-b pb-3"><MetadataList items={[days === 1 ? formatDate(from) : `${formatDate(from)} – ${formatDate(addDays(from, days - 1))}`, location.data?.name]} /></div>
     <QueryListView query={{ ...query, data: filtered }} empty="Không có lượt bàn giao trong khoảng đã chọn.">
       {(rows) => {
         const groups = new Map<string, ScheduleRow[]>()
@@ -92,7 +100,7 @@ export function HandoverSchedulePage() {
         }
         return <div className="space-y-6">{Array.from(groups, ([day, entries]) =>
           <Section key={day} title={day === today ? `Hôm nay · ${formatDate(day)}` : day === addDays(today, 1) ? `Ngày mai · ${formatDate(day)}` : formatDate(day)}>
-            <RowList>{(days === 2 ? entries.toSorted((a, b) => schedulePriority(b) - schedulePriority(a)) : entries).map((row) => {
+            <RowList>{(days <= 2 ? entries.toSorted((a, b) => schedulePriority(b) - schedulePriority(a)) : entries).map((row) => {
               const anchor = `schedule-${row.stayId}-${row.kind}`
               return <ScheduleEntry key={anchor} ws={ws} row={row} anchor={anchor} returnState={operationReturn(pathname, search, anchor)} />
             })}</RowList>
@@ -104,10 +112,15 @@ export function HandoverSchedulePage() {
 
 function schedulePriority(row: ScheduleRow) {
   if (row.confirmedAt || !isArrival(row)) return 0
+  if (hasOverduePrep(row)) return 4
   const blocked = row.needsPrep || (row.checklistRemaining ?? 0) > 0
   if (blocked && row.free != null && row.free < 0) return 3
   if (blocked || (row.free != null && row.free < 0)) return 2
   return row.free == null ? 1 : 0
+}
+
+function hasOverduePrep(row: ScheduleRow) {
+  return row.blockers?.some((blocker) => (blocker.overdueDays ?? 0) > 0) ?? false
 }
 
 function isArrival(row: ScheduleRow) {
@@ -130,8 +143,7 @@ function ScheduleEntry({ ws, row, anchor, returnState }: { ws: string; row: Sche
       row.reportedAt ? `Báo đã dọn ${formatDateTime(row.reportedAt)}` : undefined,
       row.confirmedAt ? `Xác nhận ${formatDateTime(row.confirmedAt)}` : undefined]} />
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-sm leading-relaxed">
-      <ToneBadge tone={row.free != null && row.free < 0 ? 'warning' : 'neutral'}>{row.free == null ? 'Chưa có sức chứa'
-        : row.free < 0 ? `Vượt ${Math.abs(row.free)} chỗ trong ngày` : `Còn ${row.free} chỗ trong ngày`}</ToneBadge>
+      <ToneBadge tone={row.free != null && row.free < 0 ? 'warning' : 'neutral'}>Sau khi tính lịch · {remainingCapacityText(row.free)}</ToneBadge>
       {row.needsPrep ? <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={`/w/${ws}/places/${row.placeId}#ban-giao`} state={returnState}>Cần chuẩn bị</Link>
         : arrival && remaining === 0 && <ToneBadge tone="success">Sẵn sàng bàn giao</ToneBadge>}
       {remaining > 0 && <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={`${stay}#kiem-tra-phong`} state={returnState}>
@@ -143,8 +155,11 @@ function ScheduleEntry({ ws, row, anchor, returnState }: { ws: string; row: Sche
     {arrival && row.stage === 'PLANNED' && Boolean(row.blockers?.length) && <ul aria-label="Việc cản bàn giao" className="grid gap-2 border-s-2 border-warning/50 ps-3">
       {row.blockers?.map((blocker) => <li key={blocker.id} className="space-y-1">
         <Link className="record-note inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline"
-          to={`/w/${ws}/work?source=${encodeURIComponent(`PLACE_PREP:${blocker.id}`)}`} state={returnState}>{blocker.reason}</Link>
-        <MetadataList items={[blocker.assigneeName ?? 'Chưa phân công', blocker.dueOn ? `Hạn ${formatDate(blocker.dueOn)}` : undefined]} />
+          to={blocker.workId ? `/w/${ws}/work/${blocker.workId}` : `/w/${ws}/work?source=${encodeURIComponent(`PLACE_PREP:${blocker.id}`)}`}
+          state={returnState}>{blocker.reason}</Link>
+        {(blocker.overdueDays ?? 0) > 0 && <ToneBadge tone="danger" className="ms-2">Quá hạn {blocker.overdueDays} ngày</ToneBadge>}
+        <MetadataList items={[blocker.assigneeName ?? 'Chưa phân công', blocker.dueOn ? `Hạn ${formatDate(blocker.dueOn)}` : 'Chưa có hạn',
+          blocker.updatedAt ? `Cập nhật ${formatDateTime(blocker.updatedAt)}` : undefined]} />
       </li>)}
     </ul>}
   </li>

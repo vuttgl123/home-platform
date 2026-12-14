@@ -2,6 +2,7 @@ package com.home_platform.registry.shift;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,8 +13,11 @@ import com.home_platform.common.web.BadRequestException;
 import com.home_platform.registry.capacity.CapacityService;
 import com.home_platform.registry.checklist.StayChecklistService;
 import com.home_platform.registry.place.PlaceService;
+import com.home_platform.registry.prep.PlacePrepResponse;
 import com.home_platform.registry.prep.PlacePrepService;
+import com.home_platform.registry.shift.HandoverScheduleRepository.PrepWork;
 import com.home_platform.registry.shift.HandoverScheduleRepository.StayMilestones;
+import com.home_platform.registry.support.BusinessDate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,14 +29,16 @@ class HandoverScheduleService {
 	private final CapacityService capacity;
 	private final PlacePrepService preparations;
 	private final StayChecklistService checklists;
+	private final BusinessDate businessDate;
 
 	HandoverScheduleService(HandoverScheduleRepository repository, PlaceService places, CapacityService capacity, PlacePrepService preparations,
-			StayChecklistService checklists) {
+			StayChecklistService checklists, BusinessDate businessDate) {
 		this.repository = repository;
 		this.places = places;
 		this.capacity = capacity;
 		this.preparations = preparations;
 		this.checklists = checklists;
+		this.businessDate = businessDate;
 	}
 
 	@Transactional(readOnly = true)
@@ -45,9 +51,11 @@ class HandoverScheduleService {
 		Map<Long, Integer> capacities = new HashMap<>();
 		stays.forEach(stay -> { if (stay.capacity() != null) capacities.put(stay.placeId(), stay.capacity()); });
 		Map<Long, Map<LocalDate, Integer>> available = this.capacity.remainingByDay(ws, capacities, from, to);
-		var blockers = this.preparations.openConditions(ws, stays.stream().map(StayMilestones::placeId).distinct().toList()).stream()
-			.collect(Collectors.groupingBy(row -> row.placeId(), Collectors.mapping(
-					row -> new ScheduleBlocker(row.id(), row.reason(), row.assigneeName(), row.dueOn()), Collectors.toList())));
+		var prep = this.preparations.openConditions(ws, stays.stream().map(StayMilestones::placeId).distinct().toList());
+		var work = this.repository.workForPreps(ws, prep.stream().map(PlacePrepResponse::id).toList());
+		LocalDate today = this.businessDate.today();
+		var blockers = prep.stream().collect(Collectors.groupingBy(PlacePrepResponse::placeId, Collectors.mapping(
+				row -> blocker(row, work.get(row.id()), today), Collectors.toList())));
 		var missing = this.checklists.pendingCounts(ws, stays.stream().filter(row -> "PLANNED".equals(row.stage()))
 			.map(StayMilestones::stayId).distinct().toList());
 		return stays.stream().map(stay -> {
@@ -64,6 +72,16 @@ class HandoverScheduleService {
 			Long relatedStayId, Integer free, boolean needsPrep, List<ScheduleBlocker> blockers, int checklistRemaining) {
 	}
 
-	record ScheduleBlocker(long id, String reason, String assigneeName, LocalDate dueOn) {
+	private static ScheduleBlocker blocker(PlacePrepResponse prep, PrepWork work, LocalDate today) {
+		LocalDate dueOn = work == null ? prep.dueOn() : work.dueOn();
+		int overdueDays = dueOn == null ? 0 : Math.toIntExact(Math.max(0, ChronoUnit.DAYS.between(dueOn, today)));
+		Instant updatedAt = prep.updatedAt();
+		if (work != null && work.updatedAt().isAfter(updatedAt)) updatedAt = work.updatedAt();
+		return new ScheduleBlocker(prep.id(), prep.reason(), work == null ? prep.assigneeName() : work.assigneeName(), dueOn,
+				work == null ? null : work.id(), updatedAt, overdueDays);
+	}
+
+	record ScheduleBlocker(long id, String reason, String assigneeName, LocalDate dueOn, Long workId,
+			Instant updatedAt, int overdueDays) {
 	}
 }

@@ -1,6 +1,7 @@
 package com.home_platform.registry.cost;
 
 import com.home_platform.common.context.WorkspaceContext;
+import com.home_platform.common.web.CursorRequest;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +25,16 @@ class CostController {
 
 	CostController(CostService service) {
 		this.service = service;
+	}
+
+	/** Đối soát công việc có chi phí và bảo trì chưa liên kết, theo cây địa điểm và kỳ. */
+	@GetMapping("/reconciliation")
+	CostReconciliation reconciliation(WorkspaceContext ctx,
+			@Parameter(description = MONTH) @RequestParam(required = false) String from,
+			@Parameter(description = MONTH) @RequestParam(required = false) String to,
+			@Parameter(description = ROOT) @RequestParam(required = false) Long rootId,
+			@RequestParam(required = false) Long categoryId, CursorRequest page) {
+		return this.service.reconciliation(ctx.workspaceId(), CostPeriod.parse(from, to), rootId, categoryId, page);
 	}
 
 	/** Từng tháng (cần đủ {@code from}, {@code to}) hay từng năm của kỳ. */

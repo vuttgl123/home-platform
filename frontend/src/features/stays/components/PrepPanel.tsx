@@ -6,7 +6,7 @@ import { ToneBadge } from '@/components/data/ToneBadge'
 import { InfoCard } from '@/components/page/InfoCard'
 import { Button } from '@/components/ui/button'
 import { stayPath, useOccupanciesAtPlace } from '@/features/people'
-import { formatDate, formatNumber } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import { scrollAndFollow } from '@/lib/scroll'
 
 import { usePlacePrep } from '../queries'
@@ -31,7 +31,7 @@ export function PrepFlagButton({ ws, place }: { ws: string; place: { id: string;
 }
 
 export function PrepPanel({ ws, placeId, stayId, availability, templateAction, checklistRemaining = 0 }: {
-  ws: string; placeId: string; stayId?: string; availability?: { label: string; count: number | null }; templateAction?: ReactNode; checklistRemaining?: number
+  ws: string; placeId: string; stayId?: string; availability?: { label: string; detail: string }[]; templateAction?: ReactNode; checklistRemaining?: number
 }) {
   const preps = usePlacePrep(ws, placeId, true)
   const upcoming = useOccupanciesAtPlace(ws, placeId, 'UPCOMING', { enabled: !stayId })
@@ -54,9 +54,12 @@ export function PrepPanel({ ws, placeId, stayId, availability, templateAction, c
         : checklistRemaining > 0 ? <ToneBadge tone="warning">Cần kiểm tra phòng</ToneBadge>
           : <ToneBadge tone="success">Sẵn sàng bàn giao</ToneBadge>) : undefined}
     >
-      {availability && <p className="text-sm">{availability.label} · <strong className="font-medium">
-        {availability.count == null ? 'Chưa đặt sức chứa' : `${formatNumber(availability.count)} chỗ`}
-      </strong></p>}
+      {availability && <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3 text-sm">
+        {availability.map(({ label, detail }) => <div key={label} className="min-w-0">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="font-medium tabular-nums">{detail}</dd>
+        </div>)}
+      </dl>}
       {preps.isPending && <p role="status" className="text-sm text-muted-foreground">Đang kiểm tra điều kiện bàn giao…</p>}
       {preps.isError && <p className="text-sm text-muted-foreground">Chưa xác định được trạng thái bàn giao.{' '}
         <Button size="sm" variant="outline" onClick={() => void preps.refetch()}>Thử tải lại</Button></p>}
