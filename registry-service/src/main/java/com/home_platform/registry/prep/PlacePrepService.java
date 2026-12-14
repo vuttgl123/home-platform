@@ -58,6 +58,11 @@ public class PlacePrepService {
 		return this.repository.openAmong(workspaceId, placeIds);
 	}
 
+	@Transactional(readOnly = true)
+	public List<PlacePrepResponse> openConditions(long workspaceId, Collection<Long> placeIds) {
+		return responses(workspaceId, this.repository.openConditions(workspaceId, placeIds));
+	}
+
 	/** Điều kiện của địa điểm; {@code all} là kể cả điều kiện đã xong. */
 	@Transactional(readOnly = true)
 	public List<PlacePrepResponse> list(long workspaceId, long placeId, boolean all) {

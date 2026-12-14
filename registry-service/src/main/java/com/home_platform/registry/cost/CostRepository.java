@@ -32,14 +32,20 @@ public class CostRepository {
 			+ "WHERE i.workspace_id = :workspaceId AND i.deleted_at IS NULL AND i.purchase_price IS NOT NULL "
 			+ "UNION ALL SELECT m.kind, i.id, i.category_id, p.path, p.deleted_at, m.done_on, m.cost "
 			+ "FROM reg_maintenance m JOIN reg_item i ON i.workspace_id = m.workspace_id AND i.id = m.item_id "
-			+ "JOIN reg_place p ON p.workspace_id = i.workspace_id AND p.id = i.place_id "
+			+ "LEFT JOIN reg_work_cost c ON c.workspace_id = m.workspace_id AND c.maintenance_id = m.id "
+			+ "JOIN reg_place p ON p.workspace_id = i.workspace_id AND p.id = COALESCE(c.place_id, i.place_id) "
 			+ "WHERE m.workspace_id = :workspaceId AND m.deleted_at IS NULL AND i.deleted_at IS NULL "
-			+ "AND m.cost IS NOT NULL) s ";
+			+ "AND m.cost IS NOT NULL "
+			+ "UNION ALL SELECT 'OPERATION', NULL, NULL, p.path, p.deleted_at, c.spent_on, c.actual "
+			+ "FROM reg_work_cost c JOIN reg_place p ON p.workspace_id = c.workspace_id AND p.id = c.place_id "
+			+ "JOIN reg_work_item w ON w.workspace_id = c.workspace_id AND w.id = c.work_id AND w.deleted_at IS NULL "
+			+ "WHERE c.workspace_id = :workspaceId AND c.maintenance_id IS NULL AND c.actual IS NOT NULL) s ";
 
 	/** Ba cột tổng; không có dòng nào thì {@code NULL}, đọc ra 0. */
 	private static final String SUMS = "SUM(CASE WHEN s.kind = 'PURCHASE' THEN s.amount ELSE 0 END) AS purchase, "
 			+ "SUM(CASE WHEN s.kind = 'REPAIR' THEN s.amount ELSE 0 END) AS repair, "
-			+ "SUM(CASE WHEN s.kind = 'SERVICE' THEN s.amount ELSE 0 END) AS service";
+			+ "SUM(CASE WHEN s.kind = 'SERVICE' THEN s.amount ELSE 0 END) AS service, "
+			+ "SUM(CASE WHEN s.kind = 'OPERATION' THEN s.amount ELSE 0 END) AS operation";
 
 	private final JdbcClient jdbc;
 
@@ -75,7 +81,7 @@ public class CostRepository {
 	List<CostItemRow> topItems(long workspaceId, CostFilter filter, int limit) {
 		Map<Long, CostAmounts> found = new HashMap<>();
 		List<Long> ids = select("s.item_id, " + SUMS, workspaceId, filter,
-				" GROUP BY s.item_id HAVING SUM(s.amount) > 0 ORDER BY SUM(s.amount) DESC, s.item_id LIMIT " + limit)
+				" AND s.item_id IS NOT NULL GROUP BY s.item_id HAVING SUM(s.amount) > 0 ORDER BY SUM(s.amount) DESC, s.item_id LIMIT " + limit)
 			.query((rs, rowNum) -> {
 				found.put(rs.getLong("item_id"), amounts(rs));
 				return rs.getLong("item_id");
@@ -115,7 +121,7 @@ public class CostRepository {
 				CostAmounts amounts = sums.get(rs.getLong("id"));
 				return new CostPlaceRow(rs.getLong("id"), rs.getString("code"), rs.getString("name"),
 						rs.getString("type_name"), rs.getBoolean("has_children"), amounts.purchase(), amounts.repair(),
-						amounts.service(), amounts.total());
+						amounts.service(), amounts.operation(), amounts.total());
 			})
 			.list();
 	}
@@ -177,7 +183,7 @@ public class CostRepository {
 	}
 
 	private static CostAmounts amounts(ResultSet rs) throws SQLException {
-		return CostAmounts.of(rs.getLong("purchase"), rs.getLong("repair"), rs.getLong("service"));
+		return CostAmounts.of(rs.getLong("purchase"), rs.getLong("repair"), rs.getLong("service"), rs.getLong("operation"));
 	}
 
 	/** Ngày của khoản chi đầu tiên và cuối cùng. */

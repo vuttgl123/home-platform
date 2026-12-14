@@ -3,12 +3,13 @@ import type { PlaceRef } from '@/features/places'
 
 type S = RegistrySchemas
 type Amount = 'purchase' | 'repair' | 'service' | 'total'
+type Operation = { operation?: string | null }
 
 /** Tiền đã chi chia ba loại và tổng; số tiền là chuỗi chữ số (đồng). Backend cộng, giao diện không tự cộng tiền. */
-export type CostAmounts = Present<S['CostAmounts'], Amount>
+export type CostAmounts = Omit<Present<S['CostAmounts'], Amount>, 'operation'> & Operation
 
 /** Chi phí của một tháng (`yyyy-MM`) hay một năm (`yyyy`). */
-export type CostBucket = Present<S['CostBucket'], 'period' | Amount>
+export type CostBucket = Omit<Present<S['CostBucket'], 'period' | Amount>, 'operation'> & Operation
 
 /**
  * Chi phí theo thời gian, cũ trước, đủ cả kỳ 0 ₫. `undated` là tiền mua không rõ ngày: chỉ nằm trong `totals` khi
@@ -20,7 +21,7 @@ export type CostTimeline = {
   undated: Present<S['UndatedPurchases'], 'items' | 'amount'>
 }
 
-export type CostPlaceRow = Present<S['CostPlaceRow'], 'placeId' | 'name' | 'hasChildren' | Amount>
+export type CostPlaceRow = Omit<Present<S['CostPlaceRow'], 'placeId' | 'name' | 'hasChildren' | Amount>, 'operation'> & Operation
 
 /**
  * Chi phí của các địa điểm ngay bên trong nơi đang xem, nhiều nhất trước; chỉ nơi có khoản chi.

@@ -31,7 +31,7 @@ export function ThemeMenu() {
           <SunMoonIcon aria-hidden="true" />
         </DropdownMenuTrigger>
       </WithTooltip>
-      <DropdownMenuContent align="end" side="top" className="min-w-40">
+      <DropdownMenuContent align="end" side="top" className="min-w-40" aria-label="Giao diện">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Giao diện</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={mode} onValueChange={(value) => setMode(value as ThemeMode)}>

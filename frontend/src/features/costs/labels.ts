@@ -14,8 +14,10 @@ export const COST_KINDS: { kind: CostKind; label: string; tone: Tone }[] = [
   { kind: 'service', label: 'Bảo trì', tone: 'info' },
 ]
 
+export const WORK_COST_KIND = { kind: 'operation', label: 'Xử lý công việc', tone: 'violet' } as const
+
 /** Chỉ chỗ ghi tiền, cho những nơi chưa có khoản chi nào. */
-export const HOW_TO_RECORD_COSTS = 'Thêm giá mua khi sửa một món đồ, hay chi phí khi ghi bảo trì.'
+export const HOW_TO_RECORD_COSTS = 'Ghi giá mua trên món đồ, tiền bảo trì hoặc chi phí xử lý trên hồ sơ việc.'
 
 /** Kỳ đang xem, viết giữa câu: "12 tháng gần nhất", "năm 2025", "mọi lúc". */
 export function choiceLabel(period: CostPeriodChoice): string {

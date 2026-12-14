@@ -50,16 +50,21 @@ function Camera({ onScan }: { onScan: (value: string) => void }) {
   </div>
 }
 
-export function LabelLookup({ ws, kind, value, onChange, initialCode = '', startCamera = false, onBusy, onCodeChange }: {
+export function LabelLookup({ ws, kind, value, onChange, initialCode = '', startCamera = false, onBusy, onCodeChange, offlineMatch }: {
   ws: string; kind: LabelKind; value?: Label | null; onChange: (label: Label | null, scanned: boolean) => void; initialCode?: string
-  startCamera?: boolean; onBusy?: (busy: boolean) => void; onCodeChange?: (code: string) => void
+  startCamera?: boolean; onBusy?: (busy: boolean) => void; onCodeChange?: (code: string) => void; offlineMatch?: (code: string) => Label | undefined
 }) {
   const [text, setText] = useState(initialCode)
   const [camera, setCamera] = useState(startCamera)
-  const lookup = useMutation({ mutationFn: ({ code, scanned }: { code: string; scanned: boolean }) => {
+  const lookup = useMutation({ networkMode: 'always', mutationFn: async ({ code, scanned }: { code: string; scanned: boolean }) => {
     const label = readLabel(code, ws, kind)
     if (label.kind !== kind) throw new Error(kind === 'PLACE' ? 'Hãy quét tem địa điểm.' : 'Hãy quét tem món đồ.')
-    return identifyLabel(ws, label.kind, label.code).then((found) => ({ found, scanned }))
+    if (!navigator.onLine && offlineMatch) {
+      const found = offlineMatch(label.code)
+      if (!found) throw new Error('Mã này không có trong danh sách dự kiến đã tải. Bạn có thể ghi quan sát chưa xác minh.')
+      return { found, scanned }
+    }
+    return { found: await identifyLabel(ws, label.kind, label.code), scanned }
   }, onSuccess: ({ found, scanned }) => onChange(found, scanned), onSettled: () => onBusy?.(false) })
   function search(code: string, scanned: boolean) {
     if (!code.trim() || lookup.isPending) return

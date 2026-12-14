@@ -88,7 +88,7 @@ export interface components {
         AttachmentResponse: {
             id?: string;
             /** @enum {string} */
-            ownerType?: "PLACE" | "PERSON" | "ITEM" | "OBSERVATION" | "HANDOVER_LINE";
+            ownerType?: "PLACE" | "PERSON" | "ITEM" | "OBSERVATION" | "HANDOVER_LINE" | "WORK_COST";
             ownerId?: string;
             fileId?: string;
             caption?: string;
@@ -113,7 +113,7 @@ export interface components {
         };
         OrderRequest: {
             /** @enum {string} */
-            ownerType: "PLACE" | "PERSON" | "ITEM" | "OBSERVATION" | "HANDOVER_LINE";
+            ownerType: "PLACE" | "PERSON" | "ITEM" | "OBSERVATION" | "HANDOVER_LINE" | "WORK_COST";
             ownerId: string;
             attachmentIds: string[];
         };
@@ -142,7 +142,7 @@ export interface operations {
     list: {
         parameters: {
             query: {
-                ownerType: "PLACE" | "PERSON" | "ITEM" | "OBSERVATION" | "HANDOVER_LINE";
+                ownerType: "PLACE" | "PERSON" | "ITEM" | "OBSERVATION" | "HANDOVER_LINE" | "WORK_COST";
                 ownerId: string;
             };
             header: {
@@ -179,7 +179,7 @@ export interface operations {
     upload: {
         parameters: {
             query: {
-                ownerType: "PLACE" | "PERSON" | "ITEM" | "OBSERVATION" | "HANDOVER_LINE";
+                ownerType: "PLACE" | "PERSON" | "ITEM" | "OBSERVATION" | "HANDOVER_LINE" | "WORK_COST";
                 ownerId: string;
                 caption?: string;
             };

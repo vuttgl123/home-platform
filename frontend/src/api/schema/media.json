@@ -22,7 +22,8 @@
                 "PERSON",
                 "ITEM",
                 "OBSERVATION",
-                "HANDOVER_LINE"
+                "HANDOVER_LINE",
+                "WORK_COST"
               ]
             }
           },
@@ -96,7 +97,8 @@
                 "PERSON",
                 "ITEM",
                 "OBSERVATION",
-                "HANDOVER_LINE"
+                "HANDOVER_LINE",
+                "WORK_COST"
               ]
             }
           },
@@ -471,7 +473,8 @@
               "PERSON",
               "ITEM",
               "OBSERVATION",
-              "HANDOVER_LINE"
+              "HANDOVER_LINE",
+              "WORK_COST"
             ]
           },
           "ownerId": {
@@ -539,7 +542,8 @@
               "PERSON",
               "ITEM",
               "OBSERVATION",
-              "HANDOVER_LINE"
+              "HANDOVER_LINE",
+              "WORK_COST"
             ]
           },
           "ownerId": {

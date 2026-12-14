@@ -20,7 +20,8 @@ class RegistrySchemaIT extends AbstractSchemaIT {
 				"reg_handover", "reg_handover_line", "reg_handover_revision", "reg_inventory", "reg_inventory_decision", "reg_inventory_expected",
 				"reg_inventory_observation", "reg_inventory_room", "reg_item", "reg_item_category", "reg_maintenance", "reg_occupancy",
 				"reg_ownership", "reg_person", "reg_place", "reg_place_address", "reg_place_prep", "reg_place_type",
-				"reg_shift_handoff", "reg_shift_handoff_note", "reg_stay_document", "reg_stay_event", "reg_todo_seen", "reg_work_event", "reg_work_item",
+				"reg_room_checklist_template", "reg_shift_handoff", "reg_shift_handoff_note", "reg_stay_checklist",
+				"reg_stay_document", "reg_stay_event", "reg_todo_seen", "reg_work_cost", "reg_work_event", "reg_work_item",
 				"reg_work_responsibility", "reg_work_scope");
 	}
 

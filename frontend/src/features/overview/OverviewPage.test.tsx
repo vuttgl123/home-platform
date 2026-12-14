@@ -340,7 +340,7 @@ test('noSpendingExplainsHowToStart', async () => {
   const costs = within((await main()).getByRole('region', { name: 'Chi phí 12 tháng qua' }))
 
   expect(
-    costs.getByText('Chưa có khoản chi nào trong 12 tháng qua. Thêm giá mua khi sửa một món đồ, hay chi phí khi ghi bảo trì.'),
+    costs.getByText('Chưa có khoản chi nào trong 12 tháng qua. Ghi giá mua trên món đồ, tiền bảo trì hoặc chi phí xử lý trên hồ sơ việc.'),
   ).toBeInTheDocument()
 })
 

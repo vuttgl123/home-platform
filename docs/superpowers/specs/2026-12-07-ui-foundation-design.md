@@ -98,6 +98,11 @@ DANH SÁCH                                        BẢN GHI
 - Giới hạn bề rộng đoạn ghi chú dài và cho phép xuống dòng với tên dài, mã hồ sơ và nhãn trạng thái. Chữ phụ vẫn cần tương phản tối thiểu 4,5:1 ở cỡ thông thường. [WCAG 2.2 · Tương phản tối thiểu](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
 - Kiểm tra ở bề rộng 320 CSS px và với thiết lập giãn chữ do người đọc chọn. Những trang theo dạng danh sách phải đọc và thao tác được khi chữ xuống dòng, kể cả khi dòng cao 1,5 lần, khoảng cách sau đoạn là 2 lần, giãn ký tự 0,12 lần và giãn từ 0,16 lần cỡ chữ. [WCAG 2.2 · Dàn lại nội dung](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) · [WCAG 2.2 · Giãn chữ](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html)
 
+### Menu và chuyển động
+
+- Dùng cùng nền, độ rộng theo nội dung, hàng biểu tượng, khoảng cách và trạng thái lấy tiêu điểm cho menu thao tác, menu chọn không gian và menu chọn giao diện. Cho tên dài xuống dòng trong menu. Nhóm thao tác có hệ quả lớn nằm thành nhóm riêng, dấu chọn nằm cùng một phía.
+- Menu xuất hiện bằng chuyển động ngắn theo hướng mở và mờ dần. Giữ thao tác bàn phím và trả tiêu điểm về nút mở khi đóng. Với `prefers-reduced-motion`, menu, hộp thoại và bảng trượt xuất hiện ngay.
+
 ## 6. Kiểm thử
 
 - Mẫu mới có test riêng cho hành vi (không test lớp CSS): `DataTable`, `CursorListView`, `FilterBar` (cả khổ điện thoại), `DialogForm`, `ConfirmDialog`, `UrlTabs`, `ActionMenu`.

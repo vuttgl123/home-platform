@@ -1,2 +1,6 @@
 export { ShiftPage } from './ShiftPage'
-export { HandoverSchedulePage } from './HandoverSchedulePage'
+export { PlaceTimeline } from './PlaceTimeline'
+
+export async function loadHandoverSchedule() {
+  return { Component: (await import('./HandoverSchedulePage')).HandoverSchedulePage }
+}

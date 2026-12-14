@@ -16,6 +16,7 @@ import { COST_KINDS, useItemCosts } from '@/features/costs'
 import type { ItemDetail } from '@/features/items'
 import { formatDate } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
+import { useOperationAnchor } from '@/lib/operation-navigation'
 
 import { MAINTENANCE_KIND_LABEL, MAINTENANCE_KIND_TONE } from '../labels'
 import { undoDeleteMaintenance, useDeleteMaintenance, useMaintenance } from '../queries'
@@ -25,6 +26,7 @@ import { MaintenanceDialog } from './MaintenanceDialog'
 /** Tab "Bảo trì" của một món: nhật ký sửa chữa, bảo trì, mới làm trước (spec Đợt 8, mục 4.3). */
 export function MaintenanceTab({ ws, item }: { ws: string; item: ItemDetail }) {
   const log = useMaintenance(ws, item.id)
+  useOperationAnchor(log.items)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<MaintenanceEntry | null>(null)
 
@@ -82,7 +84,7 @@ function EntryRow({ ws, entry, onEdit }: { ws: string; entry: MaintenanceEntry; 
   }
 
   return (
-    <li className="flex items-start gap-3 px-4 py-3">
+    <li id={`maintenance-${entry.id}`} className="flex scroll-mt-20 items-start gap-3 px-4 py-3 target:bg-accent/60">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="tabular-nums text-muted-foreground">{formatDate(entry.doneOn)}</span>

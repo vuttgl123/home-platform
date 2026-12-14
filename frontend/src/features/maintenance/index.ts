@@ -1,3 +1,3 @@
 export { MaintenanceTab } from './components/MaintenanceTab'
-export { maintenanceKeys } from './queries'
+export { maintenanceKeys, useMaintenance } from './queries'
 export type { MaintenanceEntry, MaintenanceKind } from './types'
