@@ -91,6 +91,13 @@ DANH SÁCH                                        BẢN GHI
 8. **Chữ tiếng Việt ở mọi chỗ đọc được**, kể cả tên nút cho công cụ đọc màn hình ("Đóng" thay "Close").
 9. Thêm đồ từ trang Đồ đạc, thêm địa điểm từ trang Địa điểm: form có ô chọn nơi đặt. Địa điểm không chọn nơi thì ở cấp cao nhất.
 
+### Quy tắc trình bày chữ
+
+- Mỗi trang có một tiêu đề chính. Dùng tiêu đề cấp tiếp theo cho các nhóm nghiệp vụ và tên hồ sơ bên trong nhóm. Áp dụng chung `page-title`, `section-title` và `record-title` để kích thước và độ đậm thể hiện đúng cấp của thông tin. [WCAG 2.2 · Tiêu đề và nhãn](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html)
+- Canh đầu dòng cho nội dung tiếng Việt. Đặt tên hồ sơ trước, nhóm trạng thái, ngày và người phụ trách theo vai trò, rồi đặt ghi chú và thao tác ở các dòng riêng. Dùng `MetadataList` cho dữ kiện ngắn và `InfoList` cho cặp nhãn–giá trị. Dùng số cùng độ rộng ở các thẻ số liệu và dữ kiện cần so sánh.
+- Giới hạn bề rộng đoạn ghi chú dài và cho phép xuống dòng với tên dài, mã hồ sơ và nhãn trạng thái. Chữ phụ vẫn cần tương phản tối thiểu 4,5:1 ở cỡ thông thường. [WCAG 2.2 · Tương phản tối thiểu](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+- Kiểm tra ở bề rộng 320 CSS px và với thiết lập giãn chữ do người đọc chọn. Những trang theo dạng danh sách phải đọc và thao tác được khi chữ xuống dòng, kể cả khi dòng cao 1,5 lần, khoảng cách sau đoạn là 2 lần, giãn ký tự 0,12 lần và giãn từ 0,16 lần cỡ chữ. [WCAG 2.2 · Dàn lại nội dung](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) · [WCAG 2.2 · Giãn chữ](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html)
+
 ## 6. Kiểm thử
 
 - Mẫu mới có test riêng cho hành vi (không test lớp CSS): `DataTable`, `CursorListView`, `FilterBar` (cả khổ điện thoại), `DialogForm`, `ConfirmDialog`, `UrlTabs`, `ActionMenu`.

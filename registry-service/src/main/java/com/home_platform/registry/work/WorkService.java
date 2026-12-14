@@ -94,8 +94,8 @@ public class WorkService {
 		List<WorkItem> selected = rows.stream()
 			.filter(inStatus)
 			.filter(row -> filter.status() == null || row.status() == filter.status())
-			.filter(row -> filter.person() == null || Objects.equals(row.assigneeId(), filter.person())
-					|| Objects.equals(row.coordinatorId(), filter.person()) || Objects.equals(row.proposedAssigneeId(), filter.person()))
+			.filter(row -> matchesPerson(row, filter.person(), filter.role()))
+			.filter(row -> filter.focus() == null || filter.focus().includes(row, today))
 			.filter(row -> filter.source() == null || matchesSource(row, filter.source()))
 			.filter(row -> !filter.attention() || WorkView.of(row, Map.of(), today, this.calendar.zone(), null).needsAttention())
 			.filter(row -> filter.shiftOn() == null || inShift(row, filter.shiftOn()))
@@ -108,13 +108,76 @@ public class WorkService {
 			.map(row -> WorkView.of(row, peopleById, today, this.calendar.zone(), visibleSubjects.get(row.id())));
 	}
 
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	Summary summary(WorkspaceContext ctx, Long placeId) {
+		this.repository.lockScope(ctx.workspaceId());
+		LocalDate today = this.calendar.today();
+		List<WorkItem> rows = this.projection.collect(ctx, today).stream().filter(row -> row.status().active()).toList();
+		if (placeId != null) {
+			String root = this.places.get(ctx.workspaceId(), placeId).path();
+			Map<Long, WorkSourceRepository.Subject> scoped = subjects(ctx.workspaceId(), rows);
+			rows = rows.stream().filter(row -> matches(row, scoped.get(row.id()), root, "")).toList();
+		}
+		return new Summary(count(rows, Focus.BLOCKING, today), count(rows, Focus.OVERDUE, today),
+				count(rows, Focus.PENDING, today), count(rows, Focus.UNASSIGNED, today), today);
+	}
+
+	private static int count(List<WorkItem> rows, Focus focus, LocalDate today) {
+		return Math.toIntExact(rows.stream().filter(row -> focus.includes(row, today)).count());
+	}
+
+	private static boolean matchesPerson(WorkItem row, Long person, Role role) {
+		if (person == null) return true;
+		return switch (role == null ? Role.ANY : role) {
+			case ANY -> Objects.equals(row.assigneeId(), person) || Objects.equals(row.coordinatorId(), person)
+				|| Objects.equals(row.proposedAssigneeId(), person);
+			case ASSIGNEE -> Objects.equals(row.assigneeId(), person);
+			case PROPOSED -> Objects.equals(row.proposedAssigneeId(), person);
+			case COORDINATOR -> Objects.equals(row.coordinatorId(), person);
+		};
+	}
+
 	private static boolean matchesSource(WorkItem row, String source) {
 		return source.equals(row.sourceKey()) || row.sourceKey() != null && row.sourceKey().startsWith(source + ":")
 				|| row.blockingPrepId() != null && ("PLACE_PREP".equals(source) || source.equals("PLACE_PREP:" + row.blockingPrepId()));
 	}
 
 	record Filter(WorkStatus status, Long person, String source, Long placeId, String q, LocalDate shiftOn,
-			boolean attention, boolean includeClosed, boolean closedOnly) {
+			boolean attention, boolean includeClosed, boolean closedOnly, Role role, Focus focus) {
+	}
+
+	public enum Role { ANY, ASSIGNEE, PROPOSED, COORDINATOR }
+
+	public enum Focus {
+		BLOCKING, OVERDUE, PENDING, UNASSIGNED;
+
+		boolean includes(WorkItem row, LocalDate today) {
+			return row.status().active() && switch (this) {
+				case BLOCKING -> row.blocksHandover();
+				case OVERDUE -> row.dueOn().isBefore(today);
+				case PENDING -> row.proposedAssigneeId() != null;
+				case UNASSIGNED -> row.assigneeId() == null;
+			};
+		}
+	}
+
+	public record Summary(int blocking, int overdue, int pending, int unassigned, LocalDate onDate) {
+	}
+
+	/** Current work to include in a handoff, using the same scope and priority as the live queue. */
+	@Transactional
+	public List<WorkView> shiftSnapshot(WorkspaceContext ctx, LocalDate day, Long placeId) {
+		long ws = ctx.workspaceId();
+		this.repository.lockScope(ws);
+		LocalDate today = this.calendar.today();
+		String root = placeId == null ? null : this.places.get(ws, placeId).path();
+		List<WorkItem> candidates = this.projection.collect(ctx, today).stream()
+			.filter(row -> inShift(row, day)).sorted(Comparator.comparingInt((WorkItem row) -> priority(row, today)).thenComparing(ORDER))
+			.toList();
+		Map<Long, WorkSourceRepository.Subject> context = subjects(ws, candidates);
+		List<WorkItem> selected = candidates.stream().filter(row -> matches(row, context.get(row.id()), root, "")).toList();
+		Map<Long, String> assigned = names(ws, selected);
+		return selected.stream().map(row -> WorkView.of(row, assigned, today, this.calendar.zone(), context.get(row.id()))).toList();
 	}
 
 	private static int priority(WorkItem item, LocalDate today) {

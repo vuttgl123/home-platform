@@ -50,6 +50,8 @@ public class HandoverService {
 
 	private final HandoverLineRepository lines;
 
+	private final HandoverRevisionRepository revisions;
+
 	private final StayService stays;
 
 	private final OccupancyService occupancies;
@@ -68,9 +70,10 @@ public class HandoverService {
 
 	HandoverService(HandoverRepository handovers, HandoverLineRepository lines, StayService stays,
 			OccupancyService occupancies, ItemService items, PersonService people, HandoverMapper mapper,
-			PlacePrepService preps, BusinessDate businessDate, Clock clock) {
+			PlacePrepService preps, BusinessDate businessDate, Clock clock, HandoverRevisionRepository revisions) {
 		this.handovers = handovers;
 		this.lines = lines;
+		this.revisions = revisions;
 		this.stays = stays;
 		this.occupancies = occupancies;
 		this.items = items;
@@ -156,6 +159,7 @@ public class HandoverService {
 		}
 		List<HandoverLine> existing = this.lines.ofHandovers(workspaceId, List.of(id));
 		Map<String, Object> before = snapshot(current, existing);
+		this.revisions.archive(workspaceId, this.mapper.toResponses(workspaceId, List.of(current), existing).getFirst());
 		Handover saved = this.handovers.update(ctx, current.withVersion(request.version())
 			.withHandedOn((request.handedOn() != null) ? request.handedOn() : current.handedOn())
 			.withHandedTime((request.handedTime() != null) ? time(request.handedTime()) : current.handedTime())
@@ -191,6 +195,18 @@ public class HandoverService {
 		return this.mapper
 			.toResponses(workspaceId, List.of(saved), this.lines.ofHandovers(workspaceId, List.of(id)))
 			.getFirst();
+	}
+
+	@Transactional(readOnly = true)
+	public HandoverResponse printVersion(long ws, long occupancy, long handoverId, int version) {
+		Handover handover = this.handovers.findById(ws, handoverId)
+			.filter(row -> row.occupancyId() == occupancy && row.status() == HandoverStatus.CONFIRMED)
+			.orElseThrow(() -> NotFoundException.of("Confirmed handover", handoverId));
+		if (handover.version() != version) {
+			return this.revisions.find(ws, handoverId, version)
+				.orElseThrow(() -> new NotFoundException("Handover print version was not archived"));
+		}
+		return this.mapper.toResponses(ws, List.of(handover), this.lines.ofHandovers(ws, List.of(handoverId))).getFirst();
 	}
 
 	/**

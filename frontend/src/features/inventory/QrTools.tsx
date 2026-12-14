@@ -50,9 +50,9 @@ function Camera({ onScan }: { onScan: (value: string) => void }) {
   </div>
 }
 
-export function LabelLookup({ ws, kind, value, onChange, initialCode = '', startCamera = false, onBusy }: {
+export function LabelLookup({ ws, kind, value, onChange, initialCode = '', startCamera = false, onBusy, onCodeChange }: {
   ws: string; kind: LabelKind; value?: Label | null; onChange: (label: Label | null, scanned: boolean) => void; initialCode?: string
-  startCamera?: boolean; onBusy?: (busy: boolean) => void
+  startCamera?: boolean; onBusy?: (busy: boolean) => void; onCodeChange?: (code: string) => void
 }) {
   const [text, setText] = useState(initialCode)
   const [camera, setCamera] = useState(startCamera)
@@ -65,6 +65,7 @@ export function LabelLookup({ ws, kind, value, onChange, initialCode = '', start
     if (!code.trim() || lookup.isPending) return
     setCamera(false)
     setText(code)
+    onCodeChange?.(code)
     onChange(null, false)
     onBusy?.(true)
     lookup.mutate({ code, scanned })
@@ -73,7 +74,7 @@ export function LabelLookup({ ws, kind, value, onChange, initialCode = '', start
   return <div className="space-y-2">
     {camera && <Camera onScan={(code) => search(code, true)} />}
     <TextField label={kind === 'PLACE' ? 'Mã địa điểm hoặc tem QR' : 'Mã món đồ hoặc tem QR'} value={text} disabled={lookup.isPending}
-      onChange={(event) => { setText(event.target.value); lookup.reset(); if (value) onChange(null, false) }}
+      onChange={(event) => { setText(event.target.value); onCodeChange?.(event.target.value); lookup.reset(); if (value) onChange(null, false) }}
       onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); search(text, false) } }} />
     <div className="flex flex-wrap gap-2">
       <Button type="button" variant="outline" onClick={() => search(text, false)} disabled={!text.trim() || lookup.isPending}>Tra mã</Button>

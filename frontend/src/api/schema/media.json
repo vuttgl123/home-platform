@@ -20,7 +20,9 @@
               "enum": [
                 "PLACE",
                 "PERSON",
-                "ITEM"
+                "ITEM",
+                "OBSERVATION",
+                "HANDOVER_LINE"
               ]
             }
           },
@@ -92,7 +94,9 @@
               "enum": [
                 "PLACE",
                 "PERSON",
-                "ITEM"
+                "ITEM",
+                "OBSERVATION",
+                "HANDOVER_LINE"
               ]
             }
           },
@@ -465,7 +469,9 @@
             "enum": [
               "PLACE",
               "PERSON",
-              "ITEM"
+              "ITEM",
+              "OBSERVATION",
+              "HANDOVER_LINE"
             ]
           },
           "ownerId": {
@@ -531,7 +537,9 @@
             "enum": [
               "PLACE",
               "PERSON",
-              "ITEM"
+              "ITEM",
+              "OBSERVATION",
+              "HANDOVER_LINE"
             ]
           },
           "ownerId": {

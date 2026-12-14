@@ -2,6 +2,7 @@ import {
   ActivityIcon,
   BedDoubleIcon,
   Building2Icon,
+  CalendarDaysIcon,
   FileUpIcon,
   LayoutDashboardIcon,
   ListChecksIcon,
@@ -25,6 +26,7 @@ const DAILY: Destination[] = [
   { path: 'items', label: 'Đồ đạc', icon: PackageIcon },
   { path: 'costs', label: 'Chi phí', icon: WalletIcon },
   { path: 'vacancies', label: 'Chỗ trống', icon: BedDoubleIcon },
+  { path: 'stays/calendar', label: 'Lịch bàn giao', icon: CalendarDaysIcon },
   { path: 'inventories', label: 'Kiểm kê', icon: ScanLineIcon },
 ]
 

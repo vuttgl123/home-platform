@@ -1,11 +1,13 @@
 import { useState } from 'react'
 
+import { ButtonLink } from '@/components/common/ButtonLink'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ToneBadge } from '@/components/data/ToneBadge'
 import { ConfirmDialog } from '@/components/form/ConfirmDialog'
 import { InfoCard, InfoList } from '@/components/page/InfoCard'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
+import { EvidenceButton } from '@/features/media'
 import { formatDate, formatDateTime } from '@/lib/format'
 
 import { HANDOVER_KIND_LABEL, OUTCOME_LABEL, OUTCOME_TONE } from '../labels'
@@ -41,9 +43,10 @@ export function HandoverCard({ ws, stay, handover }: { ws: string; stay: Stay; h
             </Button>
           </span>
         ) : (
-          <Button size="sm" variant="outline" onClick={() => setDialog('correct')}>
-            Đính chính
-          </Button>
+          <span className="flex flex-wrap gap-2">
+            <ButtonLink size="sm" variant="outline" to={`/w/${ws}/stays/${stay.id}/handovers/${handover.id}/print/${handover.version}`}>Xem bản in</ButtonLink>
+            <Button size="sm" variant="outline" onClick={() => setDialog('correct')}>Đính chính</Button>
+          </span>
         )
       }
     >
@@ -111,6 +114,8 @@ function LinesTable({ ws, handover }: { ws: string; handover: Handover }) {
         ]
       : []),
     { header: 'Tình trạng, ghi chú', cell: (line) => [line.condition, line.note].filter(Boolean).join(' · ') },
+    ...(confirmed ? [{ header: 'Bằng chứng', cell: (line: HandoverLine) =>
+      <EvidenceButton ws={ws} owner={{ type: 'HANDOVER_LINE', id: line.id }} title={line.label} /> }] : []),
     ...(checkOut && confirmed ? [{ header: 'Theo dõi', cell: (line: HandoverLine) => <FollowCell ws={ws} line={line} /> }] : []),
   ]
   return <DataTable label={`Các mục của ${HANDOVER_KIND_LABEL[handover.kind].toLowerCase()}`} columns={columns} rows={handover.lines} />

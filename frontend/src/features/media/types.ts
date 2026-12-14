@@ -3,7 +3,7 @@ import type { MediaSchemas, Present } from '@/api'
 type S = MediaSchemas
 
 /** Bản ghi có ảnh: địa điểm, người hay món đồ. */
-export type OwnerType = 'PLACE' | 'PERSON' | 'ITEM'
+export type OwnerType = 'PLACE' | 'PERSON' | 'ITEM' | 'OBSERVATION' | 'HANDOVER_LINE'
 
 /** Bản ghi đang xem ảnh. */
 export type PhotoOwner = { type: OwnerType; id: string }

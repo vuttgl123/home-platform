@@ -32,12 +32,12 @@ export function RecordHeader({
         <div className="flex min-w-0 flex-1 basis-48 items-center gap-4">
           {media}
           <div className="flex min-w-0 flex-col gap-1.5">
-            <h1 className="text-2xl font-semibold tracking-tight break-words">{title}</h1>
-            <dl className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
+            <h1 className="page-title">{title}</h1>
+            <dl className="supporting-text flex flex-wrap items-baseline gap-x-4 gap-y-1">
               {facts
                 .filter((fact) => fact.value != null && fact.value !== '')
                 .map((fact) => (
-                  <div key={fact.label} className="flex items-center">
+                  <div key={fact.label} className="min-w-0">
                     <dt className="sr-only">{fact.label}</dt>
                     <dd>{fact.value}</dd>
                   </div>
@@ -45,7 +45,7 @@ export function RecordHeader({
             </dl>
           </div>
         </div>
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+        {actions && <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {children}
     </header>

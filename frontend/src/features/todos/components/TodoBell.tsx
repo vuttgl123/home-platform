@@ -60,7 +60,7 @@ export function TodoBell({ ws }: { ws: string }) {
         ) : (
           <ul className="flex max-h-96 flex-col divide-y overflow-y-auto">
             {shown.map((todo) => (
-              <TodoRow key={todo.id} ws={ws} todo={todo} showNew onOpen={() => setOpen(false)} />
+              <TodoRow key={todo.id} ws={ws} todo={todo} showNew showWorkLink onOpen={() => setOpen(false)} />
             ))}
           </ul>
         )}

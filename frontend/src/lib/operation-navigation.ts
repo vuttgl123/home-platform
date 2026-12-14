@@ -15,6 +15,13 @@ export function useOperationReturn(workspace: string, fallback: string) {
   return { href: shift || path === root ? value : fallback, shift }
 }
 
+export function useScheduleReturn(workspace: string) {
+  const { state } = useLocation()
+  const value: unknown = state?.operationFrom
+  const path = `/w/${workspace}/stays/calendar`
+  return typeof value === 'string' && value.split(/[?#]/, 1)[0] === path ? value : undefined
+}
+
 export function useOperationAnchor(rows: readonly unknown[]) {
   const { hash, key } = useLocation()
   const followed = useRef<string | undefined>(undefined)
@@ -24,6 +31,7 @@ export function useOperationAnchor(rows: readonly unknown[]) {
     if (target) {
       followed.current = key
       target.scrollIntoView({ block: 'nearest' })
+      target.querySelector<HTMLElement>('a[href], button:not(:disabled)')?.focus({ preventScroll: true })
     }
   }, [hash, key, rows])
 }

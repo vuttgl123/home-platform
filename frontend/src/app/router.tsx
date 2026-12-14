@@ -5,14 +5,14 @@ import { CatalogPage } from '@/features/catalog'
 import { CostsPage } from '@/features/costs'
 import { InventoryDetailPage, InventoryListPage, LabelsPage, ScanPage } from '@/features/inventory'
 import { ItemPage, ItemsPage, PersonItemsTab, PlaceItemsTab, type ItemTabSlots } from '@/features/items'
-import { ShiftPage } from '@/features/operations'
+import { HandoverSchedulePage, ShiftPage } from '@/features/operations'
 import { MaintenanceTab } from '@/features/maintenance'
 import { PeoplePage, PersonPage, PlaceOccupantsTab, type PersonTabSlots, type PlanStaySlot } from '@/features/people'
 import { PersonOwnershipsTab, PlaceOwnersTab } from '@/features/ownership'
 import { PlacePage, PlacesPage, type PlacePrepSlots, type PlaceTabSlots } from '@/features/places'
 import { PlacePrintPage } from '@/features/print'
 import { ImportPage } from '@/features/imports'
-import { PlanStayButton, PrepFlagButton, PrepPanel, StayPage } from '@/features/stays'
+import { HandoverPrintPage, PlanStayButton, PrepFlagButton, PrepPanel, StayPage } from '@/features/stays'
 import { TodosPage } from '@/features/todos'
 import { VacanciesPage } from '@/features/vacancies'
 import { WorkDetailPage, WorkPage } from '@/features/work'
@@ -73,6 +73,7 @@ export const routes: RouteObject[] = [
         children: [
           // Trang in đứng riêng: không có thanh bên, cây địa điểm.
           { path: 'places/:placeId/print', element: <PlacePrintPage /> },
+          { path: 'stays/:occupancyId/handovers/:handoverId/print/:version', element: <HandoverPrintPage /> },
           {
             element: <AppLayout />,
             children: [
@@ -85,6 +86,7 @@ export const routes: RouteObject[] = [
               { path: 'work/:id', element: <WorkDetailPage /> },
               { path: 'people', element: <PeoplePage /> },
               { path: 'people/:personId', element: <PersonPage tabs={personTabs} planStay={planStayForPerson} /> },
+              { path: 'stays/calendar', element: <HandoverSchedulePage /> },
               { path: 'stays/:occupancyId', element: <StayPage /> },
               { path: 'vacancies', element: <VacanciesPage /> },
               { path: 'items', element: <ItemsPage /> },

@@ -29,7 +29,7 @@ export function TodoRow({ ws, todo, onOpen, showNew = false, showWorkLink = fals
           {todo.subjectCode && <span className="text-xs tabular-nums text-muted-foreground">{todo.subjectCode}</span>}
         </div>
         {context && <span className="text-muted-foreground">{context}</span>}
-        {showWorkLink && <Link className="w-fit text-xs text-primary hover:underline" to={`/w/${ws}/work?source=${encodeURIComponent(todo.key)}`}>Theo dõi việc</Link>}
+        {showWorkLink && <Link className="w-fit text-xs text-primary hover:underline" to={`/w/${ws}/work?source=${encodeURIComponent(todo.key)}`} onClick={onOpen}>Theo dõi việc</Link>}
       </div>
       <ToneBadge tone={due.tone} className="shrink-0">
         {due.text}

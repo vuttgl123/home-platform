@@ -102,6 +102,14 @@ public class CapacityService {
 	/** Số ngày dài nhất của một khoảng tìm chỗ (H14). */
 	static final int MAX_RANGE_DAYS = 366;
 
+	/** Remaining slots per day using the same holding rules as the vacancy list. */
+	public Map<Long, Map<LocalDate, Integer>> remainingByDay(long ws, Map<Long, Integer> capacities, LocalDate from, LocalDate to) {
+		Map<Long, List<Stay>> held = this.repository.holdingStays(ws, capacities.keySet(), from, to, this.businessDate.today());
+		return capacities.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, entry ->
+			from.datesUntil(to.plusDays(1)).collect(Collectors.toMap(day -> day,
+				day -> entry.getValue() - peak(held.getOrDefault(entry.getKey(), List.of()), day, day).count()))));
+	}
+
 	/** Số địa điểm ứng viên đọc mỗi lần khi tìm chỗ. */
 	private static final int CANDIDATE_CHUNK = 200;
 

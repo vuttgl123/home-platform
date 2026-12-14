@@ -3,9 +3,11 @@ import { useState } from 'react'
 import { ToneBadge } from '@/components/data/ToneBadge'
 import { EmptyNote } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
+import { TextField } from '@/components/form/TextField'
 import { Toolbar } from '@/components/page/Section'
 import { Stack } from '@/components/page/Stack'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatDateTime } from '@/lib/format'
 
 import { usePhotos, useReorderPhotos, useUploadPhoto } from '../queries'
 import type { PhotoOwner } from '../types'
@@ -30,6 +32,8 @@ export function PhotosTab({ ws, owner, highlight }: { ws: string; owner: PhotoOw
   const [queue, setQueue] = useState<QueuedUpload[]>([])
   const [viewing, setViewing] = useState<number | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [caption, setCaption] = useState('')
+  const evidence = owner.type === 'OBSERVATION' || owner.type === 'HANDOVER_LINE'
   const list = photos.data ?? []
 
   function move(index: number, delta: -1 | 1) {
@@ -75,7 +79,7 @@ export function PhotosTab({ ws, owner, highlight }: { ws: string; owner: PhotoOw
       if (problem) continue
       set(key, { state: 'uploading' })
       try {
-        await upload.mutateAsync(file)
+        await upload.mutateAsync(evidence ? { file, caption: caption.trim() || undefined } : file)
         set(key, { state: 'done' })
       } catch (error) {
         set(key, { state: 'error', message: uploadErrorMessage(error) })
@@ -85,6 +89,7 @@ export function PhotosTab({ ws, owner, highlight }: { ws: string; owner: PhotoOw
 
   return (
     <Stack>
+      {evidence && <TextField label="Căn cứ hoặc nội dung bổ sung" value={caption} maxLength={255} disabled={busy} onChange={(event) => setCaption(event.target.value)} />}
       <Toolbar actions={<UploadButton onFiles={(files) => void send(files)} disabled={busy} />} />
       <UploadQueue items={queue} />
       {notice && (
@@ -114,7 +119,8 @@ export function PhotosTab({ ws, owner, highlight }: { ws: string; owner: PhotoOw
               </ToneBadge>
             ) : null
           }
-          actions={(photo, index) => (
+          meta={evidence ? (photo) => <p className="text-xs text-muted-foreground">{formatDateTime(photo.addedAt)}</p> : undefined}
+          actions={evidence ? undefined : (photo, index) => (
             <PhotoActions
               ws={ws}
               owner={owner}

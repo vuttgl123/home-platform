@@ -41,7 +41,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-class InventoryService {
+public class InventoryService {
 
 	private final InventoryRepository repository;
 	private final ObservationRepository observations;
@@ -78,6 +78,13 @@ class InventoryService {
 		Instant until = shiftOn.plusDays(1).atStartOfDay(this.calendar.zone()).toInstant();
 		return CursorPage.of(this.observations.pendingReviews(ws, until, path, cursor(page, Long.MAX_VALUE), page.limit() + 1),
 				page.limit(), row -> List.of(Long.toString(row.id())));
+	}
+
+	@Transactional(readOnly = true)
+	public List<InventoryRecords.PendingReview> shiftSnapshot(long ws, LocalDate day, Long place) {
+		String path = place == null ? null : this.places.get(ws, place).path();
+		Instant until = day.plusDays(1).atStartOfDay(this.calendar.zone()).toInstant();
+		return this.observations.pendingReviews(ws, until, path, Long.MAX_VALUE, Integer.MAX_VALUE);
 	}
 
 	@Transactional(readOnly = true)
@@ -320,6 +327,19 @@ class InventoryService {
 		Inventory inventory = locked(ctx, id, request.version());
 		requireManager(inventory, request.personId());
 		if (inventory.status() != Status.SUBMITTED) throw new ConflictException("Submit the inventory before confirming it");
+		View current = view(inventory);
+		Set<Long> amended = current.decisions().stream().map(Decision::replacesId).filter(Objects::nonNull).collect(Collectors.toSet());
+		Set<Long> reviewed = current.decisions().stream().filter(row -> !amended.contains(row.id())).map(Decision::observationId)
+			.filter(Objects::nonNull).collect(Collectors.toSet());
+		long pending = currentObservations(current.observations()).stream().filter(row -> !reviewed.contains(row.id())).count();
+		long unchecked = current.rooms().stream().filter(row -> row.countedAt() == null).count();
+		if (pending > 0 || unchecked > 0) {
+			ConflictException error = new ConflictException("Complete room counting and review all current observations before confirming the inventory");
+			error.getBody().setProperty(ConflictException.CODE_PROPERTY, "INVENTORY_INCOMPLETE");
+			error.getBody().setProperty("pendingReviews", pending);
+			error.getBody().setProperty("uncheckedRooms", unchecked);
+			throw error;
+		}
 		return view(this.repository.update(ctx, inventory.withStatus(Status.CONFIRMED).withReviewedAt(this.clock.instant())));
 	}
 

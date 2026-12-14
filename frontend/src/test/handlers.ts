@@ -37,6 +37,7 @@ export function mockShell(
     }),
     http.get('/api/registry/field-defs', () => HttpResponse.json([])),
     http.get('/api/registry/overview', () => HttpResponse.json(options.overview ?? emptyOverview())),
+    http.get('/api/registry/work-items/summary', () => HttpResponse.json({ blocking: 0, overdue: 0, pending: 0, unassigned: 0 })),
     http.get('/api/registry/todos/summary', () => HttpResponse.json(emptyTodoSummary())),
     http.get('/api/registry/costs/items/:id', () => HttpResponse.json(costAmounts())),
   )

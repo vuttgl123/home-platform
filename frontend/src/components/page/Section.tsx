@@ -28,12 +28,12 @@ export function Section({
   const headingId = useId()
   return (
     <section id={id} aria-labelledby={headingId} className={cn('flex scroll-mt-20 flex-col gap-3', className)}>
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 id={headingId} className="text-base font-semibold tracking-tight">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 id={headingId} className="section-title">
             {title}
           </h2>
-          {description && <p className="max-w-prose text-sm text-muted-foreground">{description}</p>}
+          {description && <p className="supporting-text max-w-prose">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>

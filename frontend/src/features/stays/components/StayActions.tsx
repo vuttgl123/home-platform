@@ -35,8 +35,8 @@ type Dialog = 'check-in' | 'check-out' | 'reschedule' | 'extend' | 'contact' | '
  * Thao tác của một lượt theo giai đoạn (spec Đợt 13, H8): bước kế tiếp là một nút, các thao tác khác trong menu.
  * Dòng ghi theo ngày đang ở chỉ có "Trả chỗ"; dòng ghi theo ngày khác không có thao tác.
  */
-export function StayActions({ ws, stay }: { ws: string; stay: Stay }) {
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+export function StayActions({ ws, stay, reschedule = false }: { ws: string; stay: Stay; reschedule?: boolean }) {
+  const [dialog, setDialog] = useState<Dialog | null>(reschedule && stay.stage === 'PLANNED' ? 'reschedule' : null)
   const open = (next: Dialog) => () => setDialog(next)
   const shared = { ws, stay, onOpenChange: (isOpen: boolean) => !isOpen && setDialog(null) }
 

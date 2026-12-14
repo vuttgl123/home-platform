@@ -33,12 +33,18 @@ class WorkController {
 	CursorPage<WorkView> listWorkItems(WorkspaceContext ctx, @RequestParam(required = false) WorkStatus status,
 			@RequestParam(required = false) Long personId, @RequestParam(required = false) String source,
 			@RequestParam(required = false) Long placeId, @RequestParam(required = false) String q,
+			@RequestParam(required = false) WorkService.Role role, @RequestParam(required = false) WorkService.Focus focus,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate shiftOn,
 			@RequestParam(defaultValue = "false") boolean attention,
 			@RequestParam(defaultValue = "false") boolean includeClosed,
 			@RequestParam(defaultValue = "false") boolean closedOnly, CursorRequest page) {
 		return this.service.list(ctx, new WorkService.Filter(status, personId, source, placeId, q, shiftOn, attention,
-				includeClosed, closedOnly), page);
+				includeClosed, closedOnly, role, focus), page);
+	}
+
+	@GetMapping("/summary")
+	WorkService.Summary summarizeOpenWork(WorkspaceContext ctx, @RequestParam(required = false) Long placeId) {
+		return this.service.summary(ctx, placeId);
 	}
 
 	@PostMapping

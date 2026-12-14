@@ -36,8 +36,11 @@ export function AppLayout() {
 
   return (
     <SidebarProvider>
+      <a href="#workspace-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-3 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2">
+        Đến nội dung chính
+      </a>
       <AppSidebar workspaces={workspaces.data} current={current} />
-      <SidebarInset>
+      <SidebarInset id="workspace-content" tabIndex={-1}>
         <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur">
           <WithTooltip label="Ẩn hoặc hiện thanh bên">
             <SidebarTrigger aria-label="Ẩn hoặc hiện thanh bên" />
