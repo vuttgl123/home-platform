@@ -14,12 +14,13 @@ const EXPORT_PATH: Record<ExportKind, string> = {
   items: '/exports/items.xlsx',
   people: '/exports/people.xlsx',
   template: '/imports/template.xlsx',
+  costReconciliation: '/exports/cost-reconciliation.xlsx',
 }
 
 /**
  * Nút tải một file Excel của không gian `ws`. Trong lúc tải nút bị khoá và hiện vòng xoay; lỗi hiện
  * thành thông báo.
- * @param query bộ lọc gửi kèm (chỉ file đồ đạc có); khoá `undefined` bị bỏ qua
+ * @param query bộ lọc gửi kèm; khoá `undefined` bị bỏ qua
  */
 export function ExportButton({
   ws,

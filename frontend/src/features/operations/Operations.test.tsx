@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, test } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
 
 import { page, problem } from '@/test/fixtures'
 import { mockShell } from '@/test/handlers'
@@ -56,6 +56,52 @@ test('today and saved calendar views retain their range and overdue filter', asy
   await user.click(view.getByRole('button', { name: 'Chế độ xem' }))
   await user.click(await screen.findByRole('menuitem', { name: 'Việc ca đầu' }))
   expect(router.state.location.search).toBe('?days=1&overdue=1')
+})
+
+test('calendar attention counts and filters exclude completed arrivals and the next day in a one-day view', async () => {
+  mockShell()
+  const today = todayInBusinessZone()
+  const arrival = { stayId: '91', placeId: '305', placeName: 'Phòng 305', personName: 'Bình', kind: 'ARRIVAL', stage: 'PLANNED', day: today, free: -1 }
+  server.use(http.get('/api/registry/handover-schedule', () => HttpResponse.json([
+    arrival,
+    { ...arrival, stayId: '92', personName: 'Lượt đã nhận', stage: 'ACTIVE', confirmedAt: `${today}T04:00:00Z` },
+    { ...arrival, stayId: '93', personName: 'Lượt ngày mai', day: addDays(today, 1) },
+  ])))
+  const { router, user } = renderApp({ route: '/w/7/stays/calendar?days=1', userId: '42' })
+  const view = await main()
+  const overview = within(await view.findByRole('group', { name: 'Tóm tắt lượt bàn giao' }))
+  expect(overview.getByRole('button', { name: 'Mọi lượt' })).toHaveAccessibleDescription('2 lượt')
+  const capacity = overview.getByRole('button', { name: 'Vượt sức chứa' })
+  expect(capacity).toHaveAccessibleDescription('1 lượt')
+  await user.click(capacity)
+  expect(router.state.location.search).toBe('?days=1&capacity=1')
+  expect(view.getByRole('link', { name: /Bình/ })).toBeInTheDocument()
+  expect(view.queryByRole('link', { name: /Lượt đã nhận|Lượt ngày mai/ })).not.toBeInTheDocument()
+})
+
+test('a closed shift prints the saved packet and separates later notes', async () => {
+  mockShell()
+  const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+  onTestFinished(() => print.mockRestore())
+  const live = vi.fn()
+  server.use(
+    http.get('/api/registry/shift-handoffs/preview', () => { live(); return HttpResponse.json({}) }),
+    http.get('/api/registry/shift-handoffs/407', () => HttpResponse.json({
+      summary: { id: '407', shiftOn: '2026-12-10', placeId: '305', placeName: 'Phòng 305', outgoingName: 'Lan', incomingName: 'Hùng', note: 'Ghi lúc chốt', createdAt: '2026-12-10T06:00:00Z' },
+      snapshot: { work: [workView], reviews: [] },
+      notes: [{ id: '9', actorName: 'Lan', note: 'Đã bàn giao chìa dự phòng', createdAt: '2026-12-10T07:00:00Z' }],
+    })),
+  )
+  const { router, user } = renderApp({ route: '/w/7/work/shift?view=history&packet=407', userId: '42' })
+  await user.click(await screen.findByRole('link', { name: 'Bản in phiếu' }))
+  expect(router.state.location.pathname).toBe('/w/7/work/shift/407/print')
+  expect(await screen.findByRole('heading', { name: 'Phiếu giao ca' })).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Việc lúc chốt' })).getByText('Thay khóa phòng')).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Bổ sung sau chốt' })).getByText('Đã bàn giao chìa dự phòng')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Về phiếu giao ca' })).toHaveAttribute('href', '/w/7/work/shift?view=history&packet=407')
+  await user.click(screen.getByRole('button', { name: 'In phiếu giao ca' }))
+  expect(print).toHaveBeenCalledOnce()
+  expect(live).not.toHaveBeenCalled()
 })
 
 test('the default queue opens attention work and its primary action accepts a pending transfer', async () => {

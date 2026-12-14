@@ -4,12 +4,15 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+import com.home_platform.registry.cost.CostPeriod;
+import com.home_platform.registry.cost.CostService;
 import com.home_platform.registry.fielddef.FieldDef;
 import com.home_platform.registry.fielddef.FieldDefService;
 import com.home_platform.registry.fielddef.FieldTarget;
@@ -49,14 +52,16 @@ public class ExportService {
 	private final ItemCategoryService categories;
 
 	private final BusinessDate businessDate;
+	private final CostService costs;
 
 	ExportService(ExportRepository repository, FieldDefService fieldDefs, PlaceTypeService placeTypes,
-			ItemCategoryService categories, BusinessDate businessDate) {
+			ItemCategoryService categories, BusinessDate businessDate, CostService costs) {
 		this.repository = repository;
 		this.fieldDefs = fieldDefs;
 		this.placeTypes = placeTypes;
 		this.categories = categories;
 		this.businessDate = businessDate;
+		this.costs = costs;
 	}
 
 	/**
@@ -76,6 +81,61 @@ public class ExportService {
 		if (categoryId != null) {
 			this.categories.get(workspaceId, categoryId);
 		}
+	}
+
+	public void requireCostFilter(long workspaceId, CostPeriod period, Long rootId, Long categoryId) {
+		this.costs.requireReconciliationScope(workspaceId, period, rootId, categoryId);
+	}
+
+	@Transactional(readOnly = true)
+	public void writeCostReconciliation(long workspaceId, CostPeriod period, Long rootId, Long categoryId, OutputStream out) {
+		Workbook workbook = workbook(out);
+		SheetWriter rows = new SheetWriter(workbook, "Đối soát", List.of("Ngày", "Địa điểm", "Nội dung", "Dự toán (đồng)",
+				"Thực chi (đồng)", "Mã công việc", "Mã bảo trì", "Mã món đồ"));
+		var totals = this.costs.exportReconciliation(workspaceId, period, rootId, categoryId, row -> {
+			rows.date(row.day());
+			rows.text(row.placeName());
+			rows.text(row.title());
+			rows.number(row.estimate());
+			rows.number(row.actual());
+			rows.text(idText(row.workId()));
+			rows.text(idText(row.maintenanceId()));
+			rows.text(idText(row.itemId()));
+			rows.nextRow();
+		});
+		rows.finish();
+		SheetWriter summary = new SheetWriter(workbook, "Tổng trong kỳ", List.of("Chỉ tiêu", "Giá trị"));
+		summaryText(summary, "Từ tháng", monthText(period.from()));
+		summaryText(summary, "Đến tháng", monthText(period.to()));
+		summaryText(summary, "Mã địa điểm gốc", rootId == null ? "Mọi địa điểm" : idText(rootId));
+		summaryText(summary, "Mã nhóm đồ", categoryId == null ? "Mọi nhóm" : idText(categoryId));
+		summaryAmount(summary, "Dự toán (đồng)", totals.estimate());
+		summaryAmount(summary, "Thực chi (đồng)", totals.actual());
+		summaryAmount(summary, "Số khoản", Integer.toString(totals.count()));
+		summary.finish();
+		finish(workbook);
+	}
+
+	private static void summaryText(SheetWriter sheet, String label, String value) {
+		sheet.text(label);
+		sheet.text(value);
+		sheet.nextRow();
+	}
+
+	private static void summaryAmount(SheetWriter sheet, String label, String value) {
+		sheet.text(label);
+		// Excel chỉ giữ chính xác 15 chữ số. Tổng lớn hơn được in nguyên dạng văn bản.
+		if (value.length() <= 15) sheet.number(Long.valueOf(value));
+		else sheet.text(value);
+		sheet.nextRow();
+	}
+
+	private static String monthText(YearMonth month) {
+		return month == null ? "Không giới hạn" : month.toString();
+	}
+
+	private static String idText(Long id) {
+		return id == null ? null : id.toString();
 	}
 
 	/** File một sheet "Đồ đạc", lọc như {@code GET /items} không phạm vi. */

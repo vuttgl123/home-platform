@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { costAmounts, costTimeline, mockCostBackend, months } from '@/test/costBackend'
+import { mockDownloads } from '@/test/downloads'
 import { itemCategory, placeType, problem } from '@/test/fixtures'
 import { mockShell } from '@/test/handlers'
 import { mockPlaceBackend } from '@/test/placeBackend'
@@ -195,6 +196,24 @@ test('reconciliation batches evidence and links to work and maintenance', async 
   expect(report.getByRole('link', { name: 'Thiếu chứng từ' })).toHaveAttribute('href', '/w/7/work/82')
   expect(report.getByRole('link', { name: 'Mở khoản bảo trì' })).toHaveAttribute('href', '/w/7/items/42?tab=maintenance#maintenance-92')
   expect(requested).toEqual([['81', '82']])
+})
+
+test('reconciliation exports the selected period, location and category instead of only the loaded page', async () => {
+  const saved = mockDownloads()
+  const sent: string[] = []
+  server.use(
+    http.get('/api/registry/costs/reconciliation', () => HttpResponse.json({ totals: { estimate: '0', actual: '0', count: 0 }, items: [] })),
+    http.get('/api/registry/exports/cost-reconciliation.xlsx', ({ request }) => {
+      sent.push(new URL(request.url).search)
+      expect(request.headers.get('X-Workspace-Id')).toBe('7')
+      return new HttpResponse('file')
+    }),
+  )
+  const { user } = open('?tab=reconciliation&period=2025&root=111&category=600')
+  await user.click(await screen.findByRole('button', { name: 'Tải Excel đối soát' }))
+  await waitFor(() => expect(saved).toHaveLength(1))
+  expect(sent).toEqual(['?from=2025-01&to=2025-12&rootId=111&categoryId=600'])
+  expect(saved[0].name).toMatch(/-doi-soat-chi-phi-\d{4}-\d{2}-\d{2}\.xlsx$/)
 })
 
 test('failureOffersRetry', async () => {
