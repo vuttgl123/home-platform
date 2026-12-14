@@ -19,7 +19,7 @@ export function CostTimelineView({ buckets, yearUrl }: { buckets: CostBucket[]; 
       className: 'tabular-nums',
       cell: ({ period }) => (yearUrl ? <RowLink to={yearUrl(period)}>{periodLabel(period)}</RowLink> : periodLabel(period)),
     },
-    ...amountColumns<CostBucket & { id: string }>(),
+    ...amountColumns<CostBucket & { id: string }>(buckets.some((bucket) => Number(bucket.operation ?? 0) > 0)),
   ]
   return (
     <div className="flex flex-col gap-4">

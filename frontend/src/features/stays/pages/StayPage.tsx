@@ -12,8 +12,10 @@ import { formatDate, formatDateTime } from '@/lib/format'
 import { useScheduleReturn } from '@/lib/operation-navigation'
 
 import { DocumentsSection } from '../components/DocumentsSection'
+import { useStayChecklist } from '../checklist-api'
 import { HandoverSection } from '../components/HandoverSection'
 import { PrepPanel } from '../components/PrepPanel'
+import { ReadinessChecklist } from '../components/ReadinessChecklist'
 import { StayActions } from '../components/StayActions'
 import { StayEvents } from '../components/StayEvents'
 import { formatRange } from '../labels'
@@ -87,6 +89,7 @@ function StayView({ ws, stay }: { ws: string; stay: Stay }) {
         )}
       </RecordHeader>
       {stay.stage === 'PLANNED' && <StayReadiness ws={ws} stay={stay} />}
+      <ReadinessChecklist ws={ws} stay={stay} />
       <InfoGrid>
         <InfoCard title="Lượt">
           <InfoList
@@ -117,12 +120,14 @@ function StayView({ ws, stay }: { ws: string; stay: Stay }) {
 }
 
 function StayReadiness({ ws, stay }: { ws: string; stay: Stay }) {
+  const checklist = useStayChecklist(ws, stay.id)
   const capacity = useCapacityCheck(ws, stay.placeId, {
     startDate: stay.plannedStartDate ?? stay.startDate,
     endDate: stay.plannedEndDate ?? undefined,
   })
   const space = capacity.data
   return <PrepPanel ws={ws} placeId={stay.placeId} stayId={stay.id}
+    checklistRemaining={checklist.data?.steps.filter((step) => step.required && step.outcome !== 'PASS').length}
     availability={space ? { label: 'Chỗ còn trong kỳ dự kiến', count: space.capacity == null ? null : Math.max(0, space.capacity - space.peak) } : undefined} />
 }
 

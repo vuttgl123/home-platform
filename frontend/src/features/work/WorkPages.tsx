@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ClipboardListIcon, ListChecksIcon, PlusIcon, UsersIcon } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { ArrowRightLeftIcon, BanIcon, BellOffIcon, CalendarClockIcon, CircleCheckIcon, ClipboardListIcon, HandshakeIcon,
+  ListChecksIcon, MessageSquareIcon, PlayIcon, PlusIcon, RotateCcwIcon, SendIcon, ShieldAlertIcon, UserRoundIcon, UsersIcon } from 'lucide-react'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { refreshAfterWrites, useCursorList, type ApiError } from '@/api'
@@ -32,18 +33,28 @@ import { PlaceField, type PlaceSearchResult } from '@/features/places'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { isId } from '@/lib/ids'
-import { operationReturn, useOperationAnchor, useOperationReturn } from '@/lib/operation-navigation'
+import { operationReturn, useOperationAnchor, useOperationReturn, useScheduleReturn } from '@/lib/operation-navigation'
 
 import { changeWork, createWork, getWork, listWork, workHistory, type SubjectType, type WorkAction, type WorkEvent, type WorkFilter, type WorkFocus, type WorkRole, type WorkStatus, type WorkView } from './api'
 import { blocksHandover, workTitle, WORK_STATUS } from './presentation'
 import { WorkItemField, WorkPersonField, WorkPlaceFilter, WorkPrepField, WorkStayField } from './WorkFields'
 import { WorkResponsibilities } from './WorkResponsibilities'
 
+const WorkCostPanel = lazy(async () => ({ default: (await import('./WorkCostPanel')).WorkCostPanel }))
+
 const ACTION: Record<WorkAction, string> = {
   START: 'Bắt đầu xử lý', NOTE: 'Ghi tiến độ', ASSIGN: 'Phân công', OFFER: 'Đề nghị chuyển giao', ACCEPT: 'Tiếp nhận',
   RESCHEDULE: 'Đổi hạn', SNOOZE: 'Hoãn nhắc', BLOCK: 'Đánh dấu cản bàn giao', SUBMIT: 'Gửi xác nhận', COMPLETE: 'Xác nhận hoàn tất',
   DISMISS: 'Không còn áp dụng', REOPEN: 'Mở lại',
 }
+const ACTION_ICONS = {
+  START: PlayIcon, NOTE: MessageSquareIcon, ASSIGN: UserRoundIcon, OFFER: ArrowRightLeftIcon, ACCEPT: HandshakeIcon,
+  RESCHEDULE: CalendarClockIcon, SNOOZE: BellOffIcon, BLOCK: ShieldAlertIcon, SUBMIT: SendIcon,
+  COMPLETE: CircleCheckIcon, DISMISS: BanIcon, REOPEN: RotateCcwIcon,
+} satisfies Record<WorkAction, typeof PlayIcon>
+const ACTION_GROUPS: WorkAction[][] = [
+  ['NOTE'], ['ASSIGN', 'OFFER', 'RESCHEDULE', 'SNOOZE', 'BLOCK'], ['START', 'SUBMIT', 'COMPLETE'], ['DISMISS'],
+]
 const EVENTS: Record<string, string> = {
   ...ACTION, CREATED: 'Tạo việc', GENERATED: 'Phát sinh từ hồ sơ', SOURCE_DUE_CHANGED: 'Đổi hạn theo hồ sơ',
   SOURCE_COMPLETED: 'Hoàn tất theo hồ sơ', SOURCE_ENDED: 'Hồ sơ không còn phát sinh việc', CYCLE: 'Đến kỳ mới',
@@ -59,6 +70,7 @@ const FOCUS: Record<WorkFocus, string> = { BLOCKING: 'Cản bàn giao', OVERDUE:
 
 export function WorkPage() {
   const { workspaceId: ws = '' } = useParams()
+  const calendar = useScheduleReturn(ws)
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -106,7 +118,8 @@ export function WorkPage() {
   return (
     <Stack>
       <PageHeader title="Việc hôm nay"
-        actions={<><ButtonLink to={`/w/${ws}/work/shift${filter.placeId ? `?place=${filter.placeId}` : ''}`} variant="outline">Giao ca</ButtonLink>
+        actions={<>{calendar && <ButtonLink to={calendar} variant="outline">Về lịch bàn giao</ButtonLink>}
+          <ButtonLink to={`/w/${ws}/work/shift${filter.placeId ? `?place=${filter.placeId}` : ''}`} variant="outline">Giao ca</ButtonLink>
           <ActionMenu label="Thao tác danh sách việc" variant="page" groups={[[
             { label: 'Nhắc theo hồ sơ', icon: ListChecksIcon, onSelect: () => void navigate(`/w/${ws}/todos`) },
             { label: 'Phân công theo địa điểm', icon: UsersIcon, onSelect: () => setAssigning(true) },
@@ -144,7 +157,7 @@ export function WorkPage() {
         {(rows) => <RowList>{rows.map((row) => <li key={row.work.id} id={`work-${row.work.id}`} className="flex scroll-mt-16 flex-wrap items-start justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-5">
           <div className="min-w-0 flex-1 basis-64 space-y-2">
             <h2 className="record-title"><Link className="inline-block min-h-7 underline-offset-4 hover:text-primary hover:underline" to={`/w/${ws}/work/${row.work.id}`}
-              state={operationReturn(pathname, search, `work-${row.work.id}`)}>{workTitle(row)}</Link></h2>
+              state={{ ...operationReturn(pathname, search, `work-${row.work.id}`), calendarFrom: calendar }}>{workTitle(row)}</Link></h2>
             <MetadataList items={[row.placeName, row.assigneeName ?? 'Chưa phân công', `Hạn ${formatDate(row.work.dueOn)}`]} />
           </div>
           <WorkBadges row={row} />
@@ -222,6 +235,7 @@ export function WorkDetailPage() {
 }
 
 function WorkDetail({ ws, row }: { ws: string; row: WorkView }) {
+  const { state } = useLocation()
   const [action, setAction] = useState<WorkAction | null>(null)
   const back = useOperationReturn(ws, `/w/${ws}/work`)
   const work = row.work
@@ -241,9 +255,12 @@ function WorkDetail({ ws, row }: { ws: string; row: WorkView }) {
     && !(entry === 'BLOCK' && (work.blockingPrepId || source === 'PLACE_PREP')))
   return <Stack>
     <PageHeader title={workTitle(row)} actions={<>
-      <ButtonLink to={back.href} variant="outline">{back.shift ? 'Quay lại giao ca' : 'Danh sách việc'}</ButtonLink>
+      <ButtonLink to={back.href} state={state?.calendarFrom ? { operationFrom: state.calendarFrom } : undefined}
+        variant="outline">{back.shift ? 'Quay lại giao ca' : 'Danh sách việc'}</ButtonLink>
       {available.length > 0 && <ActionMenu label="Thao tác khác" variant="page"
-        groups={[available.map((value) => ({ label: ACTION[value], icon: ListChecksIcon, onSelect: () => setAction(value) }))]} />}
+        groups={ACTION_GROUPS.map((group) => group.filter((value) => available.includes(value)).map((value) => ({
+          label: ACTION[value], icon: ACTION_ICONS[value], destructive: value === 'DISMISS', onSelect: () => setAction(value),
+        })))} />}
       {primary ? <Button onClick={() => setAction(primary)}>{ACTION[primary]}</Button>
         : <ButtonLink to={subjectLink}>Mở biên bản bàn giao</ButtonLink>}
     </>} />
@@ -256,6 +273,7 @@ function WorkDetail({ ws, row }: { ws: string; row: WorkView }) {
       { label: 'Bước kế tiếp', value: work.nextStep }, { label: 'Kết quả thực tế', value: work.result },
       { label: 'Ngày xử lý', value: work.resolvedOn ? formatDate(work.resolvedOn) : null },
     ]} /></InfoCard>
+    <Suspense fallback={null}><WorkCostPanel ws={ws} row={row} /></Suspense>
     <Section title="Lịch sử"><QueryListView query={history} empty="Chưa có lịch sử.">
       {(rows) => <RowList>{rows.map((event) => <HistoryRow key={event.id} ws={ws} event={event} />)}</RowList>}
     </QueryListView></Section>

@@ -28,6 +28,7 @@ const SLOTS = [
   { value: 'people', label: 'Người ở' },
   { value: 'items', label: 'Đồ đạc' },
   { value: 'photos', label: 'Ảnh' },
+  { value: 'operations', label: 'Nhật ký vận hành' },
 ] as const
 
 /**

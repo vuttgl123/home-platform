@@ -53,6 +53,10 @@ public class MaintenanceService {
 		return this.repository.ofItem(workspaceId, itemId, page);
 	}
 
+	public Maintenance get(long workspaceId, long id) {
+		return this.repository.getById(workspaceId, id);
+	}
+
 	/**
 	 * Ghi một dòng; với {@code markFixed} thì cùng lúc đưa món hỏng về dùng lại. Mọi kiểm tra chạy trước lần
 	 * ghi đầu tiên, nên lỗi thì không có gì được ghi.

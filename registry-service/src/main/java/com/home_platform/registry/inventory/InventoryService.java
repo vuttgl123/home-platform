@@ -145,6 +145,11 @@ public class InventoryService {
 			throw new BadRequestException("Observation time must be between the snapshot and now");
 		}
 		Long previousId = previousObservation(prior, request);
+		if (Boolean.TRUE.equals(request.requireUnchanged()) && !Objects.equals(previousId, request.previousId())) {
+			ConflictException error = new ConflictException("A newer observation must be reviewed before replacing it");
+			error.getBody().setProperty(ConflictException.CODE_PROPERTY, "OBSERVATION_CHANGED");
+			throw error;
+		}
 		String name = item == null ? Text.trimToNull(request.itemName()) : item.name();
 		Integer qty = request.condition() == Condition.NOT_FOUND ? 0 : request.quantity();
 		Observation observation = new Observation(0, 0, id, request.placeId(), request.itemId(), name, qty,

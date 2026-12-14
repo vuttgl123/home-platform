@@ -31,6 +31,8 @@ export function mockShell(
     http.get('/api/registry/place-types', () => HttpResponse.json(options.placeTypes ?? [placeType()])),
     http.get('/api/registry/places', () => HttpResponse.json(page(options.places ?? []))),
     http.get('/api/registry/places/:id/prep', () => HttpResponse.json([])),
+    http.get('/api/registry/occupancies/:id/readiness-checklist', () => HttpResponse.json({ version: 0, templateVersion: 0, placeTypeId: '1', steps: [] })),
+    http.get('/api/registry/work-items/:id/cost', () => HttpResponse.json({ version: 0 })),
     http.get('/api/registry/occupancies', ({ request }) => {
       const params = new URL(request.url).searchParams
       if (params.has('placeId') && params.get('status') === 'UPCOMING') return HttpResponse.json(page([]))

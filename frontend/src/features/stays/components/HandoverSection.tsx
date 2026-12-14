@@ -3,6 +3,7 @@ import { useLocation } from 'react-router'
 
 import { ListSkeleton } from '@/components/feedback/ListSkeleton'
 import { Section } from '@/components/page/Section'
+import { useOperationAnchor } from '@/lib/operation-navigation'
 import { scrollAndFollow } from '@/lib/scroll'
 
 import { HANDOVERS_ANCHOR } from '../labels'
@@ -17,6 +18,7 @@ const ORDER = (handover: Handover) => (handover.kind === 'CHECK_IN' ? 0 : 2) + (
 export function HandoverSection({ ws, stay }: { ws: string; stay: Stay }) {
   const handovers = useHandovers(ws, stay.id)
   const { hash } = useLocation()
+  useOperationAnchor(handovers.data ?? [])
   const hasHandovers = Boolean(handovers.data?.length)
   useEffect(() => {
     if (hash === `#${HANDOVERS_ANCHOR}` && hasHandovers) return scrollAndFollow(HANDOVERS_ANCHOR)
@@ -33,7 +35,7 @@ export function HandoverSection({ ws, stay }: { ws: string; stay: Stay }) {
       {[...handovers.data]
         .sort((a, b) => ORDER(a) - ORDER(b))
         .map((handover) => (
-          <HandoverCard key={handover.id} ws={ws} stay={stay} handover={handover} />
+          <div key={handover.id} id={`handover-${handover.id}`} tabIndex={-1} className="scroll-mt-20"><HandoverCard ws={ws} stay={stay} handover={handover} /></div>
         ))}
     </Section>
   )

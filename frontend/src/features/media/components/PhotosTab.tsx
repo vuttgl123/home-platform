@@ -33,7 +33,7 @@ export function PhotosTab({ ws, owner, highlight }: { ws: string; owner: PhotoOw
   const [viewing, setViewing] = useState<number | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [caption, setCaption] = useState('')
-  const evidence = owner.type === 'OBSERVATION' || owner.type === 'HANDOVER_LINE'
+  const evidence = owner.type === 'OBSERVATION' || owner.type === 'HANDOVER_LINE' || owner.type === 'WORK_COST'
   const list = photos.data ?? []
 
   function move(index: number, delta: -1 | 1) {

@@ -19,6 +19,7 @@ import com.home_platform.common.web.BadRequestException;
 import com.home_platform.common.web.ConflictException;
 import com.home_platform.common.web.NotFoundException;
 import com.home_platform.registry.capacity.CapacityCheckResponse;
+import com.home_platform.registry.checklist.StayChecklistService;
 import com.home_platform.registry.item.Item;
 import com.home_platform.registry.item.ItemService;
 import com.home_platform.registry.occupancy.Occupancy;
@@ -63,6 +64,7 @@ public class HandoverService {
 	private final HandoverMapper mapper;
 
 	private final PlacePrepService preps;
+	private final StayChecklistService checklist;
 
 	private final BusinessDate businessDate;
 
@@ -70,7 +72,7 @@ public class HandoverService {
 
 	HandoverService(HandoverRepository handovers, HandoverLineRepository lines, StayService stays,
 			OccupancyService occupancies, ItemService items, PersonService people, HandoverMapper mapper,
-			PlacePrepService preps, BusinessDate businessDate, Clock clock, HandoverRevisionRepository revisions) {
+			PlacePrepService preps, BusinessDate businessDate, Clock clock, HandoverRevisionRepository revisions, StayChecklistService checklist) {
 		this.handovers = handovers;
 		this.lines = lines;
 		this.revisions = revisions;
@@ -80,6 +82,7 @@ public class HandoverService {
 		this.people = people;
 		this.mapper = mapper;
 		this.preps = preps;
+		this.checklist = checklist;
 		this.businessDate = businessDate;
 		this.clock = clock;
 	}
@@ -100,6 +103,7 @@ public class HandoverService {
 			ex.getBody().setProperty(ConflictException.CODE_PROPERTY, PLACE_NOT_READY);
 			throw ex;
 		}
+		this.checklist.requirePass(workspaceId, stay);
 		Handover header = Handover.of(stay.id(), stay.placeId(), HandoverKind.CHECK_IN, HandoverStatus.CONFIRMED)
 			.withHandedOn(request.handedOn())
 			.withStaffId(staff(workspaceId, request.staffId()))

@@ -2033,6 +2033,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/place-types/{id}/handover-checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getRoomChecklistTemplate"];
+        put: operations["saveRoomChecklistTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/occupancies/{id}/readiness-checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStayChecklist"];
+        put: operations["saveStayChecklist"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/occupancies/{id}/readiness-checklist/{position}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["openChecklistIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/places/{id}/operations-timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPlaceTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-items/{id}/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorkCost"];
+        put: operations["saveWorkCost"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2200,6 +2280,7 @@ export interface components {
             repair?: string;
             service?: string;
             total?: string;
+            operation?: string;
         };
         CostBucket: {
             period?: string;
@@ -2207,6 +2288,7 @@ export interface components {
             repair?: string;
             service?: string;
             total?: string;
+            operation?: string;
         };
         CostItemRow: {
             itemId?: string;
@@ -2234,6 +2316,7 @@ export interface components {
             repair?: string;
             service?: string;
             total?: string;
+            operation?: string;
         };
         CostPlacesResponse: {
             path?: components["schemas"]["PlaceRef"][];
@@ -2968,6 +3051,7 @@ export interface components {
             observedAt?: string;
             previousId?: string;
             requestId?: string;
+            requireUnchanged?: boolean;
         };
         OccupancyCreateRequest: {
             placeId: string;
@@ -3643,6 +3727,9 @@ export interface components {
             /** Format: int32 */
             free?: number;
             needsPrep?: boolean;
+            blockers?: components["schemas"]["ScheduleBlocker"][];
+            /** Format: int32 */
+            checklistRemaining?: number;
         };
         SetupResponse: {
             created?: boolean;
@@ -3998,6 +4085,95 @@ export interface components {
             evidenceActor?: string;
             evidencePlaceId?: string;
             evidenceDecisionId?: string;
+        };
+        ScheduleBlocker: {
+            id?: string;
+            reason?: string;
+            assigneeName?: string;
+            /** Format: date */
+            dueOn?: string;
+        };
+        Template: {
+            /** Format: int32 */
+            version?: number;
+            rules: components["schemas"]["Rule"][];
+        };
+        Rule: {
+            label: string;
+            required?: boolean;
+        };
+        Checklist: {
+            /** Format: int32 */
+            version?: number;
+            /** Format: int32 */
+            templateVersion?: number;
+            placeTypeId?: string;
+            steps?: components["schemas"]["Step"][];
+        };
+        Step: {
+            /** Format: int32 */
+            position?: number;
+            label?: string;
+            required?: boolean;
+            /** @enum {string} */
+            outcome?: "TODO" | "PASS" | "FAIL";
+            note?: string;
+            prepId?: string;
+        };
+        SaveChecklist: {
+            /** Format: int32 */
+            version?: number;
+            /** Format: int32 */
+            templateVersion?: number;
+            answers: components["schemas"]["Answer"][];
+        };
+        Answer: {
+            /** Format: int32 */
+            position?: number;
+            /** @enum {string} */
+            outcome: "TODO" | "PASS" | "FAIL";
+            note?: string;
+        };
+        CursorPageTimelineEntry: {
+            items?: components["schemas"]["TimelineEntry"][];
+            nextCursor?: string;
+        };
+        TimelineEntry: {
+            id?: string;
+            /** Format: date-time */
+            loggedAt?: string;
+            /** @enum {string} */
+            group?: "STAY" | "INVENTORY" | "MAINTENANCE" | "PREPARATION";
+            kind?: string;
+            recordId?: string;
+            detailId?: string;
+            title?: string;
+            note?: string;
+            /** Format: date */
+            eventOn?: string;
+        };
+        Cost: {
+            /** Format: int32 */
+            version?: number;
+            placeId?: string;
+            estimate?: string;
+            actual?: string;
+            /** Format: date */
+            spentOn?: string;
+            maintenanceId?: string;
+            maintenanceItemId?: string;
+            maintenanceTitle?: string;
+            reference?: string;
+        };
+        CostInput: {
+            /** Format: int32 */
+            version?: number;
+            estimate?: string;
+            actual?: string;
+            /** Format: date */
+            spentOn?: string;
+            maintenanceId?: string;
+            reference?: string;
         };
     };
     responses: never;
@@ -10224,6 +10400,313 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Summary"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getRoomChecklistTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Template"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    saveRoomChecklistTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Template"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Template"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getStayChecklist: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Checklist"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    saveStayChecklist: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveChecklist"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Checklist"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    openChecklistIssue: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Checklist"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getPlaceTimeline: {
+        parameters: {
+            query?: {
+                group?: "STAY" | "INVENTORY" | "MAINTENANCE" | "PREPARATION";
+                /** @description nextCursor of the previous page; omit for the first page */
+                cursor?: string;
+                /** @description Maximum number of items in the page */
+                limit?: number;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorPageTimelineEntry"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getWorkCost: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cost"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    saveWorkCost: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cost"];
                 };
             };
             /** @description Error, described as Problem Details */

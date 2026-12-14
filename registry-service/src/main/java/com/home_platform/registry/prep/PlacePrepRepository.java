@@ -40,6 +40,14 @@ public class PlacePrepRepository extends WorkspaceRepository<PlacePrep> {
 			.list());
 	}
 
+	List<PlacePrep> openConditions(long workspaceId, Collection<Long> placeIds) {
+		if (placeIds.isEmpty()) return List.of();
+		return jdbc().sql("SELECT " + columns() + " FROM reg_place_prep WHERE workspace_id = :workspaceId"
+				+ " AND place_id IN (:ids) AND cleared_on IS NULL AND deleted_at IS NULL"
+				+ " ORDER BY due_on IS NULL, due_on, id")
+			.param("workspaceId", workspaceId).param("ids", placeIds).query(rowMapper()).list();
+	}
+
 	/** Địa điểm còn điều kiện chưa xong. Index {@code (workspace_id, place_id, cleared_on)}. */
 	public boolean hasOpen(long workspaceId, long placeId) {
 		return jdbc().sql("SELECT EXISTS (SELECT 1 FROM reg_place_prep WHERE workspace_id = :workspaceId "

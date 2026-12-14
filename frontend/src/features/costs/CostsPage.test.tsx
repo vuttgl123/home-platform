@@ -100,7 +100,7 @@ test('placesTabDrillsDown', async () => {
   const room = { placeId: '111', name: 'P101', code: null, placeTypeName: 'Phòng', hasChildren: false, ...costAmounts({ repair: 300_000 }) }
   const { user, router, costs } = open('?root=1&tab=places', { places: { path: [{ id: '1', name: 'Toà A' }], here: null, places: [floor] } })
   const content = await main()
-  expect(await content.findByText('Tính theo nơi đang đặt món đồ, kể cả các khoản chi từ trước khi chuyển tới.')).toBeInTheDocument()
+  expect(await content.findByText('Khoản gắn với việc tính tại địa điểm xử lý. Các khoản khác tính theo nơi đang đặt món đồ.')).toBeInTheDocument()
 
   costs.answers.places = {
     path: [

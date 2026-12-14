@@ -3,7 +3,7 @@ import { Fragment } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 import { WithTooltip } from './WithTooltip'
 
@@ -43,11 +43,11 @@ export function ActionMenu({
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
       </WithTooltip>
-      <DropdownMenuContent align="end" className="w-auto min-w-48">
+      <DropdownMenuContent align="end" className="min-w-48" aria-label={label}>
         {shown.map((group, index) => (
           <Fragment key={group[0].label}>
             {index > 0 && <DropdownMenuSeparator />}
-            {group.map(({ label: name, icon: Icon, destructive, disabled, onSelect, newTab }) => (
+            <DropdownMenuGroup>{group.map(({ label: name, icon: Icon, destructive, disabled, onSelect, newTab }) => (
               <DropdownMenuItem
                 key={name}
                 variant={destructive ? 'destructive' : 'default'}
@@ -56,9 +56,9 @@ export function ActionMenu({
                 render={newTab ? <Link to={newTab} target="_blank" rel="noopener" /> : undefined}
               >
                 <Icon aria-hidden="true" />
-                {name}
+                <span className="min-w-0 wrap-anywhere">{name}</span>
               </DropdownMenuItem>
-            ))}
+            ))}</DropdownMenuGroup>
           </Fragment>
         ))}
       </DropdownMenuContent>

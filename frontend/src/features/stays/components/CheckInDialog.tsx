@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { DialogForm } from '@/components/form/DialogForm'
 import { FormDialog } from '@/components/form/FormDialog'
@@ -9,6 +10,7 @@ import { toast } from '@/components/ui/toast'
 import { addDays, todayInBusinessZone } from '@/lib/dates'
 import { formatDate } from '@/lib/format'
 
+import { useStayChecklist } from '../checklist-api'
 import { useCheckIn, usePlacePrep, useSaveHandoverDraft } from '../queries'
 import type { Handover, Stay } from '../types'
 import { CapacityGate } from './CapacityGate'
@@ -37,6 +39,7 @@ function CheckInForm({ ws, stay, draft, onDone }: { ws: string; stay: Stay; draf
   const saveDraft = useSaveHandoverDraft(ws)
   const reload = useStayReload(ws, stay, checkIn.reset)
   const preps = usePlacePrep(ws, stay.placeId)
+  const checklist = useStayChecklist(ws, stay.id)
   const today = todayInBusinessZone()
   const [handedOn, setHandedOn] = useState(draft?.handedOn ?? today)
   const [staff, setStaff] = useState<PickedPerson | null>(draft?.staffId ? { id: draft.staffId, fullName: draft.staffName ?? '' } : null)
@@ -56,6 +59,8 @@ function CheckInForm({ ws, stay, draft, onDone }: { ws: string; stay: Stay; draf
   )
   const hasOpenConditions = (preps.data ?? []).length > 0
   const notReady = checkIn.error?.code === 'PLACE_NOT_READY' || hasOpenConditions
+  const incomplete = checkIn.error?.code === 'CHECKLIST_INCOMPLETE'
+    || Boolean(checklist.data?.steps.some((step) => step.required && step.outcome !== 'PASS'))
   const shared = { staffId: staff?.id, counterpart: optional(counterpart), note: optional(note) }
 
   function dateError(): string | undefined {
@@ -74,7 +79,7 @@ function CheckInForm({ ws, stay, draft, onDone }: { ws: string; stay: Stay; draf
     setErrors(found)
     setProblems(lineProblems)
     const overCapacityReason = gate.prepare()
-    if (hasOpenConditions || hasErrors(found) || Object.keys(lineProblems).length > 0 || overCapacityReason === false) return
+    if (hasOpenConditions || incomplete || hasErrors(found) || Object.keys(lineProblems).length > 0 || overCapacityReason === false) return
     checkIn.mutate(
       {
         id: stay.id,
@@ -87,6 +92,7 @@ function CheckInForm({ ws, stay, draft, onDone }: { ws: string; stay: Stay; draf
         },
         onError: (error) => {
           if (error.code === 'PLACE_NOT_READY') void preps.refetch()
+          if (error.code === 'CHECKLIST_INCOMPLETE') void checklist.refetch()
         },
       },
     )
@@ -111,7 +117,7 @@ function CheckInForm({ ws, stay, draft, onDone }: { ws: string; stay: Stay; draf
     )
   }
 
-  const refused = isCapacityRefusal(checkIn.error) || checkIn.error?.code === 'PLACE_NOT_READY'
+  const refused = isCapacityRefusal(checkIn.error) || checkIn.error?.code === 'PLACE_NOT_READY' || checkIn.error?.code === 'CHECKLIST_INCOMPLETE'
   const failure = writeFailure(refused ? null : checkIn.error, reload)
   return (
     <DialogForm
@@ -119,18 +125,21 @@ function CheckInForm({ ws, stay, draft, onDone }: { ws: string; stay: Stay; draf
       onCancel={onDone}
       submitLabel="Nhận chỗ"
       pending={checkIn.isPending || saveDraft.isPending}
-      disabled={gate.blocked || hasOpenConditions}
+      disabled={gate.blocked || hasOpenConditions || incomplete}
       conflict={failure.conflict}
       errors={[...failure.errors, ...(saveDraft.error ? [saveDraft.error.detail] : [])]}
       notice={
         <>
           {notReady && <PlaceNotReady ws={ws} placeId={stay.placeId} conditions={preps.data ?? []} />}
+          {incomplete && <p className="record-note">Còn mục bắt buộc chưa đạt.{' '}
+            <Link className="font-medium text-primary hover:underline" to={`/w/${ws}/stays/${stay.id}#kiem-tra-phong`} onClick={onDone}>Mở phiếu kiểm tra phòng</Link>
+          </p>}
           <CapacityGate placeName={stay.placeName} gate={gate} />
         </>
       }
       extra={<SaveDraftButton onClick={save} pending={saveDraft.isPending} />}
     >
-      {preps.data?.length === 0 && !notReady && <p role="status" className="text-sm font-medium">Sẵn sàng bàn giao</p>}
+      {preps.data?.length === 0 && !notReady && !incomplete && <p role="status" className="text-sm font-medium">Sẵn sàng bàn giao</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label="Ngày nhận"

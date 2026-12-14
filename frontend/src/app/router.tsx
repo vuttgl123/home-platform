@@ -5,14 +5,14 @@ import { CatalogPage } from '@/features/catalog'
 import { CostsPage } from '@/features/costs'
 import { InventoryDetailPage, InventoryListPage, LabelsPage, ScanPage } from '@/features/inventory'
 import { ItemPage, ItemsPage, PersonItemsTab, PlaceItemsTab, type ItemTabSlots } from '@/features/items'
-import { HandoverSchedulePage, ShiftPage } from '@/features/operations'
+import { loadHandoverSchedule, PlaceTimeline, ShiftPage } from '@/features/operations'
 import { MaintenanceTab } from '@/features/maintenance'
 import { PeoplePage, PersonPage, PlaceOccupantsTab, type PersonTabSlots, type PlanStaySlot } from '@/features/people'
 import { PersonOwnershipsTab, PlaceOwnersTab } from '@/features/ownership'
 import { PlacePage, PlacesPage, type PlacePrepSlots, type PlaceTabSlots } from '@/features/places'
 import { PlacePrintPage } from '@/features/print'
 import { ImportPage } from '@/features/imports'
-import { HandoverPrintPage, PlanStayButton, PrepFlagButton, PrepPanel, StayPage } from '@/features/stays'
+import { HandoverPrintPage, PlanStayButton, PrepFlagButton, PrepPanel, RoomChecklistTemplateButton, StayPage } from '@/features/stays'
 import { TodosPage } from '@/features/todos'
 import { VacanciesPage } from '@/features/vacancies'
 import { WorkDetailPage, WorkPage } from '@/features/work'
@@ -34,12 +34,13 @@ const placeTabs: PlaceTabSlots = {
   ),
   items: (ws, place) => <PlaceItemsTab ws={ws} place={place} />,
   photos: (ws, place) => <PlacePhotosTab ws={ws} place={place} />,
+  operations: (ws, place) => <PlaceTimeline ws={ws} placeId={place.id} />,
 }
 
 /** Phần "Cần chuẩn bị" của trang địa điểm (nghiệp vụ lượt). */
 const placePrep: PlacePrepSlots = {
   action: (ws, place) => <PrepFlagButton ws={ws} place={{ id: place.id, name: place.name }} />,
-  panel: (ws, place) => <PrepPanel ws={ws} placeId={place.id}
+  panel: (ws, place) => <PrepPanel ws={ws} placeId={place.id} templateAction={<RoomChecklistTemplateButton ws={ws} typeId={place.placeTypeId} />}
     availability={{ label: 'Chỗ còn hôm nay', count: place.capacity == null ? null : Math.max(0, place.capacity - place.occupantCount) }} />,
 }
 
@@ -86,7 +87,7 @@ export const routes: RouteObject[] = [
               { path: 'work/:id', element: <WorkDetailPage /> },
               { path: 'people', element: <PeoplePage /> },
               { path: 'people/:personId', element: <PersonPage tabs={personTabs} planStay={planStayForPerson} /> },
-              { path: 'stays/calendar', element: <HandoverSchedulePage /> },
+              { path: 'stays/calendar', lazy: loadHandoverSchedule },
               { path: 'stays/:occupancyId', element: <StayPage /> },
               { path: 'vacancies', element: <VacanciesPage /> },
               { path: 'items', element: <ItemsPage /> },

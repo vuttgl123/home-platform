@@ -31,11 +31,11 @@ export function CostPlacesView({ ws, scope, insideUrl }: { ws: string; scope: Co
       ),
     },
     { header: 'Loại', cell: (row) => row.type },
-    ...amountColumns<Row>(),
+    ...amountColumns<Row>(Number(data?.here?.operation ?? 0) > 0 || Boolean(data?.places.some((row) => Number(row.operation ?? 0) > 0))),
   ]
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">Tính theo nơi đang đặt món đồ, kể cả các khoản chi từ trước khi chuyển tới.</p>
+      <p className="supporting-text">Khoản gắn với việc tính tại địa điểm xử lý. Các khoản khác tính theo nơi đang đặt món đồ.</p>
       <QueryListView query={{ data: data && toRows(ws, data, insideUrl), error, refetch }} empty="Không có khoản chi nào ở đây trong kỳ này.">
         {(rows) => <DataTable label="Chi phí theo địa điểm" columns={columns} rows={rows} />}
       </QueryListView>

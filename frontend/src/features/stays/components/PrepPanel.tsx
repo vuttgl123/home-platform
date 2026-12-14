@@ -1,5 +1,5 @@
 import { ClipboardCheckIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { ToneBadge } from '@/components/data/ToneBadge'
@@ -30,8 +30,8 @@ export function PrepFlagButton({ ws, place }: { ws: string; place: { id: string;
   )
 }
 
-export function PrepPanel({ ws, placeId, stayId, availability }: {
-  ws: string; placeId: string; stayId?: string; availability?: { label: string; count: number | null }
+export function PrepPanel({ ws, placeId, stayId, availability, templateAction, checklistRemaining = 0 }: {
+  ws: string; placeId: string; stayId?: string; availability?: { label: string; count: number | null }; templateAction?: ReactNode; checklistRemaining?: number
 }) {
   const preps = usePlacePrep(ws, placeId, true)
   const upcoming = useOccupanciesAtPlace(ws, placeId, 'UPCOMING', { enabled: !stayId })
@@ -51,7 +51,8 @@ export function PrepPanel({ ws, placeId, stayId, availability }: {
     <InfoCard
       title="Chuẩn bị chỗ"
       actions={preps.data ? (open.length > 0 ? <ToneBadge tone="warning">Cần chuẩn bị</ToneBadge>
-        : <ToneBadge tone="success">Sẵn sàng bàn giao</ToneBadge>) : undefined}
+        : checklistRemaining > 0 ? <ToneBadge tone="warning">Cần kiểm tra phòng</ToneBadge>
+          : <ToneBadge tone="success">Sẵn sàng bàn giao</ToneBadge>) : undefined}
     >
       {availability && <p className="text-sm">{availability.label} · <strong className="font-medium">
         {availability.count == null ? 'Chưa đặt sức chứa' : `${formatNumber(availability.count)} chỗ`}
@@ -64,6 +65,7 @@ export function PrepPanel({ ws, placeId, stayId, availability }: {
         <Link className="font-medium text-primary hover:underline" to={stayPath(ws, next.id)}>{next.personFullName} · {formatDate(next.startDate)}</Link>
       </> : 'Chưa có lượt sắp đến.'}</p>}
       {stayId && <Link className="text-sm font-medium text-primary hover:underline" to={`/w/${ws}/places/${placeId}#ban-giao`}>Xem chuẩn bị tại địa điểm</Link>}
+      {templateAction && <div>{templateAction}</div>}
       {open.length > 0 && (
         <ul className="flex flex-col divide-y">
           {open.map((prep) => (

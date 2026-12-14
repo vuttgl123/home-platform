@@ -238,6 +238,15 @@ public class WorkService {
 		return view(ws, row);
 	}
 
+	WorkView costSubject(long ws, long id) {
+		return view(ws, require(ws, id));
+	}
+
+	WorkView lockCostSubject(long ws, long id) {
+		this.repository.lockScope(ws);
+		return costSubject(ws, id);
+	}
+
 	@Transactional(readOnly = true)
 	List<WorkEvent> history(long workspaceId, long id) {
 		require(workspaceId, id);

@@ -205,6 +205,34 @@
   @apply max-w-prose text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere;
 }
 
+@utility menu-surface {
+  --menu-offset-x: 0px;
+  --menu-offset-y: -4px;
+  transition: opacity 140ms ease-out, translate 160ms cubic-bezier(.2,.75,.25,1), scale 160ms cubic-bezier(.2,.75,.25,1);
+  &[data-side="top"] { --menu-offset-y: 4px; }
+  &[data-side="left"] { --menu-offset-x: 4px; --menu-offset-y: 0px; }
+  &[data-side="right"] { --menu-offset-x: -4px; --menu-offset-y: 0px; }
+  &[data-starting-style], &[data-ending-style] {
+    opacity: 0;
+    translate: var(--menu-offset-x) var(--menu-offset-y);
+    scale: .985;
+  }
+  &[data-ending-style] { transition-duration: 100ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-surface, .menu-surface[data-ending-style],
+  [data-slot="dialog-content"], [data-slot="dialog-overlay"],
+  [data-slot="sheet-content"], [data-slot="sheet-overlay"], [data-slot="popover-content"] {
+    animation: none;
+    transition: none;
+  }
+  .menu-surface[data-starting-style], .menu-surface[data-ending-style] {
+    translate: none;
+    scale: none;
+  }
+}
+
 /* Trang in hồ sơ (`PlacePrintPage`): một dòng bảng hay một trường không bị cắt ngang giữa hai trang;
    tiêu đề bảng lặp lại ở đầu mỗi trang. */
 @media print {

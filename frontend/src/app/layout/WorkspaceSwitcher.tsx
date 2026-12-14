@@ -1,6 +1,6 @@
 import { Building2Icon, CheckIcon, ChevronsUpDownIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
 // oxlint-disable-next-line no-restricted-imports -- menu chọn một trong nhiều, không phải menu thao tác.
 import {
@@ -17,7 +17,6 @@ import { CreateWorkspaceDialog, type Workspace } from '@/features/workspaces'
 
 /** Ô ở đầu thanh bên: không gian đang mở, danh sách để chuyển, và lối tạo không gian mới. */
 export function WorkspaceSwitcher({ workspaces, current }: { workspaces: Workspace[]; current: Workspace }) {
-  const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
 
   return (
@@ -34,13 +33,14 @@ export function WorkspaceSwitcher({ workspaces, current }: { workspaces: Workspa
             </span>
             <ChevronsUpDownIcon className="ml-auto size-4 text-muted-foreground" aria-hidden="true" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="min-w-56" align="start">
+          <DropdownMenuContent className="min-w-56" align="start" aria-label="Không gian của tôi">
             <DropdownMenuGroup>
               <DropdownMenuLabel>Không gian của tôi</DropdownMenuLabel>
               {workspaces.map((workspace) => (
-                <DropdownMenuItem key={workspace.id} onClick={() => void navigate(`/w/${workspace.id}`)}>
-                  <span className="truncate">{workspace.name}</span>
-                  {workspace.id === current.id && <CheckIcon className="ml-auto" aria-hidden="true" />}
+                <DropdownMenuItem key={workspace.id} aria-current={workspace.id === current.id ? 'page' : undefined}
+                  render={<Link to={`/w/${workspace.id}`} />}>
+                  <span className="min-w-0 wrap-anywhere">{workspace.name}</span>
+                  {workspace.id === current.id && <CheckIcon className="ms-auto text-primary" aria-hidden="true" />}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>

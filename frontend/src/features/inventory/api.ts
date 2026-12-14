@@ -15,8 +15,8 @@ export type Outcome = Decision['outcome']
 export const CONDITION: Record<Condition, string> = { OK: 'Có mặt, bình thường', DAMAGED: 'Có mặt, hỏng', NOT_FOUND: 'Chưa thấy', UNVERIFIED: 'Chưa xác minh' }
 export const INVENTORY_STATUS: Record<Inventory['status'], string> = { OPEN: 'Đang kiểm', SUBMITTED: 'Chờ đối chiếu', CONFIRMED: 'Đã xác nhận' }
 type Phase = { version: number; personId: string }
-type ObservationInput = { version: number; placeId: string; itemId?: string; condition: Condition; identification: Observation['identification']; inspectorId: string;
-  scannedCode?: string; note?: string; itemName?: string; quantity?: number; previousId?: string; observedAt?: string; requestId?: string }
+export type ObservationInput = { version: number; placeId: string; itemId?: string; condition: Condition; identification: Observation['identification']; inspectorId: string;
+  scannedCode?: string; note?: string; itemName?: string; quantity?: number; previousId?: string; observedAt?: string; requestId?: string; requireUnchanged?: boolean }
 type Review = { version: number; placeId: string; itemId?: string; outcome: Outcome; note: string; reviewerId: string;
   observationId?: string; replacesId?: string; quantity?: number; needsWork?: boolean; workId?: string; assigneeId?: string; dueOn?: string; blocksHandover?: boolean }
 

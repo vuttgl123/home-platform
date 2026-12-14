@@ -41,7 +41,7 @@ export function HandoverSchedulePage() {
   const [params, setParams] = useSearchParams()
   const today = todayInBusinessZone()
   const from = calendarDate(params.get('from'), today)
-  const days = params.get('days') === '14' ? 14 : 7
+  const days = params.get('days') === '14' ? 14 : params.get('days') === '7' ? 7 : 2
   const place = params.get('place')
   const placeId = isId(place) ? place : undefined
   const direction = params.get('kind') ?? ''
@@ -60,7 +60,7 @@ export function HandoverSchedulePage() {
     else next.delete(key)
     setParams(next, { replace: true })
   }
-  const filtered = query.data?.filter((row) => (!onlyPrep || row.needsPrep)
+  const filtered = query.data?.filter((row) => (!onlyPrep || row.needsPrep || (isArrival(row) && (row.checklistRemaining ?? 0) > 0))
     && (!direction || row.kind === direction || (direction === 'TRANSFER' && row.kind.startsWith('TRANSFER'))))
   useOperationAnchor(filtered ?? [])
   return <Stack>
@@ -72,7 +72,7 @@ export function HandoverSchedulePage() {
         <Button variant="outline" onClick={() => update('from', today)}>Hôm nay</Button>
         <Button variant="outline" size="icon" aria-label="Kỳ sau" onClick={() => update('from', addDays(from, days))}><ChevronRightIcon aria-hidden /></Button>
       </div>
-      <div className="w-32 max-w-full"><SelectField label="Khoảng xem" value={String(days)} options={[{ value: '7', label: '7 ngày' }, { value: '14', label: '14 ngày' }]}
+      <div className="w-44 max-w-full"><SelectField label="Khoảng xem" value={String(days)} options={[{ value: '2', label: 'Hôm nay và ngày mai' }, { value: '7', label: '7 ngày' }, { value: '14', label: '14 ngày' }]}
         onChange={(event) => update('days', event.target.value)} /></div>
     </div>
     <FilterBar activeCount={[direction, onlyPrep, placeId].filter(Boolean).length}
@@ -92,7 +92,7 @@ export function HandoverSchedulePage() {
         }
         return <div className="space-y-6">{Array.from(groups, ([day, entries]) =>
           <Section key={day} title={day === today ? `Hôm nay · ${formatDate(day)}` : day === addDays(today, 1) ? `Ngày mai · ${formatDate(day)}` : formatDate(day)}>
-            <RowList>{entries.map((row) => {
+            <RowList>{(days === 2 ? entries.toSorted((a, b) => schedulePriority(b) - schedulePriority(a)) : entries).map((row) => {
               const anchor = `schedule-${row.stayId}-${row.kind}`
               return <ScheduleEntry key={anchor} ws={ws} row={row} anchor={anchor} returnState={operationReturn(pathname, search, anchor)} />
             })}</RowList>
@@ -102,9 +102,22 @@ export function HandoverSchedulePage() {
   </Stack>
 }
 
+function schedulePriority(row: ScheduleRow) {
+  if (row.confirmedAt || !isArrival(row)) return 0
+  const blocked = row.needsPrep || (row.checklistRemaining ?? 0) > 0
+  if (blocked && row.free != null && row.free < 0) return 3
+  if (blocked || (row.free != null && row.free < 0)) return 2
+  return row.free == null ? 1 : 0
+}
+
+function isArrival(row: ScheduleRow) {
+  return row.kind === 'ARRIVAL' || row.kind === 'TRANSFER_IN'
+}
+
 function ScheduleEntry({ ws, row, anchor, returnState }: { ws: string; row: ScheduleRow; anchor: string; returnState: { operationFrom: string } }) {
   const stay = `/w/${ws}/stays/${row.stayId}`
-  const arrival = row.kind === 'ARRIVAL' || row.kind === 'TRANSFER_IN'
+  const arrival = isArrival(row)
+  const remaining = arrival ? row.checklistRemaining ?? 0 : 0
   return <li id={anchor} className="grid scroll-mt-16 gap-3 px-4 py-4 sm:px-5">
     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <h3 className="record-title min-w-0 flex-1 basis-52"><Link className="inline-block min-h-7 underline-offset-4 hover:text-primary hover:underline" to={stay} state={returnState}>
@@ -120,9 +133,19 @@ function ScheduleEntry({ ws, row, anchor, returnState }: { ws: string; row: Sche
       <ToneBadge tone={row.free != null && row.free < 0 ? 'warning' : 'neutral'}>{row.free == null ? 'Chưa có sức chứa'
         : row.free < 0 ? `Vượt ${Math.abs(row.free)} chỗ trong ngày` : `Còn ${row.free} chỗ trong ngày`}</ToneBadge>
       {row.needsPrep ? <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={`/w/${ws}/places/${row.placeId}#ban-giao`} state={returnState}>Cần chuẩn bị</Link>
-        : arrival && <ToneBadge tone="success">Sẵn sàng bàn giao</ToneBadge>}
+        : arrival && remaining === 0 && <ToneBadge tone="success">Sẵn sàng bàn giao</ToneBadge>}
+      {remaining > 0 && <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={`${stay}#kiem-tra-phong`} state={returnState}>
+        Còn {remaining} mục bắt buộc
+      </Link>}
       {arrival && row.stage === 'PLANNED' && <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={stay} state={{ ...returnState, rescheduleFromCalendar: true }}>Dời lịch</Link>}
       {row.relatedStayId && <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={`/w/${ws}/stays/${row.relatedStayId}`} state={returnState}>Lượt chuyển liên quan</Link>}
     </div>
+    {arrival && row.stage === 'PLANNED' && Boolean(row.blockers?.length) && <ul aria-label="Việc cản bàn giao" className="grid gap-2 border-s-2 border-warning/50 ps-3">
+      {row.blockers?.map((blocker) => <li key={blocker.id} className="space-y-1">
+        <Link className="record-note inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline"
+          to={`/w/${ws}/work?source=${encodeURIComponent(`PLACE_PREP:${blocker.id}`)}`} state={returnState}>{blocker.reason}</Link>
+        <MetadataList items={[blocker.assigneeName ?? 'Chưa phân công', blocker.dueOn ? `Hạn ${formatDate(blocker.dueOn)}` : undefined]} />
+      </li>)}
+    </ul>}
   </li>
 }
