@@ -173,6 +173,30 @@ test('emptyPeriodSaysSo', async () => {
   expect(content.queryByRole('table')).not.toBeInTheDocument()
 })
 
+test('reconciliation batches evidence and links to work and maintenance', async () => {
+  const requested: string[][] = []
+  server.use(
+    http.get('/api/registry/costs/reconciliation', () => HttpResponse.json({
+      totals: { estimate: '250000', actual: '150000', count: 2 },
+      items: [
+        { id: '81', workId: '81', placeId: '111', placeName: 'P101', title: 'Sửa đèn', day: '2026-11-26', estimate: '250000', actual: '120000', maintenanceId: '92', itemId: '42' },
+        { id: '82', workId: '82', placeId: '111', placeName: 'P101', title: 'Kiểm tra van', day: '2026-11-26', actual: '30000' },
+      ],
+    })),
+    http.get('/api/media/attachments/work-cost-evidence', ({ request }) => {
+      requested.push(new URL(request.url).searchParams.getAll('workIds'))
+      return HttpResponse.json(['81'])
+    }),
+  )
+  open('?tab=reconciliation&root=111')
+  const view = await main()
+  const report = within(await view.findByRole('region', { name: 'Đối soát công việc và bảo trì' }))
+  expect(await report.findByText('Có chứng từ')).toBeInTheDocument()
+  expect(report.getByRole('link', { name: 'Thiếu chứng từ' })).toHaveAttribute('href', '/w/7/work/82')
+  expect(report.getByRole('link', { name: 'Mở khoản bảo trì' })).toHaveAttribute('href', '/w/7/items/42?tab=maintenance#maintenance-92')
+  expect(requested).toEqual([['81', '82']])
+})
+
 test('failureOffersRetry', async () => {
   const { user, costs } = open()
   server.use(http.get('/api/registry/costs/timeline', () => HttpResponse.json(problem(404, 'Place not found: 5'), { status: 404 }), { once: true }))

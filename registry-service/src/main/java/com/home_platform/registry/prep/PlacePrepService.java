@@ -132,7 +132,7 @@ public class PlacePrepService {
 			.map(row -> new PlacePrepResponse(row.id(), row.placeId(), row.reason(), row.dueOn(), row.assigneeId(),
 					(row.assigneeId() != null) ? names.get(row.assigneeId()) : null, row.clearedOn(), row.clearNote(),
 					row.clearedById(), (row.clearedById() != null) ? names.get(row.clearedById()) : null,
-					row.clearedAt(), row.createdAt(), row.version()))
+					row.clearedAt(), row.createdAt(), row.updatedAt(), row.version()))
 			.toList();
 	}
 

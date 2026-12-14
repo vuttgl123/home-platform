@@ -8,6 +8,10 @@ export async function listMaintenance(ws: string, itemId: string, cursor?: strin
   return (await unwrap(call)) as CursorPage<MaintenanceEntry>
 }
 
+export async function getMaintenance(ws: string, id: string): Promise<MaintenanceEntry> {
+  return await unwrap(registry.GET('/maintenance/{id}', { params: { header: workspaceHeaders(ws), path: { id } } })) as MaintenanceEntry
+}
+
 /** Ghi một dòng; `markFixed` cùng `itemVersion` thì món hỏng về Đang dùng. @throws ApiError 409 nếu `itemVersion` lệch */
 export async function createMaintenance(ws: string, body: MaintenanceCreateBody): Promise<MaintenanceEntry> {
   const call = registry.POST('/maintenance', { params: { header: workspaceHeaders(ws) }, body })

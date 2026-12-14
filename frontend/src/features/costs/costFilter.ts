@@ -9,6 +9,7 @@ export const COST_TABS = [
   { value: 'months', label: 'Theo thời gian' },
   { value: 'places', label: 'Theo địa điểm' },
   { value: 'items', label: 'Theo món' },
+  { value: 'reconciliation', label: 'Đối soát' },
 ] as const
 
 export type CostTab = (typeof COST_TABS)[number]['value']

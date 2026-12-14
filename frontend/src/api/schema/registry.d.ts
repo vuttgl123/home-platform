@@ -129,6 +129,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/costs/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/costs/timeline": {
         parameters: {
             query?: never;
@@ -840,7 +856,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["getMaintenance"];
         put: operations["update_6"];
         post?: never;
         delete: operations["delete_6"];
@@ -2323,6 +2339,11 @@ export interface components {
             here?: components["schemas"]["CostAmounts"];
             places?: components["schemas"]["CostPlaceRow"][];
         };
+        CostReconciliation: {
+            items?: components["schemas"]["ReconciliationRow"][];
+            nextCursor?: string;
+            totals?: components["schemas"]["ReconciliationTotals"];
+        };
         CostTimelineResponse: {
             buckets?: components["schemas"]["CostBucket"][];
             totals?: components["schemas"]["CostAmounts"];
@@ -3467,6 +3488,8 @@ export interface components {
             clearedAt?: string;
             /** Format: date-time */
             createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
             /** Format: int32 */
             version?: number;
         };
@@ -4092,6 +4115,11 @@ export interface components {
             assigneeName?: string;
             /** Format: date */
             dueOn?: string;
+            workId?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int32 */
+            overdueDays?: number;
         };
         Template: {
             /** Format: int32 */
@@ -4174,6 +4202,25 @@ export interface components {
             spentOn?: string;
             maintenanceId?: string;
             reference?: string;
+        };
+        ReconciliationRow: {
+            id?: string;
+            workId?: string;
+            placeId?: string;
+            placeName?: string;
+            title?: string;
+            estimate?: string;
+            actual?: string;
+            /** Format: date */
+            day?: string;
+            maintenanceId?: string;
+            itemId?: string;
+        };
+        ReconciliationTotals: {
+            estimate?: string;
+            actual?: string;
+            /** Format: int32 */
+            count?: number;
         };
     };
     responses: never;
@@ -4513,6 +4560,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CostPlacesResponse"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    reconciliation: {
+        parameters: {
+            query?: {
+                /** @description Tháng dạng yyyy-MM; trống là không chặn đầu này */
+                from?: string;
+                /** @description Tháng dạng yyyy-MM; trống là không chặn đầu này */
+                to?: string;
+                /** @description Địa điểm, tính cả mọi nơi bên trong; trống là cả không gian */
+                rootId?: string;
+                categoryId?: string;
+                /** @description nextCursor of the previous page; omit for the first page */
+                cursor?: string;
+                /** @description Maximum number of items in the page */
+                limit?: number;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CostReconciliation"];
                 };
             };
             /** @description Error, described as Problem Details */
@@ -6592,6 +6685,42 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MaintenanceResponse"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getMaintenance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

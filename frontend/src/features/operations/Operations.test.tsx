@@ -7,6 +7,7 @@ import { mockShell } from '@/test/handlers'
 import { mockPlaceBackend } from '@/test/placeBackend'
 import { renderApp } from '@/test/render'
 import { server } from '@/test/server'
+import { addDays, todayInBusinessZone } from '@/lib/dates'
 
 const inventory = {
   id: '90', name: 'Kiểm kê hai phòng', snapshotAt: '2026-12-10T05:00:00Z', version: 1,
@@ -28,6 +29,34 @@ const workView = { work, placeName: 'Phòng 305', overdue: true, assigneeName: '
 async function main() {
   return within(await screen.findByRole('main'))
 }
+
+test('today and saved calendar views retain their range and overdue filter', async () => {
+  mockShell()
+  const today = todayInBusinessZone()
+  const arrival = { stayId: '91', placeId: '305', placeName: 'Phòng 305', personName: 'Bình', kind: 'ARRIVAL', stage: 'PLANNED', day: today, free: 1 }
+  server.use(http.get('/api/registry/handover-schedule', () => HttpResponse.json([
+    { ...arrival, needsPrep: true, blockers: [{ id: '51', workId: '81', reason: 'Thay khóa', overdueDays: 2 }] },
+    { ...arrival, stayId: '92', personName: 'Ngày kế tiếp', day: addDays(today, 1) },
+  ])))
+  const { router, user } = renderApp({ route: '/w/7/stays/calendar', userId: '42' })
+  const view = await main()
+  await user.click(await view.findByRole('button', { name: 'Chế độ xem' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Bàn giao hôm nay' }))
+  expect(router.state.location.search).toBe('?days=1')
+  expect(await view.findByText('Sau khi tính lịch · 1 chỗ trống')).toBeInTheDocument()
+  expect(view.queryByText('Ngày kế tiếp')).not.toBeInTheDocument()
+  await user.click(view.getByRole('button', { name: 'Điều kiện quá hạn' }))
+  expect(view.getByRole('link', { name: 'Thay khóa' })).toHaveAttribute('href', '/w/7/work/81')
+  await user.click(view.getByRole('button', { name: 'Chế độ xem' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Lưu bộ lọc hiện tại' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Lưu bộ lọc lịch bàn giao' }))
+  await user.type(dialog.getByRole('textbox', { name: 'Tên chế độ xem' }), 'Việc ca đầu')
+  await user.click(dialog.getByRole('button', { name: 'Lưu chế độ xem' }))
+  await user.click(view.getByRole('button', { name: 'Điều kiện quá hạn' }))
+  await user.click(view.getByRole('button', { name: 'Chế độ xem' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Việc ca đầu' }))
+  expect(router.state.location.search).toBe('?days=1&overdue=1')
+})
 
 test('the default queue opens attention work and its primary action accepts a pending transfer', async () => {
   mockShell()

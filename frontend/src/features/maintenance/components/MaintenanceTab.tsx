@@ -1,6 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PencilIcon, PlusIcon, Trash2Icon, WrenchIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useLocation } from 'react-router'
 
 import { ActionMenu } from '@/components/common/ActionMenu'
 import { CursorListView } from '@/components/data/CursorListView'
@@ -15,10 +16,12 @@ import { toast } from '@/components/ui/toast'
 import { COST_KINDS, useItemCosts } from '@/features/costs'
 import type { ItemDetail } from '@/features/items'
 import { formatDate } from '@/lib/format'
+import { isId } from '@/lib/ids'
 import { formatMoney } from '@/lib/money'
 import { useOperationAnchor } from '@/lib/operation-navigation'
 
 import { MAINTENANCE_KIND_LABEL, MAINTENANCE_KIND_TONE } from '../labels'
+import { getMaintenance } from '../api'
 import { undoDeleteMaintenance, useDeleteMaintenance, useMaintenance } from '../queries'
 import type { MaintenanceEntry } from '../types'
 import { MaintenanceDialog } from './MaintenanceDialog'
@@ -26,7 +29,13 @@ import { MaintenanceDialog } from './MaintenanceDialog'
 /** Tab "Bảo trì" của một món: nhật ký sửa chữa, bảo trì, mới làm trước (spec Đợt 8, mục 4.3). */
 export function MaintenanceTab({ ws, item }: { ws: string; item: ItemDetail }) {
   const log = useMaintenance(ws, item.id)
-  useOperationAnchor(log.items)
+  const { hash } = useLocation()
+  const entryId = hash.startsWith('#maintenance-') ? hash.slice('#maintenance-'.length) : ''
+  const fetchEntry = log.isLoaded && isId(entryId) && !log.items.some((entry) => entry.id === entryId)
+  const linked = useQuery({ queryKey: ['maintenance', ws, item.id, 'linked', entryId], queryFn: () => getMaintenance(ws, entryId),
+    enabled: fetchEntry, meta: { refreshAfterWrites: true } })
+  const linkedEntry = fetchEntry && !linked.isError && linked.data?.itemId === item.id ? linked.data : undefined
+  useOperationAnchor(linkedEntry ? [linkedEntry, ...log.items] : log.items)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<MaintenanceEntry | null>(null)
 
@@ -42,6 +51,8 @@ export function MaintenanceTab({ ws, item }: { ws: string; item: ItemDetail }) {
       <Toolbar actions={addButton}>
         <SpentLine ws={ws} itemId={item.id} />
       </Toolbar>
+      {linkedEntry && <RowList><EntryRow ws={ws} entry={linkedEntry} onEdit={() => setEditing(linkedEntry)} /></RowList>}
+      {fetchEntry && linked.isError && <p role="status" className="text-sm text-muted-foreground">Chưa tải được khoản bảo trì được liên kết.</p>}
       <CursorListView list={log} empty={<EmptyState icon={WrenchIcon} title="Chưa có lần sửa hay bảo trì nào" />}>
         {(entries) => (
           <RowList>

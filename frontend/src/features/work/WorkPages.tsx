@@ -238,6 +238,7 @@ function WorkDetail({ ws, row }: { ws: string; row: WorkView }) {
   const { state } = useLocation()
   const [action, setAction] = useState<WorkAction | null>(null)
   const back = useOperationReturn(ws, `/w/${ws}/work`)
+  const calendar = useScheduleReturn(ws)
   const work = row.work
   const history = useQuery<WorkEvent[], ApiError>({ queryKey: ['work-items', ws, work.id, 'events'], queryFn: () => workHistory(ws, work.id), meta: { refreshAfterWrites: true } })
   const closed = work.status === 'DONE' || work.status === 'NOT_APPLICABLE'
@@ -255,8 +256,8 @@ function WorkDetail({ ws, row }: { ws: string; row: WorkView }) {
     && !(entry === 'BLOCK' && (work.blockingPrepId || source === 'PLACE_PREP')))
   return <Stack>
     <PageHeader title={workTitle(row)} actions={<>
-      <ButtonLink to={back.href} state={state?.calendarFrom ? { operationFrom: state.calendarFrom } : undefined}
-        variant="outline">{back.shift ? 'Quay lại giao ca' : 'Danh sách việc'}</ButtonLink>
+      <ButtonLink to={calendar ?? back.href} state={state?.calendarFrom ? { operationFrom: state.calendarFrom } : undefined}
+        variant="outline">{calendar ? 'Quay lại lịch bàn giao' : back.shift ? 'Quay lại giao ca' : 'Danh sách việc'}</ButtonLink>
       {available.length > 0 && <ActionMenu label="Thao tác khác" variant="page"
         groups={ACTION_GROUPS.map((group) => group.filter((value) => available.includes(value)).map((value) => ({
           label: ACTION[value], icon: ACTION_ICONS[value], destructive: value === 'DISMISS', onSelect: () => setAction(value),

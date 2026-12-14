@@ -15,6 +15,7 @@ import { RecentActivity } from '@/features/activity'
 import { CostChart, HOW_TO_RECORD_COSTS, type CostTimeline } from '@/features/costs'
 import { ExportButton } from '@/features/exports'
 import { ITEM_STATUS_LABEL, ITEM_STATUS_TONE, type ItemStatus } from '@/features/items'
+import { HandoverShortcuts } from '@/features/operations/HandoverViews'
 import type { TodoKind } from '@/features/todos'
 import { getWorkSummary } from '@/features/work'
 import { daysBetween, todayInBusinessZone } from '@/lib/dates'
@@ -95,6 +96,7 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
           </Alert>
         </Section>
       )}
+      <HandoverShortcuts ws={ws} />
       {work.data && <Section title="Việc đang mở" actions={<SectionLink to={`/w/${ws}/work`}>Việc hôm nay</SectionLink>}>
         <ul aria-label="Số việc đang mở" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Tile icon={WrenchIcon} tone={work.data.blocking ? 'warning' : 'neutral'} value={work.data.blocking ?? 0}
