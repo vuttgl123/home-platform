@@ -8,8 +8,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 
 import { useHandovers } from '../queries'
-import type { Stay } from '../types'
+import type { PlacePrep, Stay } from '../types'
 import { handoverParts, type HandoverParts } from './handoverDraft'
+import { PrepConditionSummary } from './PrepPanel'
 
 /**
  * Thân hộp thoại nhận hay trả chỗ: chờ đọc xong biên bản của lượt rồi mới dựng form, để form bắt đầu
@@ -25,12 +26,13 @@ export function HandoverDialogBody({ ws, stay, children }: { ws: string; stay: S
 }
 
 /** Địa điểm còn điều kiện "Cần chuẩn bị" mở (H8): không nhận chỗ được, chỉ tới trang địa điểm để xác nhận xong. */
-export function PlaceNotReady({ ws, placeId }: { ws: string; placeId: string }) {
+export function PlaceNotReady({ ws, placeId, conditions }: { ws: string; placeId: string; conditions: PlacePrep[] }) {
   return (
     <Alert variant="warning">
       <TriangleAlertIcon aria-hidden="true" />
       <AlertDescription>
         <p>Địa điểm đang cần chuẩn bị. Xác nhận xong các điều kiện ở trang địa điểm trước khi nhận chỗ.</p>
+        {conditions.length > 0 && <ul className="space-y-2">{conditions.map((prep) => <li key={prep.id}><PrepConditionSummary ws={ws} prep={prep} /></li>)}</ul>}
         <Link to={`/w/${ws}/places/${placeId}`} className="font-medium text-primary hover:underline">
           Mở trang địa điểm
         </Link>

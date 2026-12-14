@@ -27,6 +27,7 @@ export {
   refreshOccupancies,
   useCapacityCheck,
   useOccupanciesAtPlace,
+  useOccupanciesOfPerson,
   usePerson,
   usePersonQuickFind,
   useRestorePerson,

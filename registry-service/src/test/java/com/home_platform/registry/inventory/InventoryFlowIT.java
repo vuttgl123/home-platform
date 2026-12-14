@@ -53,6 +53,44 @@ class InventoryFlowIT extends HandoverTestData {
 		review(session, this.room, kettle, observation, "MISSING", null, true).andExpect(status().isConflict());
 	}
 
+	@Test
+	void retryKeepsOneObservationAndShiftQueueShowsOnlyCurrentUnreviewedRecords() throws Exception {
+		long other = place(null, "Phòng 305", 2);
+		long kettle = item(this.room, "Ấm");
+		String session = create(other);
+		String wrongCode = JsonPath.read(body(get("/places/" + other)), "$.code");
+		write("/inventories/" + session + "/rooms/" + this.room + "/enter", """
+				{"version":%d,"personId":"%d","scannedCode":"%s"}
+				""".formatted(version(session), this.binh, wrongCode)).andExpect(status().isConflict());
+		room(session, this.room, "enter").andExpect(status().isOk());
+		String path = "/inventories/" + session + "/observations";
+		String payload = """
+				{"version":%d,"placeId":"%d","itemId":"%d","condition":"OK","identification":"MANUAL",
+				 "quantity":1,"inspectorId":"%d","note":"Đã nhìn thấy ấm","requestId":"ae985ef0-1d3b-4b3f-be55-fe43c7ab9c15"}
+				""".formatted(version(session), this.room, kettle, this.binh);
+		String first = body(write(path, payload).andExpect(status().isOk()));
+		int version = JsonPath.read(first, "$.inventory.version");
+		write(path, payload).andExpect(status().isOk())
+			.andExpect(jsonPath("$.observations.length()").value(1))
+			.andExpect(jsonPath("$.inventory.version").value(version));
+		String second = body(observe(session, this.room, kettle, "OK", "MANUAL", "null").andExpect(status().isOk()));
+		String observation = JsonPath.read(second, "$.observations[1].id");
+		String queue = "/inventories/review-queue";
+		this.mvc.perform(asA(get(queue).param("placeId", Long.toString(this.room)).param("shiftOn", this.today.toString())))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+			.andExpect(jsonPath("$.items[0].id").value(observation)).andExpect(jsonPath("$.items[0].inventoryId").value(session))
+			.andExpect(jsonPath("$.items[0].inspectorName").value("Bình")).andExpect(jsonPath("$.items[0].managerName").value("Hùng"));
+		this.mvc.perform(asA(get(queue).param("placeId", Long.toString(other)).param("shiftOn", this.today.toString())))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
+		this.mvc.perform(asA(get(queue).param("shiftOn", this.today.minusDays(1).toString())))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
+		this.mvc.perform(asB(get(queue).param("shiftOn", this.today.toString())))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
+		review(session, this.room, kettle, observation, "VERIFIED", null, false).andExpect(status().isOk());
+		this.mvc.perform(asA(get(queue).param("shiftOn", this.today.toString())))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
+	}
+
 	private String create(long secondRoom) throws Exception {
 		String created = body(write("/inventories", """
 				{"name":"Kiểm kê hai phòng","placeIds":["%d","%d"],"inspectorId":"%d","managerId":"%d"}

@@ -1,13 +1,17 @@
 package com.home_platform.registry.inventory;
 
+import java.time.LocalDate;
+
 import com.home_platform.common.context.WorkspaceContext;
 import com.home_platform.common.web.CursorPage;
 import com.home_platform.common.web.CursorRequest;
 import com.home_platform.registry.inventory.InventoryRecords.Inventory;
 import com.home_platform.registry.inventory.InventoryRecords.Label;
 import com.home_platform.registry.inventory.InventoryRecords.LabelKind;
+import com.home_platform.registry.inventory.InventoryRecords.PendingReview;
 import com.home_platform.registry.inventory.InventoryRecords.View;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,6 +35,13 @@ class InventoryController {
 	@GetMapping
 	CursorPage<Inventory> listInventories(WorkspaceContext ctx, CursorRequest page) {
 		return this.service.list(ctx.workspaceId(), page);
+	}
+
+	@GetMapping("/review-queue")
+	CursorPage<PendingReview> listPendingInventoryReviews(WorkspaceContext ctx,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate shiftOn,
+			@RequestParam(required = false) Long placeId, CursorRequest page) {
+		return this.service.pendingReviews(ctx.workspaceId(), shiftOn, placeId, page);
 	}
 
 	@PostMapping

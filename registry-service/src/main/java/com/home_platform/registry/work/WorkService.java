@@ -1,8 +1,10 @@
 package com.home_platform.registry.work;
 
 import java.time.LocalDate;
+import java.text.Normalizer;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -66,11 +68,14 @@ public class WorkService {
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
-	CursorPage<WorkView> list(WorkspaceContext ctx, WorkStatus status, Long person, String source,
-			boolean attention, boolean includeClosed, CursorRequest page) {
+	CursorPage<WorkView> list(WorkspaceContext ctx, Filter filter, CursorRequest page) {
 		this.repository.lockScope(ctx.workspaceId());
 		LocalDate today = this.calendar.today();
 		List<WorkItem> rows = this.projection.collect(ctx, today);
+		String root = filter.placeId() == null ? null : this.places.get(ctx.workspaceId(), filter.placeId()).path();
+		String term = fold(filter.q());
+		boolean needsSubjects = root != null || !term.isEmpty();
+		Map<Long, WorkSourceRepository.Subject> scopedSubjects = needsSubjects ? subjects(ctx.workspaceId(), rows) : Map.of();
 		WorkItem last = null;
 		if (page.cursor() != null) {
 			List<String> parts = CursorCodec.decode(page.cursor());
@@ -82,19 +87,67 @@ public class WorkService {
 				.orElseThrow(() -> new BadRequestException("Invalid work cursor"));
 		}
 		WorkItem marker = last;
-		Predicate<WorkItem> inStatus = row -> status != null ? row.status() == status : includeClosed || row.status().active();
+		Comparator<WorkItem> order = filter.attention() || filter.shiftOn() != null
+				? Comparator.comparingInt((WorkItem item) -> priority(item, today)).thenComparing(ORDER) : ORDER;
+		Predicate<WorkItem> inStatus = row -> filter.closedOnly() ? !row.status().active()
+				: filter.includeClosed() || row.status().active() || filter.status() != null;
 		List<WorkItem> selected = rows.stream()
 			.filter(inStatus)
-			.filter(row -> person == null || Objects.equals(row.assigneeId(), person)
-					|| Objects.equals(row.coordinatorId(), person) || Objects.equals(row.proposedAssigneeId(), person))
-			.filter(row -> source == null || source.equals(row.sourceKey())
-					|| row.sourceKey() != null && row.sourceKey().startsWith(source + ":"))
-			.filter(row -> !attention || WorkView.of(row, Map.of(), today, this.calendar.zone()).needsAttention())
-			.filter(row -> marker == null || ORDER.compare(row, marker) > 0)
-			.sorted(ORDER).limit(page.limit() + 1L).toList();
+			.filter(row -> filter.status() == null || row.status() == filter.status())
+			.filter(row -> filter.person() == null || Objects.equals(row.assigneeId(), filter.person())
+					|| Objects.equals(row.coordinatorId(), filter.person()) || Objects.equals(row.proposedAssigneeId(), filter.person()))
+			.filter(row -> filter.source() == null || matchesSource(row, filter.source()))
+			.filter(row -> !filter.attention() || WorkView.of(row, Map.of(), today, this.calendar.zone(), null).needsAttention())
+			.filter(row -> filter.shiftOn() == null || inShift(row, filter.shiftOn()))
+			.filter(row -> !needsSubjects || matches(row, scopedSubjects.get(row.id()), root, term))
+			.filter(row -> marker == null || order.compare(row, marker) > 0)
+			.sorted(order).limit(page.limit() + 1L).toList();
 		Map<Long, String> peopleById = names(ctx.workspaceId(), selected);
+		Map<Long, WorkSourceRepository.Subject> visibleSubjects = needsSubjects ? scopedSubjects : subjects(ctx.workspaceId(), selected);
 		return CursorPage.of(selected, page.limit(), row -> List.of(Long.toString(row.id())))
-			.map(row -> WorkView.of(row, peopleById, today, this.calendar.zone()));
+			.map(row -> WorkView.of(row, peopleById, today, this.calendar.zone(), visibleSubjects.get(row.id())));
+	}
+
+	private static boolean matchesSource(WorkItem row, String source) {
+		return source.equals(row.sourceKey()) || row.sourceKey() != null && row.sourceKey().startsWith(source + ":")
+				|| row.blockingPrepId() != null && ("PLACE_PREP".equals(source) || source.equals("PLACE_PREP:" + row.blockingPrepId()));
+	}
+
+	record Filter(WorkStatus status, Long person, String source, Long placeId, String q, LocalDate shiftOn,
+			boolean attention, boolean includeClosed, boolean closedOnly) {
+	}
+
+	private static int priority(WorkItem item, LocalDate today) {
+		if (!item.status().active()) return 5;
+		if (item.blocksHandover()) return 0;
+		if (item.dueOn().isBefore(today)) return 1;
+		if (item.dueOn().equals(today)) return 2;
+		return item.proposedAssigneeId() != null ? 3 : 4;
+	}
+
+	private static boolean inShift(WorkItem item, LocalDate day) {
+		return item.status().active() && (item.blocksHandover() || item.proposedAssigneeId() != null
+				|| !item.dueOn().isAfter(day));
+	}
+
+	private static boolean matches(WorkItem row, WorkSourceRepository.Subject subject, String root, String term) {
+		if (root != null && (subject == null || subject.placePath() == null || !subject.placePath().startsWith(root))) return false;
+		return term.isEmpty() || fold(row.title()).contains(term) || fold(row.expectedResult()).contains(term) || (subject != null
+				&& (fold(subject.name()).contains(term) || fold(subject.code()).contains(term) || fold(subject.placeName()).contains(term)));
+	}
+
+	private static String fold(String value) {
+		return value == null ? "" : Normalizer.normalize(value.strip().toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+			.replaceAll("\\p{M}+", "").replace('đ', 'd');
+	}
+
+	private Map<Long, WorkSourceRepository.Subject> subjects(long ws, List<WorkItem> rows) {
+		Map<Long, WorkSourceRepository.Subject> result = new java.util.HashMap<>();
+		for (int start = 0; start < rows.size(); start += 500) {
+			result.putAll(this.sources.subjects(ws, rows.subList(start, Math.min(start + 500, rows.size()))
+				.stream().map(WorkItem::id).toList()));
+		}
+		return result;
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
@@ -360,7 +413,8 @@ public class WorkService {
 	}
 
 	private WorkView view(long ws, WorkItem row) {
-		return WorkView.of(row, names(ws, List.of(row)), this.calendar.today(), this.calendar.zone());
+		return WorkView.of(row, names(ws, List.of(row)), this.calendar.today(), this.calendar.zone(),
+				this.sources.subjects(ws, List.of(row.id())).get(row.id()));
 	}
 
 	private Map<Long, String> names(long ws, List<WorkItem> rows) {

@@ -50,26 +50,29 @@ function Camera({ onScan }: { onScan: (value: string) => void }) {
   </div>
 }
 
-export function LabelLookup({ ws, kind, value, onChange, initialCode = '' }: {
+export function LabelLookup({ ws, kind, value, onChange, initialCode = '', startCamera = false, onBusy }: {
   ws: string; kind: LabelKind; value?: Label | null; onChange: (label: Label | null, scanned: boolean) => void; initialCode?: string
+  startCamera?: boolean; onBusy?: (busy: boolean) => void
 }) {
   const [text, setText] = useState(initialCode)
-  const [camera, setCamera] = useState(false)
+  const [camera, setCamera] = useState(startCamera)
   const lookup = useMutation({ mutationFn: ({ code, scanned }: { code: string; scanned: boolean }) => {
     const label = readLabel(code, ws, kind)
     if (label.kind !== kind) throw new Error(kind === 'PLACE' ? 'Hãy quét tem địa điểm.' : 'Hãy quét tem món đồ.')
     return identifyLabel(ws, label.kind, label.code).then((found) => ({ found, scanned }))
-  }, onSuccess: ({ found, scanned }) => onChange(found, scanned) })
+  }, onSuccess: ({ found, scanned }) => onChange(found, scanned), onSettled: () => onBusy?.(false) })
   function search(code: string, scanned: boolean) {
+    if (!code.trim() || lookup.isPending) return
     setCamera(false)
     setText(code)
     onChange(null, false)
+    onBusy?.(true)
     lookup.mutate({ code, scanned })
   }
   const error = (lookup.error as ApiError | null)?.detail || lookup.error?.message
   return <div className="space-y-2">
     {camera && <Camera onScan={(code) => search(code, true)} />}
-    <TextField label={kind === 'PLACE' ? 'Mã địa điểm hoặc tem QR' : 'Mã món đồ hoặc tem QR'} value={text}
+    <TextField label={kind === 'PLACE' ? 'Mã địa điểm hoặc tem QR' : 'Mã món đồ hoặc tem QR'} value={text} disabled={lookup.isPending}
       onChange={(event) => { setText(event.target.value); lookup.reset(); if (value) onChange(null, false) }}
       onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); search(text, false) } }} />
     <div className="flex flex-wrap gap-2">

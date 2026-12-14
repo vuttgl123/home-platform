@@ -6,11 +6,12 @@ import { InfoCard, InfoGrid, InfoList } from '@/components/page/InfoCard'
 import { RecordHeader } from '@/components/page/RecordHeader'
 import { RecordView } from '@/components/page/RecordView'
 import { Stack } from '@/components/page/Stack'
-import { RELATION_LABEL, STAGE_LABEL, STAGE_TONE, StayStageBadge, StayWarnings, stayPath } from '@/features/people'
+import { RELATION_LABEL, STAGE_LABEL, STAGE_TONE, StayStageBadge, StayWarnings, stayPath, useCapacityCheck } from '@/features/people'
 import { formatDate, formatDateTime } from '@/lib/format'
 
 import { DocumentsSection } from '../components/DocumentsSection'
 import { HandoverSection } from '../components/HandoverSection'
+import { PrepPanel } from '../components/PrepPanel'
 import { StayActions } from '../components/StayActions'
 import { StayEvents } from '../components/StayEvents'
 import { formatRange } from '../labels'
@@ -80,6 +81,7 @@ function StayView({ ws, stay }: { ws: string; stay: Stay }) {
           </nav>
         )}
       </RecordHeader>
+      {stay.stage === 'PLANNED' && <StayReadiness ws={ws} stay={stay} />}
       <InfoGrid>
         <InfoCard title="Lượt">
           <InfoList
@@ -107,6 +109,16 @@ function StayView({ ws, stay }: { ws: string; stay: Stay }) {
       <HandoverSection ws={ws} stay={stay} />
     </Stack>
   )
+}
+
+function StayReadiness({ ws, stay }: { ws: string; stay: Stay }) {
+  const capacity = useCapacityCheck(ws, stay.placeId, {
+    startDate: stay.plannedStartDate ?? stay.startDate,
+    endDate: stay.plannedEndDate ?? undefined,
+  })
+  const space = capacity.data
+  return <PrepPanel ws={ws} placeId={stay.placeId} stayId={stay.id}
+    availability={space ? { label: 'Chỗ còn trong kỳ dự kiến', count: space.capacity == null ? null : Math.max(0, space.capacity - space.peak) } : undefined} />
 }
 
 /**

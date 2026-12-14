@@ -1,4 +1,5 @@
 import type { CursorList } from '@/api'
+import { Link } from 'react-router'
 import { CursorListView } from '@/components/data/CursorListView'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { RowLink } from '@/components/data/RowLink'
@@ -28,10 +29,10 @@ export function VacancyList({
         <>
           <RowLink to={placeUrl(ws, vacancy.id)}>{vacancy.name}</RowLink>
           {vacancy.code && <span className="ml-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">{vacancy.code}</span>}
-          {vacancy.needsPrep && (
-            <ToneBadge tone="warning" className="ml-2">
-              Cần chuẩn bị
-            </ToneBadge>
+          {vacancy.needsPrep != null && (
+            <Link className="ml-2 inline-flex min-h-8 items-center hover:underline" to={`${placeUrl(ws, vacancy.id)}#ban-giao`}>
+              <ToneBadge tone={vacancy.needsPrep ? 'warning' : 'success'}>{vacancy.needsPrep ? 'Cần chuẩn bị' : 'Sẵn sàng bàn giao'}</ToneBadge>
+            </Link>
           )}
         </>
       ),

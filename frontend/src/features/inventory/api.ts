@@ -6,15 +6,17 @@ export type Inventory = Present<Schemas['Inventory'], 'id' | 'name' | 'inspector
 export type Room = Present<Schemas['Room'], 'placeId' | 'name'>
 export type Expected = Present<Schemas['Expected'], 'placeId' | 'itemId' | 'name' | 'quantity'>
 export type Observation = Present<Schemas['Observation'], 'id' | 'placeId' | 'conditionState' | 'identification' | 'observedAt'>
+export type PendingReview = Present<Schemas['PendingReview'], 'id' | 'inventoryId' | 'inventoryName' | 'placeId' | 'placeName' | 'condition' | 'observedAt'>
 export type Decision = Present<Schemas['Decision'], 'id' | 'placeId' | 'outcome' | 'reviewedAt' | 'note'>
 export type InventoryView = { inventory: Inventory; rooms: Room[]; expected: Expected[]; observations: Observation[]; decisions: Decision[] }
 export type Label = Present<Schemas['Label'], 'id' | 'code' | 'name' | 'kind'>
 export type Condition = Observation['conditionState']
 export type Outcome = Decision['outcome']
+export const CONDITION: Record<Condition, string> = { OK: 'Có mặt, bình thường', DAMAGED: 'Có mặt, hỏng', NOT_FOUND: 'Chưa thấy', UNVERIFIED: 'Chưa xác minh' }
 export const INVENTORY_STATUS: Record<Inventory['status'], string> = { OPEN: 'Đang kiểm', SUBMITTED: 'Chờ đối chiếu', CONFIRMED: 'Đã xác nhận' }
 type Phase = { version: number; personId: string }
 type ObservationInput = { version: number; placeId: string; itemId?: string; condition: Condition; identification: Observation['identification']; inspectorId: string;
-  scannedCode?: string; note?: string; itemName?: string; quantity?: number; previousId?: string; observedAt?: string }
+  scannedCode?: string; note?: string; itemName?: string; quantity?: number; previousId?: string; observedAt?: string; requestId?: string }
 type Review = { version: number; placeId: string; itemId?: string; outcome: Outcome; note: string; reviewerId: string;
   observationId?: string; replacesId?: string; quantity?: number; needsWork?: boolean; workId?: string; assigneeId?: string; dueOn?: string; blocksHandover?: boolean }
 
@@ -23,6 +25,10 @@ const at = (ws: string, id: string) => ({ ...inWorkspace(ws), path: { id } })
 
 export async function listInventories(ws: string, cursor?: string): Promise<CursorPage<Inventory>> {
   return await unwrap(registry.GET('/inventories', { params: { ...inWorkspace(ws), query: { cursor } } })) as CursorPage<Inventory>
+}
+
+export async function listPendingReviews(ws: string, shiftOn: string, placeId?: string, cursor?: string): Promise<CursorPage<PendingReview>> {
+  return await unwrap(registry.GET('/inventories/review-queue', { params: { ...inWorkspace(ws), query: { shiftOn, placeId, cursor } } })) as CursorPage<PendingReview>
 }
 
 export async function getInventory(ws: string, id: string): Promise<InventoryView> {

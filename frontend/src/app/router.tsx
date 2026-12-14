@@ -5,6 +5,7 @@ import { CatalogPage } from '@/features/catalog'
 import { CostsPage } from '@/features/costs'
 import { InventoryDetailPage, InventoryListPage, LabelsPage, ScanPage } from '@/features/inventory'
 import { ItemPage, ItemsPage, PersonItemsTab, PlaceItemsTab, type ItemTabSlots } from '@/features/items'
+import { ShiftPage } from '@/features/operations'
 import { MaintenanceTab } from '@/features/maintenance'
 import { PeoplePage, PersonPage, PlaceOccupantsTab, type PersonTabSlots, type PlanStaySlot } from '@/features/people'
 import { PersonOwnershipsTab, PlaceOwnersTab } from '@/features/ownership'
@@ -38,7 +39,8 @@ const placeTabs: PlaceTabSlots = {
 /** Phần "Cần chuẩn bị" của trang địa điểm (nghiệp vụ lượt). */
 const placePrep: PlacePrepSlots = {
   action: (ws, place) => <PrepFlagButton ws={ws} place={{ id: place.id, name: place.name }} />,
-  panel: (ws, place) => <PrepPanel ws={ws} placeId={place.id} />,
+  panel: (ws, place) => <PrepPanel ws={ws} placeId={place.id}
+    availability={{ label: 'Chỗ còn hôm nay', count: place.capacity == null ? null : Math.max(0, place.capacity - place.occupantCount) }} />,
 }
 
 /** Các tab của trang một người thuộc nghiệp vụ khác; trang người không nhập các feature đó. */
@@ -79,6 +81,7 @@ export const routes: RouteObject[] = [
               { path: 'places/:placeId', element: <PlacePage tabs={placeTabs} prep={placePrep} /> },
               { path: 'todos', element: <TodosPage /> },
               { path: 'work', element: <WorkPage /> },
+              { path: 'work/shift', element: <ShiftPage /> },
               { path: 'work/:id', element: <WorkDetailPage /> },
               { path: 'people', element: <PeoplePage /> },
               { path: 'people/:personId', element: <PersonPage tabs={personTabs} planStay={planStayForPerson} /> },

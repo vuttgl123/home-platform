@@ -1,11 +1,13 @@
 package com.home_platform.registry.work;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import com.home_platform.common.context.WorkspaceContext;
 import com.home_platform.common.web.CursorPage;
 import com.home_platform.common.web.CursorRequest;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,9 +32,13 @@ class WorkController {
 	@GetMapping
 	CursorPage<WorkView> listWorkItems(WorkspaceContext ctx, @RequestParam(required = false) WorkStatus status,
 			@RequestParam(required = false) Long personId, @RequestParam(required = false) String source,
+			@RequestParam(required = false) Long placeId, @RequestParam(required = false) String q,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate shiftOn,
 			@RequestParam(defaultValue = "false") boolean attention,
-			@RequestParam(defaultValue = "false") boolean includeClosed, CursorRequest page) {
-		return this.service.list(ctx, status, personId, source, attention, includeClosed, page);
+			@RequestParam(defaultValue = "false") boolean includeClosed,
+			@RequestParam(defaultValue = "false") boolean closedOnly, CursorRequest page) {
+		return this.service.list(ctx, new WorkService.Filter(status, personId, source, placeId, q, shiftOn, attention,
+				includeClosed, closedOnly), page);
 	}
 
 	@PostMapping

@@ -2432,6 +2432,95 @@
         }
       }
     },
+    "/inventories/review-queue": {
+      "get": {
+        "tags": [
+          "inventory-controller"
+        ],
+        "operationId": "listPendingInventoryReviews",
+        "parameters": [
+          {
+            "name": "shiftOn",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "placeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor of the previous page; omit for the first page",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items in the page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPagePendingReview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/item-categories": {
       "get": {
         "tags": [
@@ -10043,6 +10132,31 @@
             }
           },
           {
+            "name": "placeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shiftOn",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
             "name": "attention",
             "in": "query",
             "required": false,
@@ -10053,6 +10167,15 @@
           },
           {
             "name": "includeClosed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "closedOnly",
             "in": "query",
             "required": false,
             "schema": {
@@ -11316,6 +11439,20 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OwnershipResponse"
+            }
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        }
+      },
+      "CursorPagePendingReview": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingReview"
             }
           },
           "nextCursor": {
@@ -13171,6 +13308,9 @@
           "previousId": {
             "type": "string"
           },
+          "requestId": {
+            "type": "string"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -13255,6 +13395,10 @@
           },
           "previousId": {
             "type": "string"
+          },
+          "requestId": {
+            "type": "string",
+            "pattern": "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
           }
         },
         "required": [
@@ -13730,6 +13874,55 @@
           "startDate",
           "version"
         ]
+      },
+      "PendingReview": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "inventoryId": {
+            "type": "string"
+          },
+          "inventoryName": {
+            "type": "string"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "placeName": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "DAMAGED",
+              "NOT_FOUND",
+              "UNVERIFIED"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "note": {
+            "type": "string"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "inspectorName": {
+            "type": "string"
+          },
+          "managerName": {
+            "type": "string"
+          }
+        }
       },
       "PersonDetailResponse": {
         "type": "object",
@@ -16055,6 +16248,37 @@
           },
           "needsAttention": {
             "type": "boolean"
+          },
+          "subjectName": {
+            "type": "string"
+          },
+          "subjectCode": {
+            "type": "string"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "placeName": {
+            "type": "string"
+          },
+          "evidenceNote": {
+            "type": "string"
+          },
+          "evidenceAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidenceInventoryId": {
+            "type": "string"
+          },
+          "evidenceActor": {
+            "type": "string"
+          },
+          "evidencePlaceId": {
+            "type": "string"
+          },
+          "evidenceDecisionId": {
+            "type": "string"
           }
         }
       }

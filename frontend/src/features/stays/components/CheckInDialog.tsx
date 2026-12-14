@@ -54,7 +54,8 @@ function CheckInForm({ ws, stay, draft, onDone }: { ws: string; stay: Stay; draf
     { startDate: handedOn || planned, endDate: addDays(planned, -1), excludeOccupancyId: stay.id },
     checkIn.error,
   )
-  const notReady = checkIn.error?.code === 'PLACE_NOT_READY' || (preps.data ?? []).length > 0
+  const hasOpenConditions = (preps.data ?? []).length > 0
+  const notReady = checkIn.error?.code === 'PLACE_NOT_READY' || hasOpenConditions
   const shared = { staffId: staff?.id, counterpart: optional(counterpart), note: optional(note) }
 
   function dateError(): string | undefined {
@@ -73,7 +74,7 @@ function CheckInForm({ ws, stay, draft, onDone }: { ws: string; stay: Stay; draf
     setErrors(found)
     setProblems(lineProblems)
     const overCapacityReason = gate.prepare()
-    if (hasErrors(found) || Object.keys(lineProblems).length > 0 || overCapacityReason === false) return
+    if (hasOpenConditions || hasErrors(found) || Object.keys(lineProblems).length > 0 || overCapacityReason === false) return
     checkIn.mutate(
       {
         id: stay.id,
@@ -83,6 +84,9 @@ function CheckInForm({ ws, stay, draft, onDone }: { ws: string; stay: Stay; draf
         onSuccess: () => {
           toast.add({ title: 'Đã nhận chỗ', type: 'success' })
           onDone()
+        },
+        onError: (error) => {
+          if (error.code === 'PLACE_NOT_READY') void preps.refetch()
         },
       },
     )
@@ -115,17 +119,18 @@ function CheckInForm({ ws, stay, draft, onDone }: { ws: string; stay: Stay; draf
       onCancel={onDone}
       submitLabel="Nhận chỗ"
       pending={checkIn.isPending || saveDraft.isPending}
-      disabled={gate.blocked}
+      disabled={gate.blocked || hasOpenConditions}
       conflict={failure.conflict}
       errors={[...failure.errors, ...(saveDraft.error ? [saveDraft.error.detail] : [])]}
       notice={
         <>
-          {notReady && <PlaceNotReady ws={ws} placeId={stay.placeId} />}
+          {notReady && <PlaceNotReady ws={ws} placeId={stay.placeId} conditions={preps.data ?? []} />}
           <CapacityGate placeName={stay.placeName} gate={gate} />
         </>
       }
       extra={<SaveDraftButton onClick={save} pending={saveDraft.isPending} />}
     >
+      {preps.data?.length === 0 && !notReady && <p role="status" className="text-sm font-medium">Sẵn sàng bàn giao</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label="Ngày nhận"

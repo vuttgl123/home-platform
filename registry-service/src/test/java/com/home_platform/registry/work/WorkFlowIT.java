@@ -64,6 +64,41 @@ class WorkFlowIT extends HandoverTestData {
 			.andExpect(status().isConflict());
 	}
 
+	@Test
+	void priorityOrdersTheRoomBlockerAndShiftKeepsItsScopeAndLatestEvidence() throws Exception {
+		long other = place(null, "Phòng 305", 2);
+		String overdue = createPlaceWork(this.room, "Thu hồi ấm", -1);
+		String dueToday = createPlaceWork(this.room, "Gọi người ở", 0);
+		String transfer = createPlaceWork(this.room, "Giao chìa khóa", 3);
+		String blocker = createPlaceWork(this.room, "Thay khóa cửa", 6);
+		createPlaceWork(other, "Việc của phòng khác", -2);
+		String blocked = body(action(blocker, 1, "BLOCK", "Không mở được cửa", "\"placeId\":\"%d\"".formatted(this.room))
+			.andExpect(status().isOk()));
+		String prep = JsonPath.read(blocked, "$.work.blockingPrepId");
+		action(blocker, 2, "NOTE", "Đã hẹn thợ", "\"nextStep\":\"Thay khóa sáng mai\",\"actorId\":\"%d\"".formatted(this.binh))
+			.andExpect(status().isOk());
+		action(transfer, 1, "OFFER", "Đổi ca", "\"assigneeId\":\"%d\"".formatted(this.tung)).andExpect(status().isOk());
+		String room = Long.toString(this.room);
+		this.mvc.perform(asA(get("/work-items").param("attention", "true").param("placeId", room)))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(4))
+			.andExpect(jsonPath("$.items[0].work.id").value(blocker)).andExpect(jsonPath("$.items[1].work.id").value(overdue))
+			.andExpect(jsonPath("$.items[2].work.id").value(dueToday)).andExpect(jsonPath("$.items[3].work.id").value(transfer));
+		this.mvc.perform(asA(get("/work-items").param("source", "PLACE_PREP:" + prep).param("q", "thay khoa").param("shiftOn", this.today.toString())))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+			.andExpect(jsonPath("$.items[0].work.id").value(blocker)).andExpect(jsonPath("$.items[0].placeName").value("Phòng 201"))
+			.andExpect(jsonPath("$.items[0].evidenceNote").value("Đã hẹn thợ")).andExpect(jsonPath("$.items[0].evidenceActor").value("Bình"));
+		action(overdue, 1, "COMPLETE", "Đã nhận lại", "\"actorId\":\"%d\"".formatted(this.hung)).andExpect(status().isOk());
+		this.mvc.perform(asA(get("/work-items").param("closedOnly", "true").param("placeId", room)))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].work.id").value(overdue));
+	}
+
+	private String createPlaceWork(long place, String title, int days) throws Exception {
+		return JsonPath.read(body(write("/work-items", """
+				{"title":"%s","subjectType":"PLACE","subjectId":"%d","assigneeId":"%d","expectedResult":"Xác nhận",
+				 "dueOn":"%s"}
+				""".formatted(title, place, this.binh, this.today.plusDays(days))).andExpect(status().isCreated())), "$.work.id");
+	}
+
 	private ResultActions action(String id, int version, String action, String reason, String extra) throws Exception {
 		return write("/work-items/" + id + "/actions", """
 				{"version":%d,"action":"%s","reason":"%s",%s}

@@ -19,7 +19,10 @@ export type WorkChange = {
   dueOn?: string; remindOn?: string; observedOn?: string; placeId?: string; prepId?: string; relinquish?: boolean
 }
 
-export type WorkFilter = { status?: WorkStatus; includeClosed?: boolean; attention?: boolean; personId?: string; source?: string }
+export type WorkFilter = {
+  status?: WorkStatus; includeClosed?: boolean; closedOnly?: boolean; attention?: boolean;
+  personId?: string; placeId?: string; source?: string; q?: string; shiftOn?: string
+}
 export type Responsibility = Present<RegistrySchemas['Responsibility'], 'placeId' | 'name' | 'coordinatorId' | 'coordinatorName'>
 
 export async function listWork(ws: string, filter: WorkFilter, cursor?: string): Promise<CursorPage<WorkView & { id: string }>> {
