@@ -71,7 +71,8 @@ src/
 │   ├── activity/       trang Hoạt động (lọc theo loại, hành động, ngày, "chỉ việc tôi làm") và Thùng rác
 │   ├── overview/       trang tổng quan của không gian (trang chủ `/w/:ws` khi đã có địa điểm)
 │   ├── media/          tab Ảnh dùng chung (lưới, tải nhiều ảnh, xem lớn, chú thích, sắp xếp, gỡ, ảnh bìa/đại diện)
-│   ├── vacancies/      trang Chỗ trống (`/w/:ws/vacancies`): chỗ còn xếp người, lọc theo loại và toà, nút Xếp người
+│   ├── stays/          trang lượt ở (`/w/:ws/stays/:id`), xếp chỗ, bàn giao, giấy tờ và điều kiện chuẩn bị
+│   ├── vacancies/      trang Chỗ trống (`/w/:ws/vacancies`), lọc theo loại, toà và khoảng ngày
 │   ├── maintenance/    tab Bảo trì của món đồ: nhật ký sửa chữa, bảo trì; ghi, sửa, xoá có Hoàn tác
 │   ├── costs/          trang Chi phí (`/w/:ws/costs`): tiền mua, sửa chữa, bảo trì theo thời gian, địa điểm, món;
 │   │                   biểu đồ dùng lại ở Tổng quan, tổng đã chi của một món
@@ -237,6 +238,9 @@ Thiết kế: `docs/superpowers/specs/2026-11-25-capacity-and-vacancies-design.m
   không sinh hàng nghìn vạch); vị trí theo %. `OccupancyTimelineCard` tự tải `GET /occupancies/timeline`.
 - **Sắp chuyển đi** trên trang Tổng quan đọc `endingSoon` của `GET /overview`; registry cũ không có trường
   này thì thẻ ẩn đi.
+- **Lượt ở** có nhật ký, giấy tờ, biên bản nhận và trả, cùng các chênh lệch còn cần xử lý. Việc chênh lệch mở thẳng tới biên bản trên trang lượt.
+- **Chỗ trống** giữ khoảng tìm trong URL bằng `from` và `to`. Cột “Đang ở” đếm người hiện diện hôm nay. Cột “Có thể xếp” tính số suất còn trong suốt khoảng tìm. Nút Xếp người điền sẵn khoảng ngày vào form Xếp chỗ khi đang lọc theo ngày.
+- **Vận hành cư trú** trên Tổng quan đọc `stays` từ `GET /overview`. Năm số liệu mở bộ lọc tương ứng trên Việc cần làm. Khối này xuất hiện khi registry trả trường `stays`.
 
 ## Ảnh
 

@@ -1,6 +1,6 @@
 # Lượt cư trú và bàn giao (Đợt 13) · Thiết kế kỹ thuật
 
-Ngày: 2026-12-09 · Trạng thái: **đang xây** (bạn: "Bạn cứ tự quyết rồi làm thôi nhé"; mọi quyết định kỹ thuật dưới đây là **(tôi chọn)**)
+Ngày: 2026-12-09 · Trạng thái: **đã xây** (bạn: "Bạn cứ tự quyết rồi làm thôi nhé"; mọi quyết định kỹ thuật dưới đây là **(tôi chọn)**)
 
 Nghiệp vụ gốc **(bạn)**: `2026-12-09-residency-operations-business-design.md` (tổng thể), `2026-12-09-residency-handover-business-design.md` (Đợt 13), `2026-12-09-residency-operations-end-to-end-business-design.md` và `2026-12-09-wave-13-15-uat-business-scenarios.md` (UAT-01–05, 09–11, 18, 19). Liên quan: sức chứa `2026-11-25-capacity-and-vacancies-design.md`, nhắc việc `2026-11-25-maintenance-and-reminders-design.md`, chi phí `2026-11-27-costs-design.md`.
 
