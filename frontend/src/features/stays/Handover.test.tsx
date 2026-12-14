@@ -64,6 +64,20 @@ async function chooseStaff(user: UserEvent, form: ReturnType<typeof within>) {
 
 const writesTo = (backend: ReturnType<typeof mockStayBackend>, path: string) => backend.writes.filter((write) => write.path === path)
 
+test('scrollsToTheHandoverSectionAfterLoading', async () => {
+  mockShell()
+  mockStayBackend({ today: '2026-12-10', stays: [active], handovers: [checkIn] })
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+  try {
+    renderApp({ route: '/w/7/stays/900#bien-ban', userId: '42' })
+    const handovers = await screen.findByRole('region', { name: 'Biên bản bàn giao' })
+    await waitFor(() => expect(scroll.mock.contexts).toContain(handovers))
+    expect(handovers).toHaveAttribute('id', 'bien-ban')
+  } finally {
+    scroll.mockRestore()
+  }
+})
+
 test('checkOutStartsFromTheCheckInLines', async () => {
   mockShell()
   mockPeopleBackend({ people: [{ id: '70', fullName: 'Hùng' }] })

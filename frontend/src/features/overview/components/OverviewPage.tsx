@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { Building2Icon, FileUpIcon, PackageCheckIcon, TriangleAlertIcon, UsersIcon, WrenchIcon, type LucideIcon } from 'lucide-react'
+import { Building2Icon, ClipboardListIcon, ClockIcon, DoorOpenIcon, FileUpIcon, LogOutIcon, PackageCheckIcon, TriangleAlertIcon, UsersIcon, WrenchIcon, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { Bar, BarChart, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts'
 
@@ -14,13 +14,21 @@ import { RecentActivity } from '@/features/activity'
 import { CostChart, HOW_TO_RECORD_COSTS, type CostTimeline } from '@/features/costs'
 import { ExportButton } from '@/features/exports'
 import { ITEM_STATUS_LABEL, ITEM_STATUS_TONE, type ItemStatus } from '@/features/items'
+import type { TodoKind } from '@/features/todos'
 import { daysBetween, todayInBusinessZone } from '@/lib/dates'
 import { formatNumber } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 
-import type { DayActivity, Overview } from '../types'
+import type { DayActivity, Overview, StayOps } from '../types'
 
 const STATUSES: ItemStatus[] = ['IN_USE', 'BROKEN', 'STORED', 'REMOVED']
+const STAY_METRICS: { key: keyof StayOps; kind: TodoKind; label: string; icon: LucideIcon; alertTone: Tone }[] = [
+  { key: 'arrivingSoon', kind: 'ARRIVAL', label: 'sắp nhận chỗ trong 7 ngày', icon: DoorOpenIcon, alertTone: 'primary' },
+  { key: 'overdueArrivals', kind: 'ARRIVAL', label: 'quá hạn nhận chỗ', icon: ClockIcon, alertTone: 'danger' },
+  { key: 'overdueReturns', kind: 'MOVE_OUT', label: 'quá hạn trả chỗ', icon: LogOutIcon, alertTone: 'danger' },
+  { key: 'openIssues', kind: 'HANDOVER_ISSUE', label: 'chênh lệch bàn giao đang mở', icon: ClipboardListIcon, alertTone: 'warning' },
+  { key: 'placesNeedingPrep', kind: 'PLACE_PREP', label: 'địa điểm cần chuẩn bị', icon: WrenchIcon, alertTone: 'warning' },
+]
 
 /**
  * Trang tổng quan của một không gian đã có địa điểm: các con số chính, chỗ ở theo loại, đồ đạc theo
@@ -29,7 +37,7 @@ const STATUSES: ItemStatus[] = ['IN_USE', 'BROKEN', 'STORED', 'REMOVED']
  */
 export function OverviewPage({ ws, overview }: { ws: string; overview: Overview }) {
   const itemsWith = (status: ItemStatus) => `/w/${ws}/items?status=${status}`
-  const { missingCodes } = overview
+  const { missingCodes, stays } = overview
 
   return (
     <div className="flex flex-col gap-6">
@@ -82,6 +90,22 @@ export function OverviewPage({ ws, overview }: { ws: string; overview: Overview 
           </Alert>
         </Section>
       )}
+      {stays ? (
+        <Section title="Vận hành cư trú">
+          <ul aria-label="Vận hành cư trú" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+            {STAY_METRICS.map(({ key, kind, label, icon, alertTone }) => (
+              <Tile
+                key={key}
+                icon={icon}
+                tone={stays[key] > 0 ? alertTone : 'neutral'}
+                value={stays[key]}
+                label={label}
+                to={`/w/${ws}/todos?kind=${kind}`}
+              />
+            ))}
+          </ul>
+        </Section>
+      ) : null}
       <div className="grid gap-6 xl:grid-cols-3">
         <Section
           title="Chỗ ở theo loại"

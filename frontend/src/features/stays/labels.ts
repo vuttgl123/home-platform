@@ -3,6 +3,8 @@ import { formatDate } from '@/lib/format'
 
 import type { HandoverKind, LineOutcome, StayEventKind } from './types'
 
+export const HANDOVERS_ANCHOR = 'bien-ban'
+
 /** Thao tác trong nhật ký lượt (spec Đợt 13, H8, H11). */
 export const EVENT_LABEL: Record<StayEventKind, string> = {
   PLANNED: 'Xếp chỗ',

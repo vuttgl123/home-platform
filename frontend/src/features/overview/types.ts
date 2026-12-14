@@ -14,6 +14,9 @@ export type EndingSoonRow = Present<
   'occupancyId' | 'personId' | 'personName' | 'placeId' | 'placeName' | 'endDate'
 >
 
+/** Số lượt nhận, trả chỗ, chênh lệch bàn giao và địa điểm cần chuẩn bị. */
+export type StayOps = Required<RegistrySchemas['StayOpsResponse']>
+
 /** Số liệu của trang tổng quan; mọi con số chỉ tính bản ghi chưa xoá. */
 export type Overview = {
   places: number
@@ -35,4 +38,6 @@ export type Overview = {
   endingSoon?: { total: number; rows: EndingSoonRow[] }
   /** Tiền đã chi tháng này và 11 tháng trước. Thiếu khi registry chạy bản cũ: phần này ẩn đi. */
   costs?: CostTimeline
+  /** Thiếu khi registry chạy bản cũ: phần Vận hành cư trú ẩn đi. */
+  stays?: StayOps
 }

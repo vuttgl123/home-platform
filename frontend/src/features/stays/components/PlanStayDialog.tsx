@@ -19,6 +19,7 @@ import { endBefore, hasErrors, optional, requiredDate } from './stayForm'
 const RELATIONS = (Object.keys(RELATION_LABEL) as Relation[]).filter((relation) => relation !== 'OWNER')
 
 type Subject = { place?: { id: string; name: string }; person?: { id: string; fullName: string } }
+type PlanDefaults = { initialRange?: { first: string; last: string } }
 
 /**
  * Xếp chỗ (spec Đợt 13, H8): tạo lượt chờ nhận cho một người ở một địa điểm. Mở từ một địa điểm thì chọn người
@@ -29,7 +30,7 @@ export function PlanStayDialog({
   open,
   onOpenChange,
   ...subject
-}: { ws: string; open: boolean; onOpenChange: (open: boolean) => void } & Subject) {
+}: { ws: string; open: boolean; onOpenChange: (open: boolean) => void } & Subject & PlanDefaults) {
   return (
     <FormDialog
       open={open}
@@ -42,13 +43,19 @@ export function PlanStayDialog({
   )
 }
 
-function PlanForm({ ws, onDone, place: fixedPlace, person: fixedPerson }: { ws: string; onDone: () => void } & Subject) {
+function PlanForm({
+  ws,
+  onDone,
+  place: fixedPlace,
+  person: fixedPerson,
+  initialRange,
+}: { ws: string; onDone: () => void } & Subject & PlanDefaults) {
   const plan = usePlanStay(ws)
   const person = usePersonChoice(ws)
   const [chosenPlace, setChosenPlace] = useState<PlaceSearchResult | null>(null)
   const [relation, setRelation] = useState<Relation>('RESIDENT')
-  const [start, setStart] = useState(todayInBusinessZone())
-  const [end, setEnd] = useState('')
+  const [start, setStart] = useState(() => initialRange?.first ?? todayInBusinessZone())
+  const [end, setEnd] = useState(initialRange?.last ?? '')
   const [note, setNote] = useState('')
   const [errors, setErrors] = useState<Record<string, string | undefined>>({})
   const place = fixedPlace ?? chosenPlace

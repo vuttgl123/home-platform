@@ -1,7 +1,8 @@
 export { StayPage } from './pages/StayPage'
 export { PlanStayButton } from './components/PlanStayButton'
+export { PlanStayDialog } from './components/PlanStayDialog'
 export { PrepFlagButton, PrepPanel } from './components/PrepPanel'
-export { EVENT_LABEL, formatRange } from './labels'
+export { EVENT_LABEL, HANDOVERS_ANCHOR, formatRange } from './labels'
 export {
   refreshStay,
   stayKeys,

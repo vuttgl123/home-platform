@@ -350,3 +350,32 @@ test('olderRegistryHidesCosts', async () => {
 
   expect((await main()).queryByRole('region', { name: 'Chi phí 12 tháng qua' })).not.toBeInTheDocument()
 })
+
+test('stayOpsShowsFiveCounts', async () => {
+  setUp({ stays: { arrivingSoon: 3, overdueArrivals: 1, overdueReturns: 2, openIssues: 4, placesNeedingPrep: 0 } })
+  renderApp({ route: '/w/7', userId: '42' })
+
+  const ops = within((await main()).getByRole('region', { name: 'Vận hành cư trú' }))
+  const counts = within(ops.getByRole('list', { name: 'Vận hành cư trú' })).getAllByRole('listitem')
+
+  expect(counts).toHaveLength(5)
+  expect(counts[0]).toHaveTextContent(/^3\s*sắp nhận chỗ trong 7 ngày$/)
+  expect(within(counts[0]).getByRole('link')).toHaveAttribute('href', '/w/7/todos?kind=ARRIVAL')
+  expect(counts[1]).toHaveTextContent(/^1\s*quá hạn nhận chỗ$/)
+  expect(within(counts[1]).getByRole('link')).toHaveAttribute('href', '/w/7/todos?kind=ARRIVAL')
+  expect(counts[2]).toHaveTextContent(/^2\s*quá hạn trả chỗ$/)
+  expect(within(counts[2]).getByRole('link')).toHaveAttribute('href', '/w/7/todos?kind=MOVE_OUT')
+  expect(counts[3]).toHaveTextContent(/^4\s*chênh lệch bàn giao đang mở$/)
+  expect(within(counts[3]).getByRole('link')).toHaveAttribute('href', '/w/7/todos?kind=HANDOVER_ISSUE')
+  expect(counts[4]).toHaveTextContent(/^0\s*địa điểm cần chuẩn bị$/)
+  expect(within(counts[4]).getByRole('link')).toHaveAttribute('href', '/w/7/todos?kind=PLACE_PREP')
+})
+
+test('oldRegistryWithoutStayOpsStillRenders', async () => {
+  setUp({ stays: undefined })
+  renderApp({ route: '/w/7', userId: '42' })
+
+  const view = await main()
+  expect(view.getByRole('list', { name: 'Số liệu chính' })).toBeInTheDocument()
+  expect(view.queryByRole('region', { name: 'Vận hành cư trú' })).not.toBeInTheDocument()
+})
