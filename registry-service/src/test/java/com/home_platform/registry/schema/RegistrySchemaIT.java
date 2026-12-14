@@ -17,9 +17,11 @@ class RegistrySchemaIT extends AbstractSchemaIT {
 	@Test
 	void registryTablesExist() {
 		assertThat(tables("reg_")).containsExactly("reg_code_counter", "reg_code_rule", "reg_entity_version", "reg_field_def",
-				"reg_handover", "reg_handover_line", "reg_item", "reg_item_category", "reg_maintenance", "reg_occupancy",
+				"reg_handover", "reg_handover_line", "reg_inventory", "reg_inventory_decision", "reg_inventory_expected",
+				"reg_inventory_observation", "reg_inventory_room", "reg_item", "reg_item_category", "reg_maintenance", "reg_occupancy",
 				"reg_ownership", "reg_person", "reg_place", "reg_place_address", "reg_place_prep", "reg_place_type",
-				"reg_stay_document", "reg_stay_event", "reg_todo_seen");
+				"reg_stay_document", "reg_stay_event", "reg_todo_seen", "reg_work_event", "reg_work_item",
+				"reg_work_responsibility", "reg_work_scope");
 	}
 
 	@Test
@@ -31,6 +33,8 @@ class RegistrySchemaIT extends AbstractSchemaIT {
 				"version_no");
 		assertThat(primaryKey("reg_code_rule")).containsExactly("workspace_id", "target", "type_id");
 		assertThat(primaryKey("reg_code_counter")).containsExactly("workspace_id", "target", "series");
+		assertThat(primaryKey("reg_inventory_room")).containsExactly("workspace_id", "inventory_id", "place_id");
+		assertThat(primaryKey("reg_inventory_expected")).containsExactly("workspace_id", "inventory_id", "item_id");
 	}
 
 	@Test

@@ -36,6 +36,12 @@ public abstract class CommittedDataIT extends RegistryIT {
 	/** Theo thứ tự khoá ngoại: bảng trỏ tới bảng khác được xoá trước. */
 	private static final List<String> WIPE = List.of(
 			"UPDATE reg_item SET replaced_by_item_id = NULL WHERE workspace_id = :ws",
+			"DELETE FROM reg_inventory_decision WHERE workspace_id = :ws",
+			"DELETE FROM reg_inventory_observation WHERE workspace_id = :ws",
+			"DELETE FROM reg_inventory_expected WHERE workspace_id = :ws",
+			"DELETE FROM reg_inventory_room WHERE workspace_id = :ws", "DELETE FROM reg_inventory WHERE workspace_id = :ws",
+			"DELETE FROM reg_work_event WHERE workspace_id = :ws", "DELETE FROM reg_work_item WHERE workspace_id = :ws",
+			"DELETE FROM reg_work_responsibility WHERE workspace_id = :ws", "DELETE FROM reg_work_scope WHERE workspace_id = :ws",
 			"DELETE FROM reg_maintenance WHERE workspace_id = :ws", "DELETE FROM reg_todo_seen WHERE workspace_id = :ws",
 			"DELETE FROM reg_handover_line WHERE workspace_id = :ws", "DELETE FROM reg_handover WHERE workspace_id = :ws",
 			"DELETE FROM reg_stay_event WHERE workspace_id = :ws",
