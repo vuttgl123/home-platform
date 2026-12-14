@@ -3,6 +3,7 @@ package com.home_platform.registry.export;
 import java.io.IOException;
 
 import com.home_platform.common.context.WorkspaceContext;
+import com.home_platform.registry.cost.CostPeriod;
 import com.home_platform.registry.item.ItemStatus;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
@@ -48,6 +49,17 @@ class ExportController {
 	void workspace(WorkspaceContext ctx, HttpServletResponse response) throws IOException {
 		attach(response, this.service.fileName("workspace"));
 		this.service.writeWorkspace(ctx.workspaceId(), response.getOutputStream());
+	}
+
+	/** Xuất toàn bộ các dòng đối soát theo cùng giới hạn kỳ và phạm vi của màn hình Chi phí. */
+	@GetMapping("/cost-reconciliation.xlsx")
+	void costReconciliation(WorkspaceContext ctx, @RequestParam(required = false) String from,
+			@RequestParam(required = false) String to, @RequestParam(required = false) Long rootId,
+			@RequestParam(required = false) Long categoryId, HttpServletResponse response) throws IOException {
+		var period = CostPeriod.parse(from, to);
+		this.service.requireCostFilter(ctx.workspaceId(), period, rootId, categoryId);
+		attach(response, this.service.fileName("cost-reconciliation"));
+		this.service.writeCostReconciliation(ctx.workspaceId(), period, rootId, categoryId, response.getOutputStream());
 	}
 
 	private static void attach(HttpServletResponse response, String fileName) {

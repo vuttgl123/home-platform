@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import { useId } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 
 import { registry, unwrap, workspaceHeaders, type ApiError, type Present, type RegistrySchemas } from '@/api'
@@ -17,7 +18,7 @@ import { Button } from '@/components/ui/button'
 import { remainingCapacityText, usePlace } from '@/features/places'
 import { WorkPlaceFilter } from '@/features/work'
 import { addDays, todayInBusinessZone } from '@/lib/dates'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
 import { isId } from '@/lib/ids'
 import { operationReturn, useOperationAnchor } from '@/lib/operation-navigation'
 
@@ -30,6 +31,14 @@ const DIRECTIONS = [
   { value: '', label: 'Mọi lượt' }, { value: 'ARRIVAL', label: 'Nhận chỗ' },
   { value: 'RETURN', label: 'Trả chỗ' }, { value: 'TRANSFER', label: 'Chuyển phòng' },
 ]
+
+const ATTENTION = [
+  { key: 'prep', label: 'Chỗ cần chuẩn bị', matches: needsPreparation },
+  { key: 'overdue', label: 'Điều kiện quá hạn', matches: hasOverduePrep },
+  { key: 'capacity', label: 'Vượt sức chứa', matches: (row: ScheduleRow) => row.free != null && row.free < 0 },
+] as const
+
+type AttentionFilter = (typeof ATTENTION)[number]['key']
 
 function calendarDate(value: string | null, fallback: string) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return fallback
@@ -48,8 +57,7 @@ export function HandoverSchedulePage() {
   const place = params.get('place')
   const placeId = isId(place) ? place : undefined
   const direction = params.get('kind') ?? ''
-  const onlyPrep = params.get('prep') === '1'
-  const onlyOverdue = params.get('overdue') === '1'
+  const selected = ATTENTION.filter(({ key }) => params.get(key) === '1')
   const location = usePlace(ws, placeId)
   const query = useQuery<ScheduleRow[], ApiError>({
     queryKey: ['handover-schedule', ws, from, queryDays, placeId],
@@ -64,10 +72,15 @@ export function HandoverSchedulePage() {
     else next.delete(key)
     setParams(next, { replace: true })
   }
-  const filtered = query.data?.filter((row) => (days !== 1 || row.day === from)
-    && (!onlyPrep || row.needsPrep || (isArrival(row) && (row.checklistRemaining ?? 0) > 0))
-    && (!onlyOverdue || (isArrival(row) && row.stage === 'PLANNED' && hasOverduePrep(row)))
+  function showAttention(key: AttentionFilter | null) {
+    const next = new URLSearchParams(params)
+    ATTENTION.forEach(({ key }) => next.delete(key))
+    if (key && !(selected.length === 1 && selected[0].key === key)) next.set(key, '1')
+    setParams(next, { replace: true })
+  }
+  const inScope = query.data?.filter((row) => (days !== 1 || row.day === from)
     && (!direction || row.kind === direction || (direction === 'TRANSFER' && row.kind.startsWith('TRANSFER'))))
+  const filtered = selected.length ? inScope?.filter((row) => pendingArrival(row) && selected.every(({ matches }) => matches(row))) : inScope
   useOperationAnchor(filtered ?? [])
   return <Stack>
     <PageHeader title="Lịch bàn giao" description="Số chỗ theo ngày đã tính các lượt đang ở và các lượt đã xếp lịch." actions={<HandoverViewMenu ws={ws} />} />
@@ -81,15 +94,13 @@ export function HandoverSchedulePage() {
       <div className="w-44 max-w-full"><SelectField label="Khoảng xem" value={String(days)} options={[{ value: '1', label: '1 ngày' }, { value: '2', label: '2 ngày' }, { value: '7', label: '7 ngày' }, { value: '14', label: '14 ngày' }]}
         onChange={(event) => update('days', event.target.value)} /></div>
     </div>
-    <FilterBar activeCount={[direction, onlyPrep, onlyOverdue, placeId].filter(Boolean).length}
+    <FilterBar activeCount={[direction, placeId].filter(Boolean).length + selected.length}
       onClear={() => setParams({ from, days: String(days) }, { replace: true })}>
       <div className="md:w-56"><WorkPlaceFilter ws={ws} id={placeId} onChange={(id) => update('place', id)} /></div>
       <div className="md:w-40"><SelectField label="Loại bàn giao" value={direction} options={DIRECTIONS} onChange={(event) => update('kind', event.target.value)} /></div>
-      <Button variant={onlyPrep ? 'default' : 'outline'} aria-pressed={onlyPrep} onClick={() => update('prep', onlyPrep ? null : '1')}>Chỗ cần chuẩn bị</Button>
-      <Button variant={onlyOverdue ? 'default' : 'outline'} aria-pressed={onlyOverdue}
-        onClick={() => update('overdue', onlyOverdue ? null : '1')}>Điều kiện quá hạn</Button>
     </FilterBar>
     <div className="border-b pb-3"><MetadataList items={[days === 1 ? formatDate(from) : `${formatDate(from)} – ${formatDate(addDays(from, days - 1))}`, location.data?.name]} /></div>
+    {inScope && !query.error && <ScheduleOverview rows={inScope} active={selected.map(({ key }) => key)} onChange={showAttention} />}
     <QueryListView query={{ ...query, data: filtered }} empty="Không có lượt bàn giao trong khoảng đã chọn.">
       {(rows) => {
         const groups = new Map<string, ScheduleRow[]>()
@@ -110,13 +121,37 @@ export function HandoverSchedulePage() {
   </Stack>
 }
 
+function ScheduleOverview({ rows, active, onChange }: {
+  rows: ScheduleRow[]; active: AttentionFilter[]; onChange: (key: AttentionFilter | null) => void
+}) {
+  const id = useId()
+  const arrivals = rows.filter(pendingArrival)
+  return <div className="flex flex-wrap gap-2" role="group" aria-label="Tóm tắt lượt bàn giao">
+    <Button variant={active.length === 0 ? 'secondary' : 'outline'} aria-pressed={active.length === 0} onClick={() => onChange(null)}
+      aria-label="Mọi lượt" aria-describedby={`${id}-all`}>
+      Mọi lượt <span id={`${id}-all`} className="tabular-nums">{formatNumber(rows.length)} lượt</span>
+    </Button>
+    {ATTENTION.map(({ key, label, matches }) => {
+      const selected = active.includes(key)
+      return <Button key={key} variant={selected ? 'secondary' : 'outline'} aria-pressed={selected} onClick={() => onChange(key)}
+        aria-label={label} aria-describedby={`${id}-${key}`}>
+        {label} <span id={`${id}-${key}`} className="tabular-nums">{formatNumber(arrivals.filter(matches).length)} lượt</span>
+      </Button>
+    })}
+  </div>
+}
+
 function schedulePriority(row: ScheduleRow) {
-  if (row.confirmedAt || !isArrival(row)) return 0
+  if (!pendingArrival(row)) return 0
   if (hasOverduePrep(row)) return 4
-  const blocked = row.needsPrep || (row.checklistRemaining ?? 0) > 0
+  const blocked = needsPreparation(row)
   if (blocked && row.free != null && row.free < 0) return 3
   if (blocked || (row.free != null && row.free < 0)) return 2
   return row.free == null ? 1 : 0
+}
+
+function needsPreparation(row: ScheduleRow) {
+  return Boolean(row.needsPrep) || (row.checklistRemaining ?? 0) > 0
 }
 
 function hasOverduePrep(row: ScheduleRow) {
@@ -125,6 +160,10 @@ function hasOverduePrep(row: ScheduleRow) {
 
 function isArrival(row: ScheduleRow) {
   return row.kind === 'ARRIVAL' || row.kind === 'TRANSFER_IN'
+}
+
+function pendingArrival(row: ScheduleRow) {
+  return isArrival(row) && row.stage === 'PLANNED' && !row.confirmedAt
 }
 
 function ScheduleEntry({ ws, row, anchor, returnState }: { ws: string; row: ScheduleRow; anchor: string; returnState: { operationFrom: string } }) {

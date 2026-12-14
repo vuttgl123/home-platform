@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { refreshAfterWrites, useCursorList, type ApiError, type RegistrySchemas } from '@/api'
+import { ButtonLink } from '@/components/common/ButtonLink'
 import { CursorListView } from '@/components/data/CursorListView'
 import { MetadataList } from '@/components/data/MetadataList'
 import { RowList } from '@/components/data/RowList'
@@ -65,7 +66,10 @@ function StoredPacket({ ws, packet }: { ws: string; packet: ShiftPacket }) {
   useOperationAnchor(snapshot.reviews)
   return <Stack>
     <Section title={`Phiếu ngày ${formatDate(summary.shiftOn)} · ${summary.placeName ?? 'Toàn không gian'}`}
-      actions={<Button variant="outline" aria-pressed={compare} onClick={() => setCompare(!compare)}>So với hiện tại</Button>}>
+      actions={<>
+        <ButtonLink to={`/w/${ws}/work/shift/${summary.id}/print${search}`} variant="outline">Bản in phiếu</ButtonLink>
+        <Button variant="outline" aria-pressed={compare} onClick={() => setCompare(!compare)}>So với hiện tại</Button>
+      </>}>
       <Card className="gap-2 px-4 py-4 sm:px-5">
         <p className="record-title">{summary.outgoingName} → {summary.incomingName}</p>
         <MetadataList items={[`Chốt lúc ${formatDateTime(summary.createdAt)}`]} />

@@ -1,9 +1,8 @@
 import { todayInBusinessZone } from '@/lib/dates'
 
-/** Một loại file tải về: cả không gian, đồ đạc, người, hay file mẫu để nhập. */
-export type ExportKind = 'workspace' | 'items' | 'people' | 'template'
+export type ExportKind = 'workspace' | 'items' | 'people' | 'template' | 'costReconciliation'
 
-const KIND_SLUG: Record<ExportKind, string> = { workspace: 'toan-bo', items: 'do-dac', people: 'nguoi', template: 'mau-nhap' }
+const KIND_SLUG: Record<ExportKind, string> = { workspace: 'toan-bo', items: 'do-dac', people: 'nguoi', template: 'mau-nhap', costReconciliation: 'doi-soat-chi-phi' }
 
 /**
  * Tên file khi lưu về máy: `<tên không gian bỏ dấu>-<loại>-<yyyy-MM-dd>.xlsx`. Máy chủ không biết tên

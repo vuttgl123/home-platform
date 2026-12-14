@@ -29,6 +29,7 @@ function viewQuery(params: URLSearchParams) {
   if (kind === 'ARRIVAL' || kind === 'RETURN' || kind === 'TRANSFER') next.set('kind', kind)
   if (params.get('prep') === '1') next.set('prep', '1')
   if (params.get('overdue') === '1') next.set('overdue', '1')
+  if (params.get('capacity') === '1') next.set('capacity', '1')
   return next.toString()
 }
 

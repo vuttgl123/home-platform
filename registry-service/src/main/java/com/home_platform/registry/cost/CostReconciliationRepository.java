@@ -54,9 +54,17 @@ class CostReconciliationRepository {
 	}
 
 	CostReconciliation report(long ws, CostFilter filter, CursorRequest request, ZoneId zone) {
-		Position after = parse(request.cursor());
-		var totals = scoped("SELECT COALESCE(SUM(estimate), 0), COALESCE(SUM(actual), 0), COUNT(*) FROM scoped", ws, filter, zone)
+		CursorPage<ReconciliationRow> page = page(ws, filter, request, zone);
+		return new CostReconciliation(page.items(), page.nextCursor(), totals(ws, filter, zone));
+	}
+
+	ReconciliationTotals totals(long ws, CostFilter filter, ZoneId zone) {
+		return scoped("SELECT COALESCE(SUM(estimate), 0), COALESCE(SUM(actual), 0), COUNT(*) FROM scoped", ws, filter, zone)
 			.query((row, index) -> new ReconciliationTotals(row.getString(1), row.getString(2), row.getInt(3))).single();
+	}
+
+	CursorPage<ReconciliationRow> page(long ws, CostFilter filter, CursorRequest request, ZoneId zone) {
+		Position after = parse(request.cursor());
 		String position = after == null ? "" : " WHERE (sort_at, id, work_cost) < (:at, :id, :work)";
 		var query = scoped("SELECT * FROM scoped" + position + " ORDER BY sort_at DESC, id DESC, work_cost DESC LIMIT :limit", ws, filter, zone);
 		if (after != null) query.param("at", after.at()).param("id", after.id()).param("work", after.workCost());
@@ -70,8 +78,7 @@ class CostReconciliationRepository {
 					row.getObject("maintenance_id", Long.class), row.getObject("item_id", Long.class)),
 					new Position(row.getObject("sort_at", LocalDateTime.class), id, work));
 		}).list();
-		var page = CursorPage.of(rows, request.limit(), entry -> entry.position().parts());
-		return new CostReconciliation(page.items().stream().map(Entry::row).toList(), page.nextCursor(), totals);
+		return CursorPage.of(rows, request.limit(), entry -> entry.position().parts()).map(Entry::row);
 	}
 
 	private JdbcClient.StatementSpec scoped(String sql, long ws, CostFilter filter, ZoneId zone) {

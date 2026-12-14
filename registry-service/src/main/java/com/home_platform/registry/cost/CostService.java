@@ -6,11 +6,14 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import com.home_platform.common.web.BadRequestException;
 import com.home_platform.common.web.CursorRequest;
+import com.home_platform.registry.cost.CostReconciliation.ReconciliationRow;
+import com.home_platform.registry.cost.CostReconciliation.ReconciliationTotals;
 import com.home_platform.registry.cost.CostRepository.SpendingDays;
 import com.home_platform.registry.item.ItemService;
 import com.home_platform.registry.itemcategory.ItemCategoryService;
@@ -37,6 +40,7 @@ public class CostService {
 
 	/** Số cột nhiều nhất khi xem theo năm: gõ nhầm năm mua 0026 không kéo ra hai nghìn cột. */
 	static final int MAX_YEARS = 50;
+	private static final int EXPORT_BATCH = 500;
 
 	private final CostRepository repository;
 	private final CostReconciliationRepository reconciliation;
@@ -135,6 +139,25 @@ public class CostService {
 
 	CostReconciliation reconciliation(long workspaceId, CostPeriod period, Long rootId, Long categoryId, CursorRequest page) {
 		return this.reconciliation.report(workspaceId, filter(workspaceId, period, rootId, categoryId), page, this.businessDate.zone());
+	}
+
+	public void requireReconciliationScope(long workspaceId, CostPeriod period, Long rootId, Long categoryId) {
+		filter(workspaceId, period, rootId, categoryId);
+	}
+
+	/** Cùng kỳ, bộ lọc, thứ tự và quy tắc hạch toán như màn hình đối soát. */
+	public ReconciliationTotals exportReconciliation(long workspaceId, CostPeriod period, Long rootId, Long categoryId,
+			Consumer<ReconciliationRow> write) {
+		CostFilter scope = filter(workspaceId, period, rootId, categoryId);
+		var zone = this.businessDate.zone();
+		String cursor = null;
+		do {
+			var page = this.reconciliation.page(workspaceId, scope, new CursorRequest(cursor, EXPORT_BATCH), zone);
+			page.items().forEach(write);
+			cursor = page.nextCursor();
+		}
+		while (cursor != null);
+		return this.reconciliation.totals(workspaceId, scope, zone);
 	}
 
 	private CostFilter filter(long workspaceId, CostPeriod period, Long rootId, Long categoryId) {

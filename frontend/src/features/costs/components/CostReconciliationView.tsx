@@ -12,6 +12,7 @@ import { ListSkeleton } from '@/components/feedback/ListSkeleton'
 import { InfoCard, InfoList } from '@/components/page/InfoCard'
 import { Section } from '@/components/page/Section'
 import { Button } from '@/components/ui/button'
+import { ExportButton } from '@/features/exports'
 import { formatDate, formatNumber } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 
@@ -44,7 +45,10 @@ export function CostReconciliationView({ ws, scope }: { ws: string; scope: CostS
     seen.add(key)
     return true
   }))
-  return <Section title="Đối soát công việc và bảo trì">
+  return <Section title="Đối soát công việc và bảo trì"
+    actions={<ExportButton ws={ws} kind="costReconciliation" label="Tải Excel đối soát" query={{
+      from: scope.from, to: scope.to, rootId: scope.rootId ?? undefined, categoryId: scope.categoryId ?? undefined,
+    }} />}>
     <InfoCard title="Tổng trong kỳ">
       <p className="text-sm text-muted-foreground">Theo ngày thực chi. Khoản chỉ có dự toán dùng ngày cập nhật chi phí gần nhất.</p>
       <InfoList rows={[

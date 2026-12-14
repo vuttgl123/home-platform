@@ -5,7 +5,7 @@ import { CatalogPage } from '@/features/catalog'
 import { CostsPage } from '@/features/costs'
 import { InventoryDetailPage, InventoryListPage, LabelsPage, ScanPage } from '@/features/inventory'
 import { ItemPage, ItemsPage, PersonItemsTab, PlaceItemsTab, type ItemTabSlots } from '@/features/items'
-import { loadHandoverSchedule, PlaceTimeline, ShiftPage } from '@/features/operations'
+import { loadHandoverSchedule, loadShiftPrintPage, PlaceTimeline, ShiftPage } from '@/features/operations'
 import { MaintenanceTab } from '@/features/maintenance'
 import { PeoplePage, PersonPage, PlaceOccupantsTab, useCapacityCheck, type PersonTabSlots, type PlanStaySlot } from '@/features/people'
 import { PersonOwnershipsTab, PlaceOwnersTab } from '@/features/ownership'
@@ -90,6 +90,7 @@ export const routes: RouteObject[] = [
           // Trang in đứng riêng: không có thanh bên, cây địa điểm.
           { path: 'places/:placeId/print', element: <PlacePrintPage /> },
           { path: 'stays/:occupancyId/handovers/:handoverId/print/:version', element: <HandoverPrintPage /> },
+          { path: 'work/shift/:id/print', lazy: loadShiftPrintPage },
           {
             element: <AppLayout />,
             children: [
