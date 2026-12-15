@@ -3,9 +3,11 @@ import {
   BedDoubleIcon,
   Building2Icon,
   CalendarDaysIcon,
+  CalendarPlusIcon,
   FileUpIcon,
   LayoutDashboardIcon,
   ListChecksIcon,
+  MessageSquareIcon,
   PackageIcon,
   ScanLineIcon,
   TagsIcon,
@@ -27,6 +29,8 @@ const DAILY: Destination[] = [
   { path: 'costs', label: 'Chi phí', icon: WalletIcon },
   { path: 'vacancies', label: 'Chỗ trống', icon: BedDoubleIcon },
   { path: 'stays/calendar', label: 'Lịch bàn giao', icon: CalendarDaysIcon },
+  { path: 'room-operations', label: 'Phản ánh', icon: MessageSquareIcon },
+  { path: 'stay-waitlist', label: 'Danh sách chờ', icon: CalendarPlusIcon },
   { path: 'inventories', label: 'Kiểm kê', icon: ScanLineIcon },
 ]
 

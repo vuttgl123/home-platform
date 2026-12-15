@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 
+import { ButtonLink } from '@/components/common/ButtonLink'
 import { PageHeader } from '@/components/page/PageHeader'
 import { Stack } from '@/components/page/Stack'
 import { FieldError } from '@/components/ui/field'
@@ -41,6 +42,14 @@ export function VacanciesPage() {
   }
   const today = todayInBusinessZone()
   const problem = rangeProblem(filter, today)
+  const queueParams = new URLSearchParams({ new: '1' })
+  if (filter.rootId) queueParams.set('area', filter.rootId)
+  if (filter.placeTypeId) queueParams.set('type', filter.placeTypeId)
+  if (!problem && (filter.from || filter.to)) {
+    const { first, last } = vacancyRange(filter, today)
+    queueParams.set('from', first)
+    queueParams.set('through', last)
+  }
   const list = useVacancies(workspaceId, filter)
   const [seat, setSeat] = useState<{ place: Vacancy; range: ReturnType<typeof vacancyRange> | null } | null>(null)
 
@@ -60,7 +69,8 @@ export function VacanciesPage() {
 
   return (
     <Stack>
-      <PageHeader title="Chỗ trống" description={rangeText(filter, today)} />
+      <PageHeader title="Chỗ trống" description={rangeText(filter, today)}
+        actions={<ButtonLink variant="outline" to={`/w/${workspaceId}/stay-waitlist?${queueParams}`}>Ghi nhu cầu chờ</ButtonLink>} />
       <VacancyFilters ws={workspaceId} filter={filter} onChange={update} />
       {problem ? <FieldError>{problem}</FieldError> : <VacancyList ws={workspaceId} list={list} onSeat={openSeat} />}
       {seat?.range ? (

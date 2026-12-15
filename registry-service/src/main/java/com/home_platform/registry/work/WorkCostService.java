@@ -1,6 +1,7 @@
 package com.home_platform.registry.work;
 
 import java.time.LocalDate;
+import java.util.Objects;
 
 import com.home_platform.common.context.WorkspaceContext;
 import com.home_platform.common.web.BadRequestException;
@@ -26,13 +27,16 @@ class WorkCostService {
 	private final MaintenanceService maintenance;
 	private final ItemService items;
 	private final BusinessDate dates;
+	private final RepairWarrantyRepository warranties;
 
-	WorkCostService(WorkCostRepository costs, WorkService work, MaintenanceService maintenance, ItemService items, BusinessDate dates) {
+	WorkCostService(WorkCostRepository costs, WorkService work, MaintenanceService maintenance, ItemService items, BusinessDate dates,
+			RepairWarrantyRepository warranties) {
 		this.costs = costs;
 		this.work = work;
 		this.maintenance = maintenance;
 		this.items = items;
 		this.dates = dates;
+		this.warranties = warranties;
 	}
 
 	@Transactional(readOnly = true)
@@ -46,6 +50,13 @@ class WorkCostService {
 		long ws = ctx.workspaceId();
 		WorkView work = this.work.lockCostSubject(ws, id);
 		Cost existing = this.costs.find(ws, id).orElse(null);
+		if (input.actual() != null || input.maintenanceId() != null) {
+			this.warranties.forHandlingWork(ws, id, false).ifPresent(incident -> {
+				if (incident.sourceWorkId() != id && !Objects.equals(incident.spendWorkId(), id)) {
+					throw new ConflictException("Chọn phương án có chi phí trên hồ sơ bảo hành để ghi khoản chi phát sinh.");
+				}
+			});
+		}
 		if (input.version() != (existing == null ? 0 : existing.version())) throw ConflictException.versionConflict("Work cost", id);
 		Long place = existing == null ? work.placeId() : existing.placeId();
 		if (place == null) throw new BadRequestException("This work must have a location before costs can be recorded");

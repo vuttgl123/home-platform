@@ -9972,6 +9972,552 @@
         }
       }
     },
+    "/resident-reports": {
+      "get": {
+        "tags": [
+          "room-operations-controller"
+        ],
+        "operationId": "reports",
+        "parameters": [
+          {
+            "name": "placeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "history",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "room-operations-controller"
+        ],
+        "operationId": "createReport",
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/resident-reports/{id}": {
+      "get": {
+        "tags": [
+          "room-operations-controller"
+        ],
+        "operationId": "report",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/resident-reports/{id}/actions": {
+      "post": {
+        "tags": [
+          "room-operations-controller"
+        ],
+        "operationId": "changeReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/room-suspensions": {
+      "get": {
+        "tags": [
+          "room-operations-controller"
+        ],
+        "operationId": "suspensions",
+        "parameters": [
+          {
+            "name": "placeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "history",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageSuspension"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "room-operations-controller"
+        ],
+        "operationId": "createSuspension",
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSuspension"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuspensionDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/room-suspensions/{id}": {
+      "get": {
+        "tags": [
+          "room-operations-controller"
+        ],
+        "operationId": "suspension",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuspensionDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/room-suspensions/{id}/actions": {
+      "post": {
+        "tags": [
+          "room-operations-controller"
+        ],
+        "operationId": "changeSuspension",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeSuspension"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuspensionDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/setup": {
       "post": {
         "tags": [
@@ -10539,6 +11085,404 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/StayDocumentResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stay-waitlist": {
+      "get": {
+        "tags": [
+          "waiting-list-controller"
+        ],
+        "operationId": "listWaitingNeeds",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "areaId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "through",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "due",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "history",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitingListPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "waiting-list-controller"
+        ],
+        "operationId": "createWaitingNeed",
+        "parameters": [
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitingIntake"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitingDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stay-waitlist/{id}": {
+      "get": {
+        "tags": [
+          "waiting-list-controller"
+        ],
+        "operationId": "getWaitingNeed",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitingDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stay-waitlist/{id}/actions": {
+      "post": {
+        "tags": [
+          "waiting-list-controller"
+        ],
+        "operationId": "changeWaitingNeed",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitingChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitingDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stay-waitlist/{id}/matches": {
+      "get": {
+        "tags": [
+          "waiting-list-controller"
+        ],
+        "operationId": "matchWaitingNeed",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor of the previous page; omit for the first page",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of items in the page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageVacancyResponse"
                 }
               }
             }
@@ -11968,6 +12912,463 @@
           }
         }
       }
+    },
+    "/work-items/{id}/outsourced-repair/actions": {
+      "post": {
+        "tags": [
+          "outsourced-repair-controller"
+        ],
+        "operationId": "changeOutsourcedRepair",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutsourcedRepairChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutsourcedRepairView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/work-items/{id}/outsourced-repair": {
+      "get": {
+        "tags": [
+          "outsourced-repair-controller"
+        ],
+        "operationId": "getOutsourcedRepair",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutsourcedRepairView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/work-items/{id}/repair-warranty/terms": {
+      "put": {
+        "tags": [
+          "repair-warranty-controller"
+        ],
+        "operationId": "saveRepairWarrantyTerms",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepairWarrantyTermsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairWarrantyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/work-items/{id}/repair-warranty/cases": {
+      "post": {
+        "tags": [
+          "repair-warranty-controller"
+        ],
+        "operationId": "createRepairWarrantyCase",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepairWarrantyIntake"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairWarrantyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/work-items/{id}/repair-warranty/cases/{caseId}/actions": {
+      "post": {
+        "tags": [
+          "repair-warranty-controller"
+        ],
+        "operationId": "changeRepairWarrantyCase",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepairWarrantyChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairWarrantyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/work-items/{id}/repair-warranty": {
+      "get": {
+        "tags": [
+          "repair-warranty-controller"
+        ],
+        "operationId": "getRepairWarranty",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairWarrantyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/places/{id}/repair-warranty/sources": {
+      "get": {
+        "tags": [
+          "repair-warranty-controller"
+        ],
+        "operationId": "repairWarrantySources",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Workspace-Id",
+            "in": "header",
+            "description": "Id of the workspace the call works in",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Id of the calling user",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RepairWarrantySource"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error, described as Problem Details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12162,6 +13563,56 @@
           }
         }
       },
+      "AffectedStay": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "personName": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "previousId": {
+            "type": "string"
+          },
+          "restriction": {
+            "type": "string",
+            "enum": [
+              "BLOCKED",
+              "CONDITIONAL"
+            ]
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "placeName": {
+            "type": "string"
+          },
+          "originalStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "originalEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "CapacityCheckResponse": {
         "type": "object",
         "properties": {
@@ -12181,6 +13632,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DateRange"
+            }
+          },
+          "suspensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuspensionNotice"
             }
           }
         }
@@ -12251,6 +13708,133 @@
           "action",
           "reason",
           "version"
+        ]
+      },
+      "ChangeReport": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "exclusiveMinimum": 0
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "VERIFY",
+              "NOTE",
+              "OFFER",
+              "TAKE_OVER",
+              "ACCEPT",
+              "CREATE_WORK",
+              "LINK_WORK",
+              "READY_TO_REPLY",
+              "CLOSE",
+              "REOPEN"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "occupancyId": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "UNASSESSED",
+              "ROUTINE",
+              "HANDOVER",
+              "URGENT"
+            ]
+          },
+          "nextUpdateAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "workId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "expectedResult": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "replyOutcome": {
+            "type": "string",
+            "enum": [
+              "NOTIFIED",
+              "UNREACHABLE"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "actorId",
+          "note"
+        ]
+      },
+      "ChangeSuspension": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "exclusiveMinimum": 0
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CONFIRM",
+              "RESCHEDULE",
+              "RELEASE",
+              "CANCEL"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "expectedThrough": {
+            "type": "string",
+            "format": "date"
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "action",
+          "actorId",
+          "note"
         ]
       },
       "CheckInRequest": {
@@ -12698,6 +14282,107 @@
           "managerId",
           "name",
           "placeIds"
+        ]
+      },
+      "CreateReport": {
+        "type": "object",
+        "properties": {
+          "requestKey": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[A-Za-z0-9-]{10,64}"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "occupancyId": {
+            "type": "string"
+          },
+          "reporterId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "PHONE",
+              "MESSAGE",
+              "IN_PERSON"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextUpdateAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "channel",
+          "description",
+          "nextUpdateAt",
+          "ownerId",
+          "receivedAt",
+          "reporterId",
+          "requestKey"
+        ]
+      },
+      "CreateSuspension": {
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "string"
+          },
+          "reportId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "expectedThrough": {
+            "type": "string",
+            "format": "date"
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "temporary": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "actorId",
+          "ownerId",
+          "placeId",
+          "reason",
+          "reviewAt",
+          "startsOn"
         ]
       },
       "CreateWork": {
@@ -13179,6 +14864,38 @@
           "endDate": {
             "type": "string",
             "format": "date"
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "oldExpectedThrough": {
+            "type": "string",
+            "format": "date"
+          },
+          "newExpectedThrough": {
+            "type": "string",
+            "format": "date"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -15393,6 +17110,34 @@
           }
         }
       },
+      "PageReport": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Report"
+            }
+          },
+          "nextBefore": {
+            "type": "string"
+          }
+        }
+      },
+      "PageSuspension": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suspension"
+            }
+          },
+          "nextBefore": {
+            "type": "string"
+          }
+        }
+      },
       "PendingReview": {
         "type": "object",
         "properties": {
@@ -16606,6 +18351,147 @@
           }
         }
       },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "placeName": {
+            "type": "string"
+          },
+          "occupancyId": {
+            "type": "string"
+          },
+          "reporterId": {
+            "type": "string"
+          },
+          "reporterName": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "proposedOwnerId": {
+            "type": "string"
+          },
+          "proposedOwnerName": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "PHONE",
+              "MESSAGE",
+              "IN_PERSON"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextUpdateAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "UNASSESSED",
+              "ROUTINE",
+              "HANDOVER",
+              "URGENT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RECEIVED",
+              "VERIFYING",
+              "IN_PROGRESS",
+              "AWAITING_REPLY",
+              "CLOSED"
+            ]
+          },
+          "replyOutcome": {
+            "type": "string",
+            "enum": [
+              "NOTIFIED",
+              "UNREACHABLE"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReportDetail": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/Report"
+          },
+          "work": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportWork"
+            }
+          },
+          "availableWork": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportWork"
+            }
+          },
+          "suspensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suspension"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          }
+        }
+      },
+      "ReportWork": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "assigneeName": {
+            "type": "string"
+          }
+        }
+      },
       "ResolveRequest": {
         "type": "object",
         "properties": {
@@ -16894,6 +18780,12 @@
           "checklistRemaining": {
             "type": "integer",
             "format": "int32"
+          },
+          "suspensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuspensionNotice"
+            }
           }
         }
       },
@@ -17454,6 +19346,118 @@
           }
         }
       },
+      "Suspension": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "placeName": {
+            "type": "string"
+          },
+          "reportId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "expectedThrough": {
+            "type": "string",
+            "format": "date"
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "TEMPORARY",
+              "CONFIRMED",
+              "RELEASED",
+              "CANCELLED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SuspensionDetail": {
+        "type": "object",
+        "properties": {
+          "suspension": {
+            "$ref": "#/components/schemas/Suspension"
+          },
+          "affected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AffectedStay"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          }
+        }
+      },
+      "SuspensionNotice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "expectedThrough": {
+            "type": "string",
+            "format": "date"
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "restriction": {
+            "type": "string",
+            "enum": [
+              "BLOCKED",
+              "CONDITIONAL"
+            ]
+          }
+        }
+      },
       "TodoResponse": {
         "type": "object",
         "properties": {
@@ -17643,6 +19647,12 @@
           },
           "needsPrep": {
             "type": "boolean"
+          },
+          "suspensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuspensionNotice"
+            }
           }
         }
       },
@@ -17675,6 +19685,382 @@
             "items": {
               "$ref": "#/components/schemas/Decision"
             }
+          }
+        }
+      },
+      "WaitingChange": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "exclusiveMinimum": 0
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "EDIT",
+              "CONTACT",
+              "HAND_OFF",
+              "TAKE_OVER",
+              "OFFER",
+              "ACCEPT",
+              "DECLINE",
+              "EXPIRE",
+              "WITHDRAW",
+              "BOOK",
+              "CANCEL",
+              "NO_NEED",
+              "REOPEN"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/WaitingCriteria"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "deadlineAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "respondedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "PHONE",
+              "MESSAGE",
+              "IN_PERSON"
+            ]
+          },
+          "checkedCapacity": {
+            "type": "boolean"
+          },
+          "checkedConditions": {
+            "type": "boolean"
+          },
+          "exceptionReason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "action",
+          "actorId",
+          "note"
+        ]
+      },
+      "WaitingCriteria": {
+        "type": "object",
+        "properties": {
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "rootPlaceId": {
+            "type": "string"
+          },
+          "placeTypeId": {
+            "type": "string"
+          },
+          "requiredNote": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "preferredNote": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "PHONE",
+              "MESSAGE",
+              "IN_PERSON"
+            ]
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "reviewAt"
+        ]
+      },
+      "WaitingDetails": {
+        "type": "object",
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/WaitingEntry"
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaitingOffer"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaitingEvent"
+            }
+          }
+        }
+      },
+      "WaitingEntry": {
+        "type": "object",
+        "properties": {
+          "need": {
+            "$ref": "#/components/schemas/WaitingNeed"
+          },
+          "activeOffer": {
+            "$ref": "#/components/schemas/WaitingOffer"
+          },
+          "roomAvailability": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "FULL",
+              "SUSPENDED",
+              "CHECK_REOPENING",
+              "NEEDS_PREP",
+              "CHECK_CAPACITY",
+              "INCOMPATIBLE",
+              "PAST_START",
+              "OTHER_OFFER",
+              "REPEAT_OFFER"
+            ]
+          }
+        }
+      },
+      "WaitingEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "offerId": {
+            "type": "string"
+          },
+          "occupancyId": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WaitingIntake": {
+        "type": "object",
+        "properties": {
+          "requestKey": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[A-Za-z0-9-]{10,64}"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/WaitingCriteria"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "criteria",
+          "note",
+          "ownerId",
+          "personId",
+          "requestKey"
+        ]
+      },
+      "WaitingListPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaitingEntry"
+            }
+          },
+          "nextAfter": {
+            "type": "string"
+          }
+        }
+      },
+      "WaitingNeed": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "personName": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "proposedOwnerId": {
+            "type": "string"
+          },
+          "proposedOwnerName": {
+            "type": "string"
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/WaitingCriteria"
+          },
+          "rootPlaceName": {
+            "type": "string"
+          },
+          "placeTypeName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "INCOMPLETE",
+              "WAITING",
+              "OFFERED",
+              "PLACED",
+              "CANCELLED",
+              "NO_NEED"
+            ]
+          },
+          "queueOrder": {
+            "type": "string"
+          },
+          "priorityAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "activeOfferId": {
+            "type": "string"
+          },
+          "occupancyId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "WaitingOffer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "needId": {
+            "type": "string"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "placeName": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "PHONE",
+              "MESSAGE",
+              "IN_PERSON"
+            ]
+          },
+          "offeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deadlineAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "respondedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "ACCEPTED",
+              "DECLINED",
+              "EXPIRED",
+              "WITHDRAWN",
+              "UNAVAILABLE",
+              "BOOKED"
+            ]
+          },
+          "checkedCapacity": {
+            "type": "boolean"
           }
         }
       },
@@ -18241,6 +20627,25 @@
           },
           "itemId": {
             "type": "string"
+          },
+          "approvedAmount": {
+            "type": "string"
+          },
+          "actualMinusApproved": {
+            "type": "string"
+          },
+          "repairReview": {
+            "type": "string",
+            "enum": [
+              "AWAITING_COST",
+              "AWAITING_RECEIPT",
+              "NEEDS_REVIEW",
+              "EXCEEDS_APPROVAL",
+              "NO_APPROVAL",
+              "FOLLOW_UP",
+              "RECONCILED",
+              "EXCEPTION"
+            ]
           }
         }
       },
@@ -18256,6 +20661,849 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "OutsourcedQuoteInput": {
+        "type": "object",
+        "properties": {
+          "vendor": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "priceBasis": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "amount": {
+            "type": "string"
+          },
+          "validThrough": {
+            "type": "string",
+            "format": "date"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "amount",
+          "contact",
+          "priceBasis",
+          "scope",
+          "validThrough",
+          "vendor"
+        ]
+      },
+      "OutsourcedRepairChange": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "START",
+              "ADD_QUOTE",
+              "SELECT_QUOTE",
+              "APPROVE",
+              "DECLINE",
+              "BOOK",
+              "CLEAR_BOOKING",
+              "PROGRESS",
+              "FINISHED",
+              "EMERGENCY_FINISHED",
+              "INSPECT_PASS",
+              "INSPECT_FAIL",
+              "CANCEL",
+              "REOPEN",
+              "WARRANTY_REOPEN",
+              "FOLLOW_UP_COST",
+              "RECONCILE",
+              "COST_EXCEPTION"
+            ]
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "approverId": {
+            "type": "string"
+          },
+          "quoteRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/OutsourcedQuoteInput"
+          },
+          "appointmentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "receipt": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "action",
+          "actorId",
+          "note",
+          "version"
+        ]
+      },
+      "OutsourcedQuote": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "priceBasis": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "validThrough": {
+            "type": "string",
+            "format": "date"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OutsourcedRepairDetail": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "ASSESSING",
+              "APPROVED",
+              "BOOKED",
+              "VERIFYING",
+              "REWORK",
+              "ACCEPTED",
+              "CANCELLED"
+            ]
+          },
+          "approverId": {
+            "type": "string"
+          },
+          "approverName": {
+            "type": "string"
+          },
+          "selectedQuote": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "approvedQuote": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "appointmentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutsourcedQuote"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutsourcedRepairEvent"
+            }
+          },
+          "review": {
+            "$ref": "#/components/schemas/OutsourcedRepairReview"
+          }
+        }
+      },
+      "OutsourcedRepairEvent": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "START",
+              "ADD_QUOTE",
+              "SELECT_QUOTE",
+              "APPROVE",
+              "DECLINE",
+              "BOOK",
+              "CLEAR_BOOKING",
+              "PROGRESS",
+              "FINISHED",
+              "EMERGENCY_FINISHED",
+              "INSPECT_PASS",
+              "INSPECT_FAIL",
+              "CANCEL",
+              "REOPEN",
+              "WARRANTY_REOPEN",
+              "FOLLOW_UP_COST",
+              "RECONCILE",
+              "COST_EXCEPTION"
+            ]
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string"
+          },
+          "quoteRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "appointmentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "costVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "actual": {
+            "type": "string"
+          },
+          "spentOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "receipt": {
+            "type": "string"
+          }
+        }
+      },
+      "OutsourcedRepairReview": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "AWAITING_COST",
+              "AWAITING_RECEIPT",
+              "NEEDS_REVIEW",
+              "EXCEEDS_APPROVAL",
+              "NO_APPROVAL",
+              "FOLLOW_UP",
+              "RECONCILED",
+              "EXCEPTION"
+            ]
+          },
+          "approved": {
+            "type": "string"
+          },
+          "actual": {
+            "type": "string"
+          },
+          "difference": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "lastReview": {
+            "$ref": "#/components/schemas/OutsourcedRepairEvent"
+          }
+        }
+      },
+      "OutsourcedRepairView": {
+        "type": "object",
+        "properties": {
+          "repair": {
+            "$ref": "#/components/schemas/OutsourcedRepairDetail"
+          }
+        }
+      },
+      "RepairWarrantyTermsInput": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "inspectionSequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "NONE",
+              "UNCONFIRMED"
+            ]
+          },
+          "vendor": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 0
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "deadlineBasis": {
+            "type": "string",
+            "enum": [
+              "DETECTED",
+              "NOTIFIED"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "actorId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorId",
+          "inspectionSequence",
+          "reference",
+          "status",
+          "version"
+        ]
+      },
+      "RepairWarrantyCase": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sourceWorkId": {
+            "type": "string"
+          },
+          "inspectionSequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "termsRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "placeId": {
+            "type": "string"
+          },
+          "workId": {
+            "type": "string"
+          },
+          "spendWorkId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "VERIFYING",
+              "WAITING_VENDOR",
+              "REPAIRING",
+              "INSPECTING",
+              "CLOSED",
+              "DISMISSED"
+            ]
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "ORIGINAL_FAULT",
+              "NEW_OCCURRENCE"
+            ]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": [
+              "FULL",
+              "PARTIAL",
+              "REFUSED",
+              "EXPIRED",
+              "IN_HOUSE"
+            ]
+          },
+          "fault": {
+            "type": "string"
+          },
+          "reporterId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "detectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appointmentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bookedQuote": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "blocksHandover": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RepairWarrantyCaseDetail": {
+        "type": "object",
+        "properties": {
+          "incident": {
+            "$ref": "#/components/schemas/RepairWarrantyCase"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/RepairWarrantyTerms"
+          },
+          "eligibility": {
+            "type": "string",
+            "enum": [
+              "IN_PERIOD",
+              "OUTSIDE_PERIOD",
+              "NEEDS_EVIDENCE",
+              "NO_WARRANTY"
+            ]
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "reporterName": {
+            "type": "string"
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepairWarrantyEvent"
+            }
+          }
+        }
+      },
+      "RepairWarrantyEvent": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "INTAKE",
+              "CLASSIFY",
+              "ADD_REPORT",
+              "CONTACT",
+              "UPDATE",
+              "DECIDE",
+              "PLAN_SPEND",
+              "BOOK",
+              "FINISHED",
+              "EMERGENCY_FINISHED",
+              "INSPECT_FAIL",
+              "INSPECT_PASS",
+              "DISMISS",
+              "REVIEW_ORIGINAL_COST"
+            ]
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "string",
+            "enum": [
+              "FULL",
+              "PARTIAL",
+              "REFUSED",
+              "EXPIRED",
+              "IN_HOUSE"
+            ]
+          },
+          "reportId": {
+            "type": "string"
+          },
+          "notifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appointmentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "bookedQuote": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RepairWarrantyTerms": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inspectionSequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "NONE",
+              "UNCONFIRMED"
+            ]
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "deadlineBasis": {
+            "type": "string",
+            "enum": [
+              "DETECTED",
+              "NOTIFIED"
+            ]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RepairWarrantyView": {
+        "type": "object",
+        "properties": {
+          "inspectionSequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepairWarrantyTerms"
+            }
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepairWarrantyCaseDetail"
+            }
+          }
+        }
+      },
+      "RepairWarrantyIntake": {
+        "type": "object",
+        "properties": {
+          "inspectionSequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fault": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 0
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "reporterId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "detectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "blocksHandover": {
+            "type": "boolean"
+          },
+          "reportId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorId",
+          "blocksHandover",
+          "detectedAt",
+          "fault",
+          "inspectionSequence",
+          "note",
+          "ownerId",
+          "reporterId",
+          "reviewAt"
+        ]
+      },
+      "RepairWarrantyChange": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "INTAKE",
+              "CLASSIFY",
+              "ADD_REPORT",
+              "CONTACT",
+              "UPDATE",
+              "DECIDE",
+              "PLAN_SPEND",
+              "BOOK",
+              "FINISHED",
+              "EMERGENCY_FINISHED",
+              "INSPECT_FAIL",
+              "INSPECT_PASS",
+              "DISMISS",
+              "REVIEW_ORIGINAL_COST"
+            ]
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "ORIGINAL_FAULT",
+              "NEW_OCCURRENCE"
+            ]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": [
+              "FULL",
+              "PARTIAL",
+              "REFUSED",
+              "EXPIRED",
+              "IN_HOUSE"
+            ]
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "reportId": {
+            "type": "string"
+          },
+          "notifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appointmentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "expectedResult": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "quoteRevision": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "action",
+          "actorId",
+          "note",
+          "version"
+        ]
+      },
+      "RepairWarrantySource": {
+        "type": "object",
+        "properties": {
+          "workId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "resolvedOn": {
+            "type": "string",
+            "format": "date"
           }
         }
       }

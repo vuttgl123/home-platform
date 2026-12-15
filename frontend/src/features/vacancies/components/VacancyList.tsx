@@ -31,9 +31,15 @@ export function VacancyList({
           {vacancy.code && <span className="ml-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">{vacancy.code}</span>}
           {vacancy.needsPrep != null && (
             <Link className="ml-2 inline-flex min-h-8 items-center hover:underline" to={`${placeUrl(ws, vacancy.id)}#ban-giao`}>
-              <ToneBadge tone={vacancy.needsPrep ? 'warning' : 'success'}>{vacancy.needsPrep ? 'Cần chuẩn bị' : 'Sẵn sàng bàn giao'}</ToneBadge>
+              <ToneBadge tone={vacancy.needsPrep ? 'warning' : 'success'}>{vacancy.needsPrep ? 'Cần chuẩn bị'
+                : vacancy.suspensions?.length ? 'Đã chuẩn bị' : 'Sẵn sàng bàn giao'}</ToneBadge>
             </Link>
           )}
+          {vacancy.suspensions?.map((hold) => <Link key={hold.id}
+            className="ml-2 inline-flex min-h-8 items-center gap-1.5 hover:underline" to={`/w/${ws}/room-operations/suspensions/${hold.id}`}>
+            <ToneBadge tone={hold.restriction === 'BLOCKED' ? 'warning' : 'info'}>{hold.restriction === 'BLOCKED' ? 'Tạm ngưng' : 'Chờ mở lại'}</ToneBadge>
+            <span className="text-xs">{hold.reason}</span>
+          </Link>)}
         </>
       ),
     },
@@ -47,7 +53,7 @@ export function VacancyList({
         vacancy.free == null ? (
           <span className="text-muted-foreground">Chưa đặt sức chứa</span>
         ) : (
-          <span className="tabular-nums">{`còn ${formatNumber(vacancy.free)} chỗ`}</span>
+          <span className="tabular-nums">{`còn ${formatNumber(vacancy.free)} chỗ${vacancy.suspensions?.some((hold) => hold.restriction === 'BLOCKED') ? ' theo sức chứa' : ''}`}</span>
         ),
     },
   ]
@@ -59,7 +65,8 @@ export function VacancyList({
           columns={columns}
           rows={vacancies}
           actions={(vacancy) => (
-            <Button size="sm" variant="outline" aria-label={`Xếp người vào ${vacancy.name}`} onClick={() => onSeat(vacancy)}>
+            <Button size="sm" variant="outline" aria-label={`Xếp người vào ${vacancy.name}`} onClick={() => onSeat(vacancy)}
+              disabled={vacancy.suspensions?.some((hold) => hold.restriction === 'BLOCKED')}>
               Xếp người
             </Button>
           )}

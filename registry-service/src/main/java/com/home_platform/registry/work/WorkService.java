@@ -50,10 +50,13 @@ public class WorkService {
 	private final OccupancyService stays;
 	private final PlacePrepService preps;
 	private final HandoverService handovers;
+	private final OutsourcedRepairRepository outsourced;
+	private final RepairWarrantyRepository warranties;
 
 	WorkService(WorkRepository repository, WorkEventRepository events, WorkProjection projection,
 			WorkSourceRepository sources, BusinessDate calendar, PersonService people, PlaceService places, ItemService items,
-			OccupancyService stays, PlacePrepService preps, HandoverService handovers) {
+			OccupancyService stays, PlacePrepService preps, HandoverService handovers, OutsourcedRepairRepository outsourced,
+			RepairWarrantyRepository warranties) {
 		this.repository = repository;
 		this.events = events;
 		this.projection = projection;
@@ -65,6 +68,8 @@ public class WorkService {
 		this.stays = stays;
 		this.preps = preps;
 		this.handovers = handovers;
+		this.outsourced = outsourced;
+		this.warranties = warranties;
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
@@ -226,6 +231,13 @@ public class WorkService {
 		return view(ws, this.projection.insert(ctx, draft, "CREATED", "Tạo việc theo dõi"));
 	}
 
+	/** The caller writes the report-to-work link in the same transaction. */
+	public long createForResidentReport(WorkspaceContext ctx, long place, String title, String expectedResult,
+			long coordinator, long assignee, LocalDate dueOn) {
+		return create(ctx, new WorkRequests.CreateWork(title, "PLACE", place, expectedResult, coordinator, assignee,
+			dueOn, null, null)).work().id();
+	}
+
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	WorkView get(WorkspaceContext ctx, long id) {
 		long ws = ctx.workspaceId();
@@ -270,12 +282,31 @@ public class WorkService {
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	WorkView change(WorkspaceContext ctx, long id, WorkRequests.Change request) {
+		return change(ctx, id, request, false);
+	}
+
+	WorkView warrantyResult(WorkspaceContext ctx, long id, WorkAction action, long actor, String note) {
+		return change(ctx, id, new WorkRequests.Change(action, costSubject(ctx.workspaceId(), id).work().version(), note,
+				null, actor, null, null, null, null, null, null, null), true);
+	}
+
+	private WorkView change(WorkspaceContext ctx, long id, WorkRequests.Change request, boolean warranty) {
 		long ws = ctx.workspaceId();
 		this.repository.lockScope(ws);
 		WorkItem previous = require(ws, id);
 		if (previous.version() != request.version()) throw ConflictException.versionConflict("Work item", id);
 		boolean reopen = request.action() == WorkAction.REOPEN;
 		if (previous.status().active() == reopen) throw new ConflictException("Action does not match the work status");
+		if (request.action() == WorkAction.COMPLETE || request.action() == WorkAction.DISMISS || reopen) {
+			if (!warranty && this.warranties.forHandlingWork(ws, id, true).isPresent()) {
+				throw new ConflictException("Ghi kết quả tại hồ sơ bảo hành trước.");
+			}
+			if (!warranty && reopen && this.warranties.forHandlingWork(ws, id, false)
+					.filter(incident -> incident.sourceWorkId() != id).isPresent()) {
+				throw new ConflictException("Ghi ca tái phát từ lần sửa gốc hoặc từ lần sửa đã nghiệm thu gần nhất.");
+			}
+			this.outsourced.find(ws, id).ifPresent(repair -> requireOutsourcedAction(repair.stage(), request.action()));
+		}
 		requirePerson(ws, request.actorId());
 		requirePerson(ws, request.assigneeId());
 		LocalDate today = this.calendar.today();
@@ -306,6 +337,15 @@ public class WorkService {
 		this.events.insert(ctx, WorkEvent.of(previous, result, request.action().name(), eventReason, on, null,
 				request.actorId(), null));
 		return view(ws, result);
+	}
+
+	private static void requireOutsourcedAction(OutsourcedRepair.Stage stage, WorkAction action) {
+		if (stage == OutsourcedRepair.Stage.CANCELLED) return;
+		if ((action == WorkAction.COMPLETE && stage != OutsourcedRepair.Stage.ACCEPTED)
+				|| (action == WorkAction.DISMISS && stage != OutsourcedRepair.Stage.ACCEPTED)
+				|| (action == WorkAction.REOPEN && stage == OutsourcedRepair.Stage.ACCEPTED)) {
+			throw new ConflictException("Xử lý kết quả trong hồ sơ sửa chữa thuê ngoài trước.");
+		}
 	}
 
 	private static WorkItem offer(WorkItem row, WorkRequests.Change request) {

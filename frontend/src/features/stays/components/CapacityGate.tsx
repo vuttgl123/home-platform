@@ -18,7 +18,22 @@ function formatRanges(ranges: DateRange[]): string {
  * thì hiện các ngày đầy và đòi lý do; chưa đặt sức chứa thì đòi đánh dấu đã kiểm tra chỗ thực tế.
  */
 export function CapacityGate({ placeName, gate }: { placeName: string; gate: Gate }) {
+  return <>
+    {gate.conditional && !gate.blocked && <Alert variant="warning">
+      <TriangleAlertIcon aria-hidden="true" />
+      <AlertDescription>Khoảng xếp này cần kiểm tra lại quyết định mở phòng trước khi giao.</AlertDescription>
+    </Alert>}
+    <CapacityFields placeName={placeName} gate={gate} />
+  </>
+}
+
+function CapacityFields({ placeName, gate }: { placeName: string; gate: Gate }) {
   const { state } = gate
+  if (state.kind === 'suspended') return <Alert variant="destructive">
+    <BanIcon aria-hidden="true" />
+    <AlertDescription><p>{`${placeName} đang tạm ngưng xếp chỗ trong khoảng này.`}</p>
+      {state.reason && <p>{state.reason}</p>}</AlertDescription>
+  </Alert>
   if (state.kind === 'closed') {
     return (
       <Alert variant="destructive">

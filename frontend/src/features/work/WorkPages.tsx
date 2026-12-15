@@ -36,11 +36,15 @@ import { isId } from '@/lib/ids'
 import { operationReturn, useOperationAnchor, useOperationReturn, useScheduleReturn } from '@/lib/operation-navigation'
 
 import { changeWork, createWork, getWork, listWork, workHistory, type SubjectType, type WorkAction, type WorkEvent, type WorkFilter, type WorkFocus, type WorkRole, type WorkStatus, type WorkView } from './api'
+import { useOutsourcedRepair } from './outsourcedRepairApi'
+import { useRepairWarranty } from './repairWarrantyApi'
 import { blocksHandover, workTitle, WORK_STATUS } from './presentation'
 import { WorkItemField, WorkPersonField, WorkPlaceFilter, WorkPrepField, WorkStayField } from './WorkFields'
 import { WorkResponsibilities } from './WorkResponsibilities'
 
 const WorkCostPanel = lazy(async () => ({ default: (await import('./WorkCostPanel')).WorkCostPanel }))
+const OutsourcedRepairPanel = lazy(async () => ({ default: (await import('./OutsourcedRepairPanel')).OutsourcedRepairPanel }))
+const RepairWarrantyPanel = lazy(async () => ({ default: (await import('./RepairWarrantyPanel')).RepairWarrantyPanel }))
 
 const ACTION: Record<WorkAction, string> = {
   START: 'Bắt đầu xử lý', NOTE: 'Ghi tiến độ', ASSIGN: 'Phân công', OFFER: 'Đề nghị chuyển giao', ACCEPT: 'Tiếp nhận',
@@ -236,21 +240,36 @@ export function WorkDetailPage() {
 
 function WorkDetail({ ws, row }: { ws: string; row: WorkView }) {
   const { state } = useLocation()
+  const [params, setParams] = useSearchParams()
   const [action, setAction] = useState<WorkAction | null>(null)
   const back = useOperationReturn(ws, `/w/${ws}/work`)
   const calendar = useScheduleReturn(ws)
   const work = row.work
   const history = useQuery<WorkEvent[], ApiError>({ queryKey: ['work-items', ws, work.id, 'events'], queryFn: () => workHistory(ws, work.id), meta: { refreshAfterWrites: true } })
+  const repairEligible = Boolean(row.placeId) && (work.subjectType === 'PLACE' || work.subjectType === 'ITEM')
+  const repairQuery = useOutsourcedRepair(ws, work.id, repairEligible)
+  const warrantyQuery = useRepairWarranty(ws, work.id, repairEligible)
+  const repairStage = repairQuery.data?.repair?.stage
+  const managedRepair = Boolean(repairStage && repairStage !== 'CANCELLED')
+  const warrantyCases = warrantyQuery.data?.cases ?? []
+  const openWarranty = warrantyCases.find(({ incident }) => incident?.stage !== 'CLOSED' && incident?.stage !== 'DISMISSED')?.incident
+  const warrantyWork = warrantyCases.find(({ incident }) => incident?.sourceWorkId !== work.id)?.incident
+  const coveredWork = Boolean(warrantyWork && warrantyWork.spendWorkId !== work.id)
+  const recurrenceReport = params.get('recurrenceReport')
+  const initialReport = isId(recurrenceReport) ? recurrenceReport : undefined
   const closed = work.status === 'DONE' || work.status === 'NOT_APPLICABLE'
   const source = work.sourceKey?.split(':')[0]
   const stayHandover = source === 'ARRIVAL' || source === 'MOVE_OUT'
   const nextAction: Record<WorkStatus, WorkAction> = {
     OPEN: 'START', IN_PROGRESS: 'SUBMIT', VERIFY: 'COMPLETE', DONE: 'REOPEN', NOT_APPLICABLE: 'REOPEN',
   }
-  const primary = !closed && work.proposedAssigneeId ? 'ACCEPT' : !closed && stayHandover ? null : nextAction[work.status]
+  const next = nextAction[work.status]
+  const repairOwnsPrimary = (managedRepair || openWarranty || coveredWork) && (next === 'COMPLETE' || next === 'SUBMIT' || next === 'REOPEN')
+  const primary = !closed && work.proposedAssigneeId ? 'ACCEPT' : (!closed && stayHandover) || repairOwnsPrimary ? null : next
   const actions: WorkAction[] = closed ? [] : ['NOTE', 'ASSIGN', 'OFFER', 'RESCHEDULE', 'SNOOZE', 'BLOCK', 'START', 'SUBMIT', 'COMPLETE', 'DISMISS']
   const subjectLink = `/w/${ws}/${SUBJECT_PATH[work.subjectType]}/${work.subjectId}${stayHandover || source === 'HANDOVER_ISSUE' ? '#bien-ban' : ''}`
   const available = actions.filter((entry) => entry !== primary && !(entry === 'COMPLETE' && stayHandover)
+    && !((managedRepair || openWarranty) && (entry === 'SUBMIT' || entry === 'COMPLETE' || entry === 'DISMISS'))
     && !(entry === 'RESCHEDULE' && (stayHandover || source === 'DOCUMENT'))
     && !(entry === 'SNOOZE' && (source === 'MOVE_OUT' || blocksHandover(row) || row.overdue))
     && !(entry === 'BLOCK' && (work.blockingPrepId || source === 'PLACE_PREP')))
@@ -263,7 +282,9 @@ function WorkDetail({ ws, row }: { ws: string; row: WorkView }) {
           label: ACTION[value], icon: ACTION_ICONS[value], destructive: value === 'DISMISS', onSelect: () => setAction(value),
         })))} />}
       {primary ? <Button onClick={() => setAction(primary)}>{ACTION[primary]}</Button>
-        : <ButtonLink to={subjectLink}>Mở biên bản bàn giao</ButtonLink>}
+        : stayHandover ? <ButtonLink to={subjectLink}>Mở biên bản bàn giao</ButtonLink>
+          : openWarranty || coveredWork ? <ButtonLink to="#bao-hanh">Mở hồ sơ bảo hành</ButtonLink>
+            : <ButtonLink to="#sua-thue-ngoai">Mở hồ sơ thuê ngoài</ButtonLink>}
     </>} />
     <WorkBadges row={row} />
     <InfoCard title="Chi tiết việc"><InfoList rows={[
@@ -274,7 +295,14 @@ function WorkDetail({ ws, row }: { ws: string; row: WorkView }) {
       { label: 'Bước kế tiếp', value: work.nextStep }, { label: 'Kết quả thực tế', value: work.result },
       { label: 'Ngày xử lý', value: work.resolvedOn ? formatDate(work.resolvedOn) : null },
     ]} /></InfoCard>
-    <Suspense fallback={null}><WorkCostPanel ws={ws} row={row} /></Suspense>
+    {repairEligible && <Suspense fallback={null}>
+      <RepairWarrantyPanel ws={ws} row={row} query={warrantyQuery} initialReport={initialReport} onClearReport={() => {
+        setParams((previous) => { const next = new URLSearchParams(previous); next.delete('recurrenceReport'); return next }, { replace: true })
+      }} />
+      {!coveredWork && <OutsourcedRepairPanel ws={ws} row={row} query={repairQuery}
+        warranty={openWarranty ? (openWarranty.spendWorkId === work.id && openWarranty.stage !== 'INSPECTING' ? 'quotes' : 'managed') : undefined} />}
+    </Suspense>}
+    {!coveredWork && <Suspense fallback={null}><WorkCostPanel ws={ws} row={row} /></Suspense>}
     <Section title="Lịch sử"><QueryListView query={history} empty="Chưa có lịch sử.">
       {(rows) => <RowList>{rows.map((event) => <HistoryRow key={event.id} ws={ws} event={event} />)}</RowList>}
     </QueryListView></Section>

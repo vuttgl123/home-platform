@@ -75,7 +75,8 @@ export function ShiftPage() {
   }
   return <Stack>
     <PageHeader title="Giao ca" description={history ? undefined : 'Theo dõi tình trạng hiện hành, với ngày đã chọn làm mốc lọc hạn việc và quan sát.'}
-      actions={<ButtonLink to={`/w/${ws}/work${placeId ? `?place=${placeId}` : ''}`} variant="outline">Việc hôm nay</ButtonLink>} />
+      actions={<><ButtonLink to={`/w/${ws}/work${placeId ? `?place=${placeId}` : ''}`} variant="outline">Việc hôm nay</ButtonLink>
+        {!history && <ButtonLink to={`/w/${ws}/room-operations${placeId ? `?place=${placeId}` : ''}`} variant="outline">Phản ánh và tạm ngưng</ButtonLink>}</>} />
     <div className="flex flex-wrap gap-2 border-b pb-4" role="group" aria-label="Chế độ giao ca">
       <Button variant={history ? 'outline' : 'default'} aria-pressed={!history} onClick={() => showHistory(false)}>Theo dõi hiện tại</Button>
       <Button variant={history ? 'default' : 'outline'} aria-pressed={history} onClick={() => showHistory(true)}>Ca đã chốt</Button>

@@ -117,6 +117,24 @@ Trong Đợt 13, `GET /overview` bổ sung `stays` với năm số liệu về n
 
 Việc chênh lệch có thể theo dõi cùng một điều kiện chuẩn bị. Xác nhận hoàn tất cập nhật kết quả xử lý và điều kiện đã liên kết. Các điều kiện mở khác tiếp tục cản nhận chỗ. Phiếu kiểm kê giữ kết quả quan sát và đính chính theo từng lần. Điều chuyển hoặc sửa hồ sơ đồ đạc vẫn thực hiện qua các thao tác của hồ sơ đó.
 
+### Phản ánh và tạm ngưng xếp chỗ
+
+- `/resident-reports` tiếp nhận phản ánh của người ở, lọc theo phòng và đọc lịch sử. Lần gửi lại dùng cùng `requestKey` lấy lại phản ánh đã ghi. `/{id}/actions` nhận `version`, người thực hiện, thao tác và căn cứ để xác minh, giao hoặc tiếp nhận đầu mối, tạo hoặc gắn việc có sẵn, xác nhận kết quả và ghi phản hồi.
+- `/room-suspensions` quản lý quyết định tạm ngưng theo từng phòng và khoảng ngày tính cả ngày cuối. Chi tiết giữ danh sách lượt từng bị ảnh hưởng cùng tình trạng hiện hành. `/{id}/actions` xác nhận chặn tạm, cập nhật ngày dự kiến, mở lại hoặc hủy quyết định. Hết ngày dự kiến vẫn chặn cho tới khi có quyết định mới.
+- Kết quả sức chứa, chỗ trống và lịch bàn giao có danh sách `suspensions`. Khoảng giao với thời gian tạm ngưng trả `409 ROOM_SUSPENDED` khi xếp, dời, khôi phục, chuyển đến hoặc nhận chỗ. Lượt xếp sau khoảng dự kiến nhận cảnh báo chờ mở lại và vẫn cần xác nhận phòng đủ điều kiện trước khi giao.
+
+### Danh sách chờ xếp chỗ
+
+- `/stay-waitlist` ghi nhu cầu một người theo kỳ ở và lọc theo phòng, khu vực, khoảng ngày, người theo dõi hoặc mốc đã đến hạn. Cùng `requestKey` trả về hồ sơ đã ghi. `/{id}` giữ lịch sử tiếp nhận, chuyển ca, đề nghị và liên kết lượt cư trú. `/{id}/matches` rà phòng theo sức chứa toàn kỳ.
+- `/{id}/actions` nhận phiên bản, người thực hiện, thao tác và căn cứ. Đề nghị có hạn phản hồi riêng, giữ thứ tự theo mốc đủ thông tin và chỉ hạn chế các đề nghị đang mở cho cùng suất cuối. Sức chứa được tính khi `BOOK` tạo lượt cư trú thành công. Lệnh xác nhận lại cùng đề nghị trả về lượt đã tạo.
+- Phòng còn điều kiện cản, chờ mở lại hoặc thiếu suất được giải thích riêng. Nếu phòng vừa mất suất sau khi người ở đồng ý, lần xác nhận ghi nhận lý do và đưa chính nhu cầu đó về hàng chờ.
+
+### Sửa chữa thuê ngoài và bảo hành sau sửa
+
+- Trong chi tiết **Việc cần làm**, hồ sơ **Sửa chữa thuê ngoài** lưu báo giá theo phiên bản, quyết định duyệt chi, lịch hẹn và nghiệm thu. **Chi phí xử lý** ghi thực chi hoặc liên kết khoản bảo trì đã ghi. Màn đối soát và Excel dùng chung nguồn chi.
+- **Bảo hành sau sửa chữa** ghi điều khoản tại lần nghiệm thu. Có thể ghi tái phát từ việc sửa gốc hoặc chọn lần sửa đã nghiệm thu từ một phản ánh của phòng. Ca giữ người theo dõi, hạn cập nhật, phản hồi nhà cung cấp và hồ sơ sửa cũ hoặc việc mới liên quan. Ca ảnh hưởng bàn giao cần hoàn tất trước khi xác nhận mở lại phòng.
+- Khi phát sinh khoản đơn vị phải trả, chọn **Mở duyệt chi phát sinh** trên ca bảo hành rồi ghi báo giá và duyệt ở việc được liên kết. Phương án nhà cung cấp chịu toàn bộ được ghi vào kết quả bảo hành. [Luồng và ca nghiệm thu phòng 305](docs/superpowers/plans/2026-12-15-repair-warranty-and-recurrence-business-plan.md)
+
 Mọi lệnh ghi lên địa điểm cần `version` đã đọc (trong body, hoặc tham số URL với `DELETE`); `version` đã
 đổi thì nhận 409 (`code: "VERSION_CONFLICT"`) và phải đọc lại. Không lấy được khoá dòng trong 5 giây (ví dụ
 lúc một lần nhập Excel đang chạy) cũng là 409 nhưng `code: "BUSY"`: không cần đọc lại, thử lại sau. Có thể gửi

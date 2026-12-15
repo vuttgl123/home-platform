@@ -1777,6 +1777,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/resident-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports"];
+        put?: never;
+        post: operations["createReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resident-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resident-reports/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changeReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/room-suspensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["suspensions"];
+        put?: never;
+        post: operations["createSuspension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/room-suspensions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["suspension"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/room-suspensions/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changeSuspension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/setup": {
         parameters: {
             query?: never;
@@ -1883,6 +1979,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["renew"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stay-waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listWaitingNeeds"];
+        put?: never;
+        post: operations["createWaitingNeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stay-waitlist/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWaitingNeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stay-waitlist/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changeWaitingNeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stay-waitlist/{id}/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["matchWaitingNeed"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2145,6 +2305,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/work-items/{id}/outsourced-repair/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changeOutsourcedRepair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-items/{id}/outsourced-repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOutsourcedRepair"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-items/{id}/repair-warranty/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveRepairWarrantyTerms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-items/{id}/repair-warranty/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createRepairWarrantyCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-items/{id}/repair-warranty/cases/{caseId}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changeRepairWarrantyCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-items/{id}/repair-warranty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getRepairWarranty"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/places/{id}/repair-warranty/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["repairWarrantySources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2205,6 +2477,26 @@ export interface components {
             longitude?: number;
             geohash?: string;
         };
+        AffectedStay: {
+            id?: string;
+            personName?: string;
+            stage?: string;
+            /** Format: date */
+            startDate?: string;
+            /** Format: date */
+            endDate?: string;
+            previousId?: string;
+            /** @enum {string} */
+            restriction?: "BLOCKED" | "CONDITIONAL";
+            placeId?: string;
+            placeName?: string;
+            /** Format: date */
+            originalStart?: string;
+            /** Format: date */
+            originalEnd?: string;
+            /** Format: date-time */
+            firstSeenAt?: string;
+        };
         CapacityCheckResponse: {
             /** Format: int32 */
             capacity?: number;
@@ -2213,6 +2505,7 @@ export interface components {
             /** Format: date */
             peakDate?: string;
             fullRanges?: components["schemas"]["DateRange"][];
+            suspensions?: components["schemas"]["SuspensionNotice"][];
         };
         Change: {
             /** @enum {string} */
@@ -2232,6 +2525,41 @@ export interface components {
             placeId?: string;
             prepId?: string;
             relinquish?: boolean;
+        };
+        ChangeReport: {
+            /** Format: int32 */
+            version?: number;
+            actorId: string;
+            /** @enum {string} */
+            action: "VERIFY" | "NOTE" | "OFFER" | "TAKE_OVER" | "ACCEPT" | "CREATE_WORK" | "LINK_WORK" | "READY_TO_REPLY" | "CLOSE" | "REOPEN";
+            note: string;
+            placeId?: string;
+            occupancyId?: string;
+            /** @enum {string} */
+            severity?: "UNASSESSED" | "ROUTINE" | "HANDOVER" | "URGENT";
+            /** Format: date-time */
+            nextUpdateAt?: string;
+            personId?: string;
+            workId?: string;
+            title?: string;
+            expectedResult?: string;
+            /** Format: date */
+            dueOn?: string;
+            /** @enum {string} */
+            replyOutcome?: "NOTIFIED" | "UNREACHABLE";
+        };
+        ChangeSuspension: {
+            /** Format: int32 */
+            version?: number;
+            actorId: string;
+            /** @enum {string} */
+            action: "CONFIRM" | "RESCHEDULE" | "RELEASE" | "CANCEL";
+            note: string;
+            ownerId?: string;
+            /** Format: date */
+            expectedThrough?: string;
+            /** Format: date-time */
+            reviewAt?: string;
         };
         CheckInRequest: {
             /** Format: int32 */
@@ -2370,6 +2698,36 @@ export interface components {
             placeIds: string[];
             inspectorId: string;
             managerId: string;
+        };
+        CreateReport: {
+            requestKey: string;
+            placeId?: string;
+            occupancyId?: string;
+            reporterId: string;
+            ownerId: string;
+            /** @enum {string} */
+            channel: "PHONE" | "MESSAGE" | "IN_PERSON";
+            description: string;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: date-time */
+            observedAt?: string;
+            /** Format: date-time */
+            nextUpdateAt: string;
+        };
+        CreateSuspension: {
+            placeId: string;
+            reportId?: string;
+            ownerId: string;
+            actorId: string;
+            reason: string;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            expectedThrough?: string;
+            /** Format: date-time */
+            reviewAt: string;
+            temporary?: boolean;
         };
         CreateWork: {
             title: string;
@@ -2524,6 +2882,19 @@ export interface components {
             placeName?: string;
             /** Format: date */
             endDate?: string;
+        };
+        Event: {
+            id?: string;
+            actorId?: string;
+            actorName?: string;
+            action?: string;
+            note?: string;
+            /** Format: date */
+            oldExpectedThrough?: string;
+            /** Format: date */
+            newExpectedThrough?: string;
+            /** Format: date-time */
+            at?: string;
         };
         Expected: {
             itemId?: string;
@@ -3259,6 +3630,14 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        PageReport: {
+            items?: components["schemas"]["Report"][];
+            nextBefore?: string;
+        };
+        PageSuspension: {
+            items?: components["schemas"]["Suspension"][];
+            nextBefore?: string;
+        };
         PendingReview: {
             id?: string;
             inventoryId?: string;
@@ -3673,6 +4052,50 @@ export interface components {
             /** @description Machine-readable reason, when there is one; VERSION_CONFLICT means read again */
             code?: string;
         };
+        Report: {
+            id?: string;
+            placeId?: string;
+            placeName?: string;
+            occupancyId?: string;
+            reporterId?: string;
+            reporterName?: string;
+            ownerId?: string;
+            ownerName?: string;
+            proposedOwnerId?: string;
+            proposedOwnerName?: string;
+            /** @enum {string} */
+            channel?: "PHONE" | "MESSAGE" | "IN_PERSON";
+            description?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: date-time */
+            observedAt?: string;
+            /** Format: date-time */
+            nextUpdateAt?: string;
+            /** @enum {string} */
+            severity?: "UNASSESSED" | "ROUTINE" | "HANDOVER" | "URGENT";
+            /** @enum {string} */
+            status?: "RECEIVED" | "VERIFYING" | "IN_PROGRESS" | "AWAITING_REPLY" | "CLOSED";
+            /** @enum {string} */
+            replyOutcome?: "NOTIFIED" | "UNREACHABLE";
+            /** Format: int32 */
+            version?: number;
+        };
+        ReportDetail: {
+            report?: components["schemas"]["Report"];
+            work?: components["schemas"]["ReportWork"][];
+            availableWork?: components["schemas"]["ReportWork"][];
+            suspensions?: components["schemas"]["Suspension"][];
+            events?: components["schemas"]["Event"][];
+        };
+        ReportWork: {
+            id?: string;
+            title?: string;
+            status?: string;
+            /** Format: date */
+            dueOn?: string;
+            assigneeName?: string;
+        };
         ResolveRequest: {
             /** Format: int32 */
             version: number;
@@ -3769,6 +4192,7 @@ export interface components {
             blockers?: components["schemas"]["ScheduleBlocker"][];
             /** Format: int32 */
             checklistRemaining?: number;
+            suspensions?: components["schemas"]["SuspensionNotice"][];
         };
         SetupResponse: {
             created?: boolean;
@@ -3956,6 +4380,47 @@ export interface components {
             /** Format: date */
             onDate?: string;
         };
+        Suspension: {
+            id?: string;
+            placeId?: string;
+            placeName?: string;
+            reportId?: string;
+            ownerId?: string;
+            ownerName?: string;
+            reason?: string;
+            /** Format: date */
+            startsOn?: string;
+            /** Format: date */
+            expectedThrough?: string;
+            /** Format: date-time */
+            reviewAt?: string;
+            /** @enum {string} */
+            state?: "TEMPORARY" | "CONFIRMED" | "RELEASED" | "CANCELLED";
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            /** Format: int32 */
+            version?: number;
+        };
+        SuspensionDetail: {
+            suspension?: components["schemas"]["Suspension"];
+            affected?: components["schemas"]["AffectedStay"][];
+            events?: components["schemas"]["Event"][];
+        };
+        SuspensionNotice: {
+            id?: string;
+            reason?: string;
+            /** Format: date */
+            startsOn?: string;
+            /** Format: date */
+            expectedThrough?: string;
+            /** Format: date-time */
+            reviewAt?: string;
+            ownerName?: string;
+            /** @enum {string} */
+            restriction?: "BLOCKED" | "CONDITIONAL";
+        };
         TodoResponse: {
             key?: string;
             /** @enum {string} */
@@ -4025,6 +4490,7 @@ export interface components {
             /** Format: int32 */
             free?: number;
             needsPrep?: boolean;
+            suspensions?: components["schemas"]["SuspensionNotice"][];
         };
         View: {
             inventory?: components["schemas"]["Inventory"];
@@ -4032,6 +4498,120 @@ export interface components {
             expected?: components["schemas"]["Expected"][];
             observations?: components["schemas"]["Observation"][];
             decisions?: components["schemas"]["Decision"][];
+        };
+        WaitingChange: {
+            /** Format: int32 */
+            version?: number;
+            actorId: string;
+            /** @enum {string} */
+            action: "EDIT" | "CONTACT" | "HAND_OFF" | "TAKE_OVER" | "OFFER" | "ACCEPT" | "DECLINE" | "EXPIRE" | "WITHDRAW" | "BOOK" | "CANCEL" | "NO_NEED" | "REOPEN";
+            note: string;
+            criteria?: components["schemas"]["WaitingCriteria"];
+            ownerId?: string;
+            /** Format: date-time */
+            reviewAt?: string;
+            placeId?: string;
+            offerId?: string;
+            /** Format: date-time */
+            deadlineAt?: string;
+            /** Format: date-time */
+            respondedAt?: string;
+            /** @enum {string} */
+            channel?: "PHONE" | "MESSAGE" | "IN_PERSON";
+            checkedCapacity?: boolean;
+            checkedConditions?: boolean;
+            exceptionReason?: string;
+        };
+        WaitingCriteria: {
+            /** Format: date */
+            startsOn?: string;
+            /** Format: date */
+            endsOn?: string;
+            rootPlaceId?: string;
+            placeTypeId?: string;
+            requiredNote?: string;
+            preferredNote?: string;
+            /** @enum {string} */
+            channel?: "PHONE" | "MESSAGE" | "IN_PERSON";
+            /** Format: date-time */
+            reviewAt: string;
+        };
+        WaitingDetails: {
+            entry?: components["schemas"]["WaitingEntry"];
+            offers?: components["schemas"]["WaitingOffer"][];
+            events?: components["schemas"]["WaitingEvent"][];
+        };
+        WaitingEntry: {
+            need?: components["schemas"]["WaitingNeed"];
+            activeOffer?: components["schemas"]["WaitingOffer"];
+            /** @enum {string} */
+            roomAvailability?: "READY" | "FULL" | "SUSPENDED" | "CHECK_REOPENING" | "NEEDS_PREP" | "CHECK_CAPACITY" | "INCOMPATIBLE" | "PAST_START" | "OTHER_OFFER" | "REPEAT_OFFER";
+        };
+        WaitingEvent: {
+            id?: string;
+            actorId?: string;
+            actorName?: string;
+            action?: string;
+            note?: string;
+            offerId?: string;
+            occupancyId?: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        WaitingIntake: {
+            requestKey: string;
+            personId: string;
+            ownerId: string;
+            criteria: components["schemas"]["WaitingCriteria"];
+            note: string;
+        };
+        WaitingListPage: {
+            items?: components["schemas"]["WaitingEntry"][];
+            nextAfter?: string;
+        };
+        WaitingNeed: {
+            id?: string;
+            personId?: string;
+            personName?: string;
+            ownerId?: string;
+            ownerName?: string;
+            proposedOwnerId?: string;
+            proposedOwnerName?: string;
+            criteria?: components["schemas"]["WaitingCriteria"];
+            rootPlaceName?: string;
+            placeTypeName?: string;
+            /** @enum {string} */
+            status?: "INCOMPLETE" | "WAITING" | "OFFERED" | "PLACED" | "CANCELLED" | "NO_NEED";
+            queueOrder?: string;
+            /** Format: date-time */
+            priorityAt?: string;
+            activeOfferId?: string;
+            occupancyId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int32 */
+            version?: number;
+        };
+        WaitingOffer: {
+            id?: string;
+            needId?: string;
+            placeId?: string;
+            placeName?: string;
+            /** Format: date */
+            startsOn?: string;
+            /** Format: date */
+            endsOn?: string;
+            /** @enum {string} */
+            channel?: "PHONE" | "MESSAGE" | "IN_PERSON";
+            /** Format: date-time */
+            offeredAt?: string;
+            /** Format: date-time */
+            deadlineAt?: string;
+            /** Format: date-time */
+            respondedAt?: string;
+            /** @enum {string} */
+            outcome?: "OPEN" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "WITHDRAWN" | "UNAVAILABLE" | "BOOKED";
+            checkedCapacity?: boolean;
         };
         WorkEvent: {
             workspaceId?: string;
@@ -4231,12 +4811,275 @@ export interface components {
             day?: string;
             maintenanceId?: string;
             itemId?: string;
+            approvedAmount?: string;
+            actualMinusApproved?: string;
+            /** @enum {string} */
+            repairReview?: "AWAITING_COST" | "AWAITING_RECEIPT" | "NEEDS_REVIEW" | "EXCEEDS_APPROVAL" | "NO_APPROVAL" | "FOLLOW_UP" | "RECONCILED" | "EXCEPTION";
         };
         ReconciliationTotals: {
             estimate?: string;
             actual?: string;
             /** Format: int32 */
             count?: number;
+        };
+        OutsourcedQuoteInput: {
+            vendor: string;
+            contact: string;
+            reference?: string;
+            scope: string;
+            priceBasis: string;
+            amount: string;
+            /** Format: date */
+            validThrough: string;
+            /** Format: date-time */
+            proposedAt?: string;
+        };
+        OutsourcedRepairChange: {
+            /** Format: int32 */
+            version: number;
+            /** @enum {string} */
+            action: "START" | "ADD_QUOTE" | "SELECT_QUOTE" | "APPROVE" | "DECLINE" | "BOOK" | "CLEAR_BOOKING" | "PROGRESS" | "FINISHED" | "EMERGENCY_FINISHED" | "INSPECT_PASS" | "INSPECT_FAIL" | "CANCEL" | "REOPEN" | "WARRANTY_REOPEN" | "FOLLOW_UP_COST" | "RECONCILE" | "COST_EXCEPTION";
+            actorId: string;
+            note: string;
+            approverId?: string;
+            /** Format: int32 */
+            quoteRevision?: number;
+            quote?: components["schemas"]["OutsourcedQuoteInput"];
+            /** Format: date-time */
+            appointmentAt?: string;
+            /** Format: date */
+            reviewOn?: string;
+            receipt?: string;
+        };
+        OutsourcedQuote: {
+            /** Format: int32 */
+            revision?: number;
+            vendor?: string;
+            contact?: string;
+            reference?: string;
+            scope?: string;
+            priceBasis?: string;
+            amount?: string;
+            /** Format: date */
+            validThrough?: string;
+            /** Format: date-time */
+            proposedAt?: string;
+        };
+        OutsourcedRepairDetail: {
+            /** Format: int32 */
+            version?: number;
+            /** @enum {string} */
+            stage?: "ASSESSING" | "APPROVED" | "BOOKED" | "VERIFYING" | "REWORK" | "ACCEPTED" | "CANCELLED";
+            approverId?: string;
+            approverName?: string;
+            /** Format: int32 */
+            selectedQuote?: number;
+            /** Format: int32 */
+            approvedQuote?: number;
+            /** Format: date-time */
+            appointmentAt?: string;
+            quotes?: components["schemas"]["OutsourcedQuote"][];
+            events?: components["schemas"]["OutsourcedRepairEvent"][];
+            review?: components["schemas"]["OutsourcedRepairReview"];
+        };
+        OutsourcedRepairEvent: {
+            /** Format: int32 */
+            sequence?: number;
+            /** @enum {string} */
+            action?: "START" | "ADD_QUOTE" | "SELECT_QUOTE" | "APPROVE" | "DECLINE" | "BOOK" | "CLEAR_BOOKING" | "PROGRESS" | "FINISHED" | "EMERGENCY_FINISHED" | "INSPECT_PASS" | "INSPECT_FAIL" | "CANCEL" | "REOPEN" | "WARRANTY_REOPEN" | "FOLLOW_UP_COST" | "RECONCILE" | "COST_EXCEPTION";
+            actorId?: string;
+            actorName?: string;
+            recordedBy?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            note?: string;
+            /** Format: int32 */
+            quoteRevision?: number;
+            /** Format: date-time */
+            appointmentAt?: string;
+            /** Format: date */
+            reviewOn?: string;
+            /** Format: int32 */
+            costVersion?: number;
+            actual?: string;
+            /** Format: date */
+            spentOn?: string;
+            receipt?: string;
+        };
+        OutsourcedRepairReview: {
+            /** @enum {string} */
+            status?: "AWAITING_COST" | "AWAITING_RECEIPT" | "NEEDS_REVIEW" | "EXCEEDS_APPROVAL" | "NO_APPROVAL" | "FOLLOW_UP" | "RECONCILED" | "EXCEPTION";
+            approved?: string;
+            actual?: string;
+            difference?: string;
+            reference?: string;
+            lastReview?: components["schemas"]["OutsourcedRepairEvent"];
+        };
+        OutsourcedRepairView: {
+            repair?: components["schemas"]["OutsourcedRepairDetail"];
+        };
+        RepairWarrantyTermsInput: {
+            /** Format: int32 */
+            version: number;
+            /** Format: int32 */
+            inspectionSequence: number;
+            /** @enum {string} */
+            status: "CONFIRMED" | "NONE" | "UNCONFIRMED";
+            vendor?: string;
+            contact?: string;
+            scope?: string;
+            /** Format: date */
+            startsOn?: string;
+            /** Format: date */
+            endsOn?: string;
+            /** @enum {string} */
+            deadlineBasis?: "DETECTED" | "NOTIFIED";
+            reference: string;
+            actorId: string;
+        };
+        RepairWarrantyCase: {
+            id?: string;
+            sourceWorkId?: string;
+            /** Format: int32 */
+            inspectionSequence?: number;
+            /** Format: int32 */
+            termsRevision?: number;
+            placeId?: string;
+            workId?: string;
+            spendWorkId?: string;
+            /** Format: int32 */
+            version?: number;
+            /** @enum {string} */
+            stage?: "VERIFYING" | "WAITING_VENDOR" | "REPAIRING" | "INSPECTING" | "CLOSED" | "DISMISSED";
+            /** @enum {string} */
+            classification?: "ORIGINAL_FAULT" | "NEW_OCCURRENCE";
+            /** @enum {string} */
+            coverage?: "FULL" | "PARTIAL" | "REFUSED" | "EXPIRED" | "IN_HOUSE";
+            fault?: string;
+            reporterId?: string;
+            ownerId?: string;
+            /** Format: date-time */
+            detectedAt?: string;
+            /** Format: date-time */
+            reviewAt?: string;
+            /** Format: date-time */
+            notifiedAt?: string;
+            /** Format: date-time */
+            appointmentAt?: string;
+            /** Format: int32 */
+            bookedQuote?: number;
+            blocksHandover?: boolean;
+        };
+        RepairWarrantyCaseDetail: {
+            incident?: components["schemas"]["RepairWarrantyCase"];
+            terms?: components["schemas"]["RepairWarrantyTerms"];
+            /** @enum {string} */
+            eligibility?: "IN_PERIOD" | "OUTSIDE_PERIOD" | "NEEDS_EVIDENCE" | "NO_WARRANTY";
+            ownerName?: string;
+            reporterName?: string;
+            reports?: string[];
+            events?: components["schemas"]["RepairWarrantyEvent"][];
+        };
+        RepairWarrantyEvent: {
+            /** Format: int32 */
+            sequence?: number;
+            /** @enum {string} */
+            action?: "INTAKE" | "CLASSIFY" | "ADD_REPORT" | "CONTACT" | "UPDATE" | "DECIDE" | "PLAN_SPEND" | "BOOK" | "FINISHED" | "EMERGENCY_FINISHED" | "INSPECT_FAIL" | "INSPECT_PASS" | "DISMISS" | "REVIEW_ORIGINAL_COST";
+            actorId?: string;
+            actorName?: string;
+            recordedBy?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            note?: string;
+            /** @enum {string} */
+            coverage?: "FULL" | "PARTIAL" | "REFUSED" | "EXPIRED" | "IN_HOUSE";
+            reportId?: string;
+            /** Format: date-time */
+            notifiedAt?: string;
+            /** Format: date-time */
+            appointmentAt?: string;
+            /** Format: date-time */
+            reviewAt?: string;
+            ownerId?: string;
+            /** Format: int32 */
+            bookedQuote?: number;
+        };
+        RepairWarrantyTerms: {
+            /** Format: int32 */
+            revision?: number;
+            /** Format: int32 */
+            inspectionSequence?: number;
+            /** @enum {string} */
+            status?: "CONFIRMED" | "NONE" | "UNCONFIRMED";
+            vendor?: string;
+            contact?: string;
+            scope?: string;
+            /** Format: date */
+            startsOn?: string;
+            /** Format: date */
+            endsOn?: string;
+            /** @enum {string} */
+            deadlineBasis?: "DETECTED" | "NOTIFIED";
+            reference?: string;
+            actorId?: string;
+            actorName?: string;
+            recordedBy?: string;
+            /** Format: date-time */
+            recordedAt?: string;
+        };
+        RepairWarrantyView: {
+            /** Format: int32 */
+            inspectionSequence?: number;
+            vendor?: string;
+            contact?: string;
+            terms?: components["schemas"]["RepairWarrantyTerms"][];
+            cases?: components["schemas"]["RepairWarrantyCaseDetail"][];
+        };
+        RepairWarrantyIntake: {
+            /** Format: int32 */
+            inspectionSequence: number;
+            fault: string;
+            note: string;
+            reporterId: string;
+            ownerId: string;
+            actorId: string;
+            /** Format: date-time */
+            detectedAt: string;
+            /** Format: date-time */
+            reviewAt: string;
+            blocksHandover: boolean;
+            reportId?: string;
+        };
+        RepairWarrantyChange: {
+            /** Format: int32 */
+            version: number;
+            /** @enum {string} */
+            action: "INTAKE" | "CLASSIFY" | "ADD_REPORT" | "CONTACT" | "UPDATE" | "DECIDE" | "PLAN_SPEND" | "BOOK" | "FINISHED" | "EMERGENCY_FINISHED" | "INSPECT_FAIL" | "INSPECT_PASS" | "DISMISS" | "REVIEW_ORIGINAL_COST";
+            actorId: string;
+            note: string;
+            /** @enum {string} */
+            classification?: "ORIGINAL_FAULT" | "NEW_OCCURRENCE";
+            /** @enum {string} */
+            coverage?: "FULL" | "PARTIAL" | "REFUSED" | "EXPIRED" | "IN_HOUSE";
+            ownerId?: string;
+            reportId?: string;
+            /** Format: date-time */
+            notifiedAt?: string;
+            /** Format: date-time */
+            reviewAt?: string;
+            /** Format: date-time */
+            appointmentAt?: string;
+            /** Format: date */
+            dueOn?: string;
+            expectedResult?: string;
+            /** Format: int32 */
+            quoteRevision?: number;
+        };
+        RepairWarrantySource: {
+            workId?: string;
+            title?: string;
+            /** Format: date */
+            resolvedOn?: string;
         };
     };
     responses: never;
@@ -9797,6 +10640,312 @@ export interface operations {
             };
         };
     };
+    reports: {
+        parameters: {
+            query?: {
+                placeId?: string;
+                history?: boolean;
+                before?: string;
+                limit?: number;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageReport"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    createReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReport"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportDetail"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportDetail"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    changeReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeReport"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportDetail"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    suspensions: {
+        parameters: {
+            query?: {
+                placeId?: string;
+                history?: boolean;
+                before?: string;
+                limit?: number;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageSuspension"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    createSuspension: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSuspension"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuspensionDetail"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    suspension: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuspensionDetail"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    changeSuspension: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeSuspension"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuspensionDetail"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     setup: {
         parameters: {
             query?: never;
@@ -10126,6 +11275,205 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StayDocumentResponse"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listWaitingNeeds: {
+        parameters: {
+            query?: {
+                roomId?: string;
+                areaId?: string;
+                ownerId?: string;
+                from?: string;
+                through?: string;
+                due?: boolean;
+                history?: boolean;
+                after?: string;
+                limit?: number;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WaitingListPage"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    createWaitingNeed: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitingIntake"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WaitingDetails"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getWaitingNeed: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WaitingDetails"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    changeWaitingNeed: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitingChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WaitingDetails"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    matchWaitingNeed: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page; omit for the first page */
+                cursor?: string;
+                /** @description Maximum number of items in the page */
+                limit?: number;
+            };
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorPageVacancyResponse"];
                 };
             };
             /** @description Error, described as Problem Details */
@@ -10889,6 +12237,275 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Cost"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    changeOutsourcedRepair: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutsourcedRepairChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OutsourcedRepairView"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getOutsourcedRepair: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OutsourcedRepairView"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    saveRepairWarrantyTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepairWarrantyTermsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RepairWarrantyView"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    createRepairWarrantyCase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepairWarrantyIntake"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RepairWarrantyView"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    changeRepairWarrantyCase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepairWarrantyChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RepairWarrantyView"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getRepairWarranty: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RepairWarrantyView"];
+                };
+            };
+            /** @description Error, described as Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    repairWarrantySources: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Id of the workspace the call works in */
+                "X-Workspace-Id": string;
+                /** @description Id of the calling user */
+                "X-User-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RepairWarrantySource"][];
                 };
             };
             /** @description Error, described as Problem Details */

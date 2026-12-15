@@ -22,12 +22,15 @@ class WorkProjection {
 	private final WorkEventRepository events;
 	private final WorkSourceRepository sources;
 	private final TodoService todos;
+	private final OutsourcedRepairRepository outsourced;
 
-	WorkProjection(WorkRepository repository, WorkEventRepository events, WorkSourceRepository sources, TodoService todos) {
+	WorkProjection(WorkRepository repository, WorkEventRepository events, WorkSourceRepository sources, TodoService todos,
+			OutsourcedRepairRepository outsourced) {
 		this.repository = repository;
 		this.events = events;
 		this.sources = sources;
 		this.todos = todos;
+		this.outsourced = outsourced;
 	}
 
 	List<WorkItem> collect(WorkspaceContext context, LocalDate today) {
@@ -66,7 +69,12 @@ class WorkProjection {
 		if (key == null || key.startsWith("CYCLE:") || !row.status().active()) {
 			return row;
 		}
-		if (key.startsWith("PLACE_PREP:") && coveredPreps.containsKey(sourceId(key))) {
+		boolean covered = key.startsWith("PLACE_PREP:") && coveredPreps.containsKey(sourceId(key));
+		if ((covered || current == null) && this.outsourced.find(ctx.workspaceId(), row.id())
+				.filter(repair -> repair.stage() != OutsourcedRepair.Stage.CANCELLED).isPresent()) {
+			return row;
+		}
+		if (covered) {
 			String reason = "Điều kiện chuẩn bị đã được theo dõi cùng việc " + coveredPreps.get(sourceId(key)).id();
 			return change(ctx, row, row.withStatus(WorkStatus.NOT_APPLICABLE).withResult(reason).withResolvedOn(today),
 					"LINKED", reason, today);

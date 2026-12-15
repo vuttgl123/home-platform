@@ -11,8 +11,10 @@ import { PeoplePage, PersonPage, PlaceOccupantsTab, useCapacityCheck, type Perso
 import { PersonOwnershipsTab, PlaceOwnersTab } from '@/features/ownership'
 import { PlacePage, PlacesPage, remainingCapacityText, type PlaceDetail, type PlacePrepSlots, type PlaceTabSlots } from '@/features/places'
 import { PlacePrintPage } from '@/features/print'
+import { loadResidentReport, loadRoomOperations, loadRoomSuspension } from '@/features/room-operations'
 import { ImportPage } from '@/features/imports'
 import { HandoverPrintPage, PlanStayButton, PrepFlagButton, PrepPanel, RoomChecklistTemplateButton, StayPage } from '@/features/stays'
+import { loadWaitingList, loadWaitingNeed } from '@/features/stay-waitlist'
 import { TodosPage } from '@/features/todos'
 import { VacanciesPage } from '@/features/vacancies'
 import { WorkDetailPage, WorkPage } from '@/features/work'
@@ -105,6 +107,11 @@ export const routes: RouteObject[] = [
               { path: 'people/:personId', element: <PersonPage tabs={personTabs} planStay={planStayForPerson} /> },
               { path: 'stays/calendar', lazy: loadHandoverSchedule },
               { path: 'stays/:occupancyId', element: <StayPage /> },
+              { path: 'room-operations', lazy: loadRoomOperations },
+              { path: 'room-operations/reports/:id', lazy: loadResidentReport },
+              { path: 'room-operations/suspensions/:id', lazy: loadRoomSuspension },
+              { path: 'stay-waitlist', lazy: loadWaitingList },
+              { path: 'stay-waitlist/:id', lazy: loadWaitingNeed },
               { path: 'vacancies', element: <VacanciesPage /> },
               { path: 'items', element: <ItemsPage /> },
               { path: 'items/:itemId', element: <ItemPage tabs={itemTabs} /> },

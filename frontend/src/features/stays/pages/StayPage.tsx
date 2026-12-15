@@ -50,6 +50,8 @@ function StayView({ ws, stay }: { ws: string; stay: Stay }) {
         ]}
         title={`Lượt ở ${stay.placeName}`}
         actions={<>{calendar && <ButtonLink variant="outline" to={calendar}>Về lịch bàn giao</ButtonLink>}
+          {stay.stage !== 'PLANNED' && stay.stage !== 'CANCELLED' && <ButtonLink variant="outline"
+            to={`/w/${ws}/room-operations?new=report&place=${stay.placeId}&person=${stay.personId}&stay=${stay.id}`}>Ghi phản ánh</ButtonLink>}
           <StayActions ws={ws} stay={stay} reschedule={Boolean(calendar && state?.rescheduleFromCalendar === true)} /></>}
         facts={[
           { label: 'Giai đoạn', value: <ToneBadge tone={STAGE_TONE[stay.stage]}>{STAGE_LABEL[stay.stage]}</ToneBadge> },
@@ -127,9 +129,15 @@ function StayReadiness({ ws, stay }: { ws: string; stay: Stay }) {
     endDate: stay.plannedEndDate ?? undefined,
   })
   const space = capacity.data
-  return <PrepPanel ws={ws} placeId={stay.placeId} stayId={stay.id}
+  return <>
+    {space?.suspensions?.map((hold) => <div key={hold.id} className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">
+      <ToneBadge tone={hold.restriction === 'BLOCKED' ? 'warning' : 'info'}>{hold.restriction === 'BLOCKED' ? 'Tạm ngưng xếp chỗ' : 'Chờ kiểm tra mở lại'}</ToneBadge>
+      <Link className="text-primary underline-offset-4 hover:underline" to={`/w/${ws}/room-operations/suspensions/${hold.id}`}>{hold.reason}</Link>
+    </div>)}
+    <PrepPanel ws={ws} placeId={stay.placeId} stayId={stay.id}
     checklistRemaining={checklist.data?.steps.filter((step) => step.required && step.outcome !== 'PASS').length}
     availability={space ? [{ label: 'Sau khi tính lịch trong kỳ dự kiến', detail: remainingCapacityText(space.capacity == null ? null : space.capacity - space.peak) }] : undefined} />
+  </>
 }
 
 /**
