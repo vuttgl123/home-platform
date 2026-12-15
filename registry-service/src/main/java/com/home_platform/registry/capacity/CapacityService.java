@@ -20,6 +20,8 @@ import com.home_platform.registry.place.PlaceStatus;
 import com.home_platform.registry.placetype.PlaceType;
 import com.home_platform.registry.placetype.PlaceTypeService;
 import com.home_platform.registry.prep.PlacePrepService;
+import com.home_platform.registry.roomops.RoomOperations.SuspensionNotice;
+import com.home_platform.registry.roomops.RoomSuspensionService;
 import com.home_platform.registry.support.BusinessDate;
 import org.springframework.stereotype.Service;
 
@@ -36,14 +38,16 @@ public class CapacityService {
 	private final BusinessDate businessDate;
 
 	private final PlacePrepService preps;
+	private final RoomSuspensionService suspensions;
 
 	CapacityService(CapacityRepository repository, PlaceService places, PlaceTypeService placeTypes,
-			BusinessDate businessDate, PlacePrepService preps) {
+			BusinessDate businessDate, PlacePrepService preps, RoomSuspensionService suspensions) {
 		this.repository = repository;
 		this.places = places;
 		this.placeTypes = placeTypes;
 		this.businessDate = businessDate;
 		this.preps = preps;
+		this.suspensions = suspensions;
 	}
 
 	/** Mã 409: địa điểm có sức chứa 0, không dùng để xếp người (spec Đợt 13, H7). */
@@ -134,6 +138,7 @@ public class CapacityService {
 		Map<Long, List<Stay>> holding = this.repository.holdingStays(workspaceId, ids, from, to,
 				this.businessDate.today());
 		Set<Long> needsPrep = this.preps.openAmong(workspaceId, ids);
+		var restrictions = this.suspensions.openByPlace(workspaceId, ids);
 		Map<Long, String> typeNames = this.placeTypes.list(workspaceId)
 			.stream()
 			.collect(Collectors.toMap(PlaceType::id, PlaceType::name));
@@ -152,7 +157,7 @@ public class CapacityService {
 			Integer free = (place.capacity() != null) ? place.capacity() - peak : null;
 			return new VacancyResponse(place.id(), place.code(), place.name(), place.placeTypeId(),
 					typeNames.get(place.placeTypeId()), place.status(), ancestors, place.capacity(), occupants, peak,
-					free, needsPrep.contains(place.id()));
+					free, needsPrep.contains(place.id()), this.suspensions.notices(restrictions.getOrDefault(place.id(), List.of()), from, to));
 		});
 	}
 
@@ -172,15 +177,17 @@ public class CapacityService {
 		if (to != null && to.isBefore(from)) {
 			throw new BadRequestException("endDate must not be before startDate");
 		}
-		return check(this.places.get(workspaceId, placeId), from, to, excludeId);
+		Place place = this.places.get(workspaceId, placeId);
+		var active = this.suspensions.openByPlace(workspaceId, List.of(placeId)).getOrDefault(placeId, List.of());
+		return check(place, from, to, excludeId, this.suspensions.notices(active, from, to));
 	}
 
-	private CapacityCheckResponse check(Place place, LocalDate from, LocalDate to, Long excludeId) {
+	private CapacityCheckResponse check(Place place, LocalDate from, LocalDate to, Long excludeId, List<SuspensionNotice> notices) {
 		List<Stay> stays = this.repository.stays(place.workspaceId(), place.id(), from, to, excludeId,
 				this.businessDate.today());
 		Peak peak = peak(stays, from, to);
 		List<DateRange> full = (place.capacity() != null) ? fullRanges(stays, from, to, place.capacity()) : List.of();
-		return new CapacityCheckResponse(place.capacity(), peak.count(), peak.date(), full);
+		return new CapacityCheckResponse(place.capacity(), peak.count(), peak.date(), full, notices);
 	}
 
 	/**
@@ -193,13 +200,14 @@ public class CapacityService {
 	 */
 	public CapacityCheckResponse requireRoom(long workspaceId, long placeId, LocalDate from, LocalDate to,
 			Long excludeId, String overCapacityReason) {
-		Place place = this.places.get(workspaceId, placeId);
+		Place place = this.places.getForShare(workspaceId, placeId);
+		var notices = this.suspensions.requireBookable(workspaceId, placeId, from, to, false);
 		if (place.capacity() != null && place.capacity() == 0) {
 			ConflictException ex = new ConflictException("Place " + placeId + " does not take stays");
 			ex.getBody().setProperty(ConflictException.CODE_PROPERTY, PLACE_NOT_FOR_STAYS);
 			throw ex;
 		}
-		CapacityCheckResponse result = check(place, from, to, excludeId);
+		CapacityCheckResponse result = check(place, from, to, excludeId, notices);
 		if (over(result) && (overCapacityReason == null || overCapacityReason.isBlank())) {
 			ConflictException ex = new ConflictException("Place " + placeId + " is full on some days of the range");
 			ex.getBody().setProperty(ConflictException.CODE_PROPERTY, OVER_CAPACITY);

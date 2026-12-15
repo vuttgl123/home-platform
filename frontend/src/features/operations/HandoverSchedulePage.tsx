@@ -34,6 +34,7 @@ const DIRECTIONS = [
 
 const ATTENTION = [
   { key: 'prep', label: 'Chỗ cần chuẩn bị', matches: needsPreparation },
+  { key: 'suspension', label: 'Tạm ngưng xếp chỗ', matches: (row: ScheduleRow) => (row.suspensions?.length ?? 0) > 0 },
   { key: 'overdue', label: 'Điều kiện quá hạn', matches: hasOverduePrep },
   { key: 'capacity', label: 'Vượt sức chứa', matches: (row: ScheduleRow) => row.free != null && row.free < 0 },
 ] as const
@@ -143,6 +144,7 @@ function ScheduleOverview({ rows, active, onChange }: {
 
 function schedulePriority(row: ScheduleRow) {
   if (!pendingArrival(row)) return 0
+  if (row.suspensions?.some((hold) => hold.restriction === 'BLOCKED')) return 5
   if (hasOverduePrep(row)) return 4
   const blocked = needsPreparation(row)
   if (blocked && row.free != null && row.free < 0) return 3
@@ -184,10 +186,17 @@ function ScheduleEntry({ ws, row, anchor, returnState }: { ws: string; row: Sche
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-sm leading-relaxed">
       <ToneBadge tone={row.free != null && row.free < 0 ? 'warning' : 'neutral'}>Sau khi tính lịch · {remainingCapacityText(row.free)}</ToneBadge>
       {row.needsPrep ? <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={`/w/${ws}/places/${row.placeId}#ban-giao`} state={returnState}>Cần chuẩn bị</Link>
-        : arrival && remaining === 0 && <ToneBadge tone="success">Sẵn sàng bàn giao</ToneBadge>}
+        : arrival && remaining === 0 && <ToneBadge tone="success">{row.suspensions?.length ? 'Đã chuẩn bị' : 'Sẵn sàng bàn giao'}</ToneBadge>}
       {remaining > 0 && <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={`${stay}#kiem-tra-phong`} state={returnState}>
         Còn {remaining} mục bắt buộc
       </Link>}
+      {row.suspensions?.map((hold) => <Link key={hold.id} className="inline-flex min-h-7 items-center gap-1.5 font-medium underline-offset-4 hover:underline"
+        to={`/w/${ws}/room-operations/suspensions/${hold.id}`} state={returnState}>
+        <ToneBadge tone={hold.restriction === 'BLOCKED' ? 'warning' : 'info'}>
+          {hold.restriction === 'BLOCKED' ? 'Tạm ngưng xếp chỗ' : 'Chờ kiểm tra mở lại'}
+        </ToneBadge>
+        <span className="text-sm">{hold.reason}</span>
+      </Link>)}
       {arrival && row.stage === 'PLANNED' && <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={stay} state={{ ...returnState, rescheduleFromCalendar: true }}>Dời lịch</Link>}
       {row.relatedStayId && <Link className="inline-flex min-h-7 items-center font-medium text-primary underline-offset-4 hover:underline" to={`/w/${ws}/stays/${row.relatedStayId}`} state={returnState}>Lượt chuyển liên quan</Link>}
     </div>

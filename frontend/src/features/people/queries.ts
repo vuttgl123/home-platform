@@ -163,6 +163,7 @@ export function useOccupanciesInSubtree(ws: string, placeId: string, enabled: bo
 export function useOccupanciesOfPerson(ws: string, personId: string): CursorList<Occupancy> {
   return useCursorList({
     queryKey: occupancyKeys.ofPerson(ws, personId),
+    enabled: personId !== '',
     fetchPage: (cursor) => listOccupanciesOfPerson(ws, personId, cursor),
   })
 }
@@ -256,6 +257,7 @@ export function useCapacityCheck(ws: string, placeId: string | null, range: Capa
     queryKey: ['places', ws, 'capacity-check', placeId, startDate, endDate ?? '', excludeOccupancyId ?? ''],
     queryFn: () => checkCapacity(ws, placeId!, { startDate, endDate, excludeOccupancyId }),
     enabled: valid,
+    meta: { refreshAfterWrites: true },
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[3] === placeId ? previous : undefined),
   })
 }

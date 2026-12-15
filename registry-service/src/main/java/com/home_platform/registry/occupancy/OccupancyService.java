@@ -15,6 +15,8 @@ import com.home_platform.common.web.CursorRequest;
 import com.home_platform.common.web.NotFoundException;
 import com.home_platform.registry.person.PersonService;
 import com.home_platform.registry.place.PlaceService;
+import com.home_platform.registry.roomops.RoomOperations.SuspensionNotice;
+import com.home_platform.registry.roomops.RoomSuspensionService;
 import com.home_platform.registry.support.BusinessDate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,13 +39,15 @@ public class OccupancyService {
 	private final PersonService people;
 
 	private final BusinessDate businessDate;
+	private final RoomSuspensionService suspensions;
 
 	OccupancyService(OccupancyRepository repository, PlaceService places, PersonService people,
-			BusinessDate businessDate) {
+			BusinessDate businessDate, RoomSuspensionService suspensions) {
 		this.repository = repository;
 		this.places = places;
 		this.people = people;
 		this.businessDate = businessDate;
+		this.suspensions = suspensions;
 	}
 
 	public Occupancy get(long workspaceId, long id) {
@@ -169,8 +173,11 @@ public class OccupancyService {
 		this.people.getForUpdate(ctx.workspaceId(), request.personId());
 		requireValidRange(ctx.workspaceId(), request.personId(), request.placeId(), request.startDate(),
 				request.endDate(), 0);
-		return this.repository.insert(ctx, Occupancy.recorded(request.placeId(), request.personId(),
+		var notices = futureRestrictions(ctx.workspaceId(), request.placeId(), request.startDate(), request.endDate());
+		Occupancy saved = this.repository.insert(ctx, Occupancy.recorded(request.placeId(), request.personId(),
 				request.relation(), request.startDate(), request.endDate(), request.note()));
+		this.suspensions.rememberConditionalStay(ctx.workspaceId(), saved.id(), saved.startDate(), saved.endDate(), notices);
+		return saved;
 	}
 
 	/**
@@ -203,11 +210,20 @@ public class OccupancyService {
 		}
 		requireValidRange(ctx.workspaceId(), current.personId(), current.placeId(), request.startDate(),
 				request.endDate(), id);
-		return this.repository.update(ctx, current.withVersion(request.version())
+		boolean changedDates = !request.startDate().equals(current.startDate()) || !Objects.equals(request.endDate(), current.endDate());
+		var notices = changedDates ? futureRestrictions(workspaceId, current.placeId(), request.startDate(), request.endDate())
+			: List.<SuspensionNotice>of();
+		Occupancy saved = this.repository.update(ctx, current.withVersion(request.version())
 			.withRelation(request.relation())
 			.withStartDate(request.startDate())
 			.withEndDate(request.endDate())
 			.withNote(request.note()));
+		this.suspensions.rememberConditionalStay(workspaceId, id, saved.startDate(), saved.endDate(), notices);
+		return saved;
+	}
+
+	private List<SuspensionNotice> futureRestrictions(long ws, long place, LocalDate start, LocalDate end) {
+		return start.isAfter(this.businessDate.today()) ? this.suspensions.requireBookable(ws, place, start, end, false) : List.of();
 	}
 
 	/**

@@ -19,9 +19,13 @@ class RegistrySchemaIT extends AbstractSchemaIT {
 		assertThat(tables("reg_")).containsExactly("reg_code_counter", "reg_code_rule", "reg_entity_version", "reg_field_def",
 				"reg_handover", "reg_handover_line", "reg_handover_revision", "reg_inventory", "reg_inventory_decision", "reg_inventory_expected",
 				"reg_inventory_observation", "reg_inventory_room", "reg_item", "reg_item_category", "reg_maintenance", "reg_occupancy",
-				"reg_ownership", "reg_person", "reg_place", "reg_place_address", "reg_place_prep", "reg_place_type",
-				"reg_room_checklist_template", "reg_shift_handoff", "reg_shift_handoff_note", "reg_stay_checklist",
-				"reg_stay_document", "reg_stay_event", "reg_todo_seen", "reg_work_cost", "reg_work_event", "reg_work_item",
+				"reg_outsourced_event", "reg_outsourced_quote", "reg_outsourced_repair", "reg_ownership",
+				"reg_person", "reg_place", "reg_place_address", "reg_place_prep", "reg_place_type",
+				"reg_repair_warranty_case", "reg_repair_warranty_case_report", "reg_repair_warranty_event", "reg_repair_warranty_terms",
+				"reg_resident_report", "reg_resident_report_work", "reg_room_checklist_template", "reg_room_operation_event",
+				"reg_room_suspension", "reg_room_suspension_stay", "reg_shift_handoff", "reg_shift_handoff_note", "reg_stay_checklist",
+				"reg_stay_document", "reg_stay_event", "reg_stay_waiting_event", "reg_stay_waiting_need", "reg_stay_waiting_offer",
+				"reg_todo_seen", "reg_work_cost", "reg_work_event", "reg_work_item",
 				"reg_work_responsibility", "reg_work_scope");
 	}
 
@@ -36,11 +40,15 @@ class RegistrySchemaIT extends AbstractSchemaIT {
 		assertThat(primaryKey("reg_code_counter")).containsExactly("workspace_id", "target", "series");
 		assertThat(primaryKey("reg_inventory_room")).containsExactly("workspace_id", "inventory_id", "place_id");
 		assertThat(primaryKey("reg_inventory_expected")).containsExactly("workspace_id", "inventory_id", "item_id");
+		assertThat(primaryKey("reg_repair_warranty_terms")).containsExactly("workspace_id", "work_id", "revision");
+		assertThat(primaryKey("reg_repair_warranty_case_report")).containsExactly("workspace_id", "case_id", "report_id");
 	}
 
 	@Test
 	void indexesMatchDesign() {
 		Map<String, List<String>> expected = Map.ofEntries(
+				entry("reg_repair_warranty_case.uk_warranty_active_fault", List.of("workspace_id", "source_work_id", "active_fault")),
+				entry("reg_repair_warranty_case.idx_warranty_active_place", List.of("workspace_id", "place_id", "blocks_handover", "stage")),
 				entry("reg_place_type.uk_reg_place_type_code", List.of("workspace_id", "code")),
 				entry("reg_field_def.uk_reg_field_def_key", List.of("workspace_id", "target", "type_id", "field_key")),
 				entry("reg_place.idx_reg_place_parent", List.of("workspace_id", "parent_id", "name")),

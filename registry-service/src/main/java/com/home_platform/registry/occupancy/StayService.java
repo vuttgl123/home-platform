@@ -17,6 +17,7 @@ import com.home_platform.registry.capacity.CapacityCheckResponse;
 import com.home_platform.registry.capacity.CapacityService;
 import com.home_platform.registry.person.PersonService;
 import com.home_platform.registry.place.PlaceService;
+import com.home_platform.registry.roomops.RoomSuspensionService;
 import com.home_platform.registry.support.BusinessDate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,10 +44,11 @@ public class StayService {
 	private final BusinessDate businessDate;
 
 	private final Clock clock;
+	private final RoomSuspensionService suspensions;
 
 	StayService(OccupancyRepository repository, OccupancyService occupancies, StayEventRepository events,
 			CapacityService capacity, PlaceService places, PersonService people, BusinessDate businessDate,
-			Clock clock) {
+			Clock clock, RoomSuspensionService suspensions) {
 		this.repository = repository;
 		this.occupancies = occupancies;
 		this.events = events;
@@ -55,6 +57,7 @@ public class StayService {
 		this.people = people;
 		this.businessDate = businessDate;
 		this.clock = clock;
+		this.suspensions = suspensions;
 	}
 
 	/**
@@ -87,6 +90,7 @@ public class StayService {
 		Occupancy saved = this.repository.insert(ctx,
 				Occupancy.planned(request.placeId(), request.personId(), request.relation(), request.plannedStartDate(),
 						request.plannedEndDate(), request.previousId(), request.note()));
+		this.suspensions.rememberConditionalStay(workspaceId, saved.id(), saved.startDate(), saved.endDate(), room.suspensions());
 		record(ctx, overCapacity(StayEvent.of(saved.id(), StayEventKind.PLANNED, saved.placeId())
 			.from(fromPlaceId, null, null)
 			.to(saved.startDate(), saved.endDate())
@@ -116,6 +120,7 @@ public class StayService {
 			.withEndDate(end)
 			.withPlannedStart(start)
 			.withPlannedEnd(end));
+		this.suspensions.rememberConditionalStay(workspaceId, id, start, end, room.suspensions());
 		record(ctx, overCapacity(StayEvent.of(id, StayEventKind.RESCHEDULED, placeId)
 			.from(current.placeId(), current.startDate(), current.endDate())
 			.to(start, end)
@@ -191,6 +196,7 @@ public class StayService {
 		CapacityCheckResponse room = this.capacity.requireRoom(workspaceId, current.placeId(), current.startDate(),
 				current.endDate(), id, request.overCapacityReason());
 		Occupancy saved = this.repository.update(ctx, current.withStage(OccupancyStage.PLANNED));
+		this.suspensions.rememberConditionalStay(workspaceId, id, saved.startDate(), saved.endDate(), room.suspensions());
 		record(ctx, overCapacity(StayEvent.of(id, StayEventKind.REINSTATED, current.placeId())
 			.to(current.startDate(), current.endDate())
 			.withReason(request.reason()), room, request.overCapacityReason()));
@@ -335,6 +341,8 @@ public class StayService {
 		}
 		this.occupancies.requireValidRange(workspaceId, current.personId(), current.placeId(), handedOn,
 				current.endDate(), current.id());
+		this.places.getForShare(workspaceId, current.placeId());
+		this.suspensions.requireBookable(workspaceId, current.placeId(), handedOn, current.endDate(), true);
 		if (!handedOn.isBefore(current.startDate())) {
 			return null;
 		}

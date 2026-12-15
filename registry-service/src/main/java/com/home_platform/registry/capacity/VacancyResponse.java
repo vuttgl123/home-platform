@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.home_platform.registry.place.PlaceRef;
 import com.home_platform.registry.place.PlaceStatus;
+import com.home_platform.registry.roomops.RoomOperations.SuspensionNotice;
 
 /**
  * Một địa điểm cùng số chỗ còn lại trong một khoảng ngày (spec Đợt 6, L4; Đợt 13, H14).
@@ -17,5 +18,5 @@ import com.home_platform.registry.place.PlaceStatus;
  */
 public record VacancyResponse(long placeId, String code, String name, long placeTypeId, String placeTypeName,
 		PlaceStatus status, List<PlaceRef> ancestors, Integer capacity, int occupantCount, int peak, Integer free,
-		boolean needsPrep) {
+		boolean needsPrep, List<SuspensionNotice> suspensions) {
 }

@@ -216,6 +216,26 @@ test('reconciliation exports the selected period, location and category instead 
   expect(saved[0].name).toMatch(/-doi-soat-chi-phi-\d{4}-\d{2}-\d{2}\.xlsx$/)
 })
 
+test('reconciliation shows the approved amount and variance for a linked repair expense', async () => {
+  server.use(
+    http.get('/api/registry/costs/reconciliation', () => HttpResponse.json({
+      totals: { estimate: '300000', actual: '380000', count: 1 },
+      items: [{ id: '81', workId: '81', placeId: '111', placeName: 'Phòng 305', title: 'Sửa nước 305',
+        day: '2026-11-26', estimate: '300000', actual: '380000', maintenanceId: '92', itemId: '42',
+        approvedAmount: '390000', actualMinusApproved: '-10000', repairReview: 'RECONCILED' }],
+    })),
+    http.get('/api/media/attachments/work-cost-evidence', () => HttpResponse.json([])),
+  )
+  open('?tab=reconciliation&root=111')
+  const view = await main()
+  const report = within(await view.findByRole('region', { name: 'Đối soát công việc và bảo trì' }))
+  expect(report.getByRole('link', { name: 'Sửa nước 305' })).toHaveAttribute('href', '/w/7/work/81#sua-thue-ngoai')
+  expect(report.getByText('390.000 ₫')).toBeInTheDocument()
+  expect(report.getByText('-10.000 ₫')).toBeInTheDocument()
+  expect(report.getByText('Đã đối soát')).toBeInTheDocument()
+  expect(await report.findByText('Chưa đính kèm ảnh chứng từ')).toBeInTheDocument()
+})
+
 test('failureOffersRetry', async () => {
   const { user, costs } = open()
   server.use(http.get('/api/registry/costs/timeline', () => HttpResponse.json(problem(404, 'Place not found: 5'), { status: 404 }), { once: true }))

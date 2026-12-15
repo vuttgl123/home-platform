@@ -42,7 +42,7 @@ class HandoverScheduleRepository {
 				           CASE WHEN s.previous_id IS NULL THEN 'ARRIVAL' ELSE 'TRANSFER_IN' END AS kind, s.stage,
 				           COALESCE(h.handed_on, s.planned_start, s.start_date) AS event_on,
 				           COALESCE(s.planned_start, s.start_date) AS planned, h.handed_on, h.handed_time, h.confirmed_at,
-				           NULL AS reported_at, s.previous_id AS related_id
+				           NULL AS reported_at, s.previous_id AS related_id, s.end_date AS stay_end
 				    FROM scoped s LEFT JOIN reg_handover h ON h.workspace_id = s.workspace_id AND h.id = (
 				        SELECT r.id FROM reg_handover r WHERE r.workspace_id = s.workspace_id AND r.occupancy_id = s.id
 				            AND r.kind = 'CHECK_IN' AND r.status = 'CONFIRMED' AND r.deleted_at IS NULL ORDER BY r.id DESC LIMIT 1)
@@ -50,7 +50,7 @@ class HandoverScheduleRepository {
 				    SELECT s.id, s.place_id, s.place_name, s.capacity, s.full_name,
 				           CASE WHEN s.next_stay IS NULL THEN 'RETURN' ELSE 'TRANSFER_OUT' END, s.stage,
 				           COALESCE(h.handed_on, s.planned_end, s.end_date), COALESCE(s.planned_end, s.end_date),
-				           h.handed_on, h.handed_time, h.confirmed_at, s.return_reported_at, s.next_stay
+				           h.handed_on, h.handed_time, h.confirmed_at, s.return_reported_at, s.next_stay, s.end_date
 				    FROM scoped s LEFT JOIN reg_handover h ON h.workspace_id = s.workspace_id AND h.id = (
 				        SELECT r.id FROM reg_handover r WHERE r.workspace_id = s.workspace_id AND r.occupancy_id = s.id
 				            AND r.kind = 'CHECK_OUT' AND r.status = 'CONFIRMED' AND r.deleted_at IS NULL ORDER BY r.id DESC LIMIT 1)
@@ -61,7 +61,8 @@ class HandoverScheduleRepository {
 		return query.query((row, ignored) -> new StayMilestones(row.getLong("id"), row.getLong("place_id"), row.getString("place_name"),
 				row.getString("full_name"), row.getObject("capacity", Integer.class), row.getString("kind"), row.getString("stage"),
 				row.getObject("event_on", LocalDate.class), row.getObject("planned", LocalDate.class), row.getObject("handed_on", LocalDate.class),
-				row.getString("handed_time"), instant(row, "confirmed_at"), instant(row, "reported_at"), row.getObject("related_id", Long.class))).list();
+				row.getString("handed_time"), instant(row, "confirmed_at"), instant(row, "reported_at"), row.getObject("related_id", Long.class),
+				row.getObject("stay_end", LocalDate.class))).list();
 	}
 
 	Map<Long, PrepWork> workForPreps(long ws, Collection<Long> ids) {
@@ -93,7 +94,7 @@ class HandoverScheduleRepository {
 
 	record StayMilestones(long stayId, long placeId, String placeName, String name, Integer capacity, String kind, String stage,
 			LocalDate day, LocalDate planned, LocalDate handedOn, String handedTime, Instant confirmedAt, Instant reportedAt,
-			Long relatedStayId) {
+			Long relatedStayId, LocalDate stayEnd) {
 	}
 
 }

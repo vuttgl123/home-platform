@@ -79,6 +79,34 @@ test('calendar attention counts and filters exclude completed arrivals and the n
   expect(view.queryByRole('link', { name: /Lượt đã nhận|Lượt ngày mai/ })).not.toBeInTheDocument()
 })
 
+test('a suspension stays visible alongside free capacity and opens the affected arrivals', async () => {
+  mockShell()
+  const today = todayInBusinessZone()
+  const restriction = { id: '61', reason: 'Rò nước khu vệ sinh', startsOn: today, restriction: 'BLOCKED' }
+  const arrival = { stayId: '91', placeId: '305', placeName: 'Phòng 305', personName: 'An', kind: 'ARRIVAL', stage: 'PLANNED', day: today, free: 1 }
+  server.use(
+    http.get('/api/registry/handover-schedule', () => HttpResponse.json([
+      { ...arrival, suspensions: [restriction] }, { ...arrival, stayId: '93', placeId: '306', placeName: 'Phòng 306', personName: 'Cúc' },
+    ])),
+    http.get('/api/registry/room-suspensions/61', () => HttpResponse.json({
+      suspension: { ...restriction, state: 'CONFIRMED', placeId: '305', placeName: 'Phòng 305', version: 1,
+        ownerId: '72', ownerName: 'Mai', reviewAt: `${today}T04:00:00Z` },
+      affected: [{ id: '91', personName: 'An', stage: 'PLANNED', startDate: today, restriction: 'BLOCKED' }], events: [],
+    })),
+  )
+  const { router, user } = renderApp({ route: '/w/7/stays/calendar', userId: '42' })
+  const view = await main()
+  await user.click(await view.findByRole('button', { name: 'Tạm ngưng xếp chỗ' }))
+  expect(router.state.location.search).toBe('?suspension=1')
+  expect(view.getByText('Sau khi tính lịch · 1 chỗ trống')).toBeInTheDocument()
+  expect(view.queryByRole('link', { name: /Cúc/ })).not.toBeInTheDocument()
+  await user.click(view.getByRole('link', { name: /Rò nước khu vệ sinh/ }))
+  expect(await screen.findByRole('heading', { name: 'Tạm ngưng xếp chỗ · Phòng 305' }, { timeout: 6000 })).toBeInTheDocument()
+  const detail = await main()
+  expect(detail.getByRole('link', { name: 'An' })).toHaveAttribute('href', '/w/7/stays/91')
+  expect(detail.getByRole('link', { name: 'Về lịch bàn giao' })).toHaveAttribute('href', expect.stringContaining('?suspension=1'))
+}, 10_000)
+
 test('a closed shift prints the saved packet and separates later notes', async () => {
   mockShell()
   const print = vi.spyOn(window, 'print').mockImplementation(() => {})
@@ -94,8 +122,8 @@ test('a closed shift prints the saved packet and separates later notes', async (
   )
   const { router, user } = renderApp({ route: '/w/7/work/shift?view=history&packet=407', userId: '42' })
   await user.click(await screen.findByRole('link', { name: 'Bản in phiếu' }))
-  expect(router.state.location.pathname).toBe('/w/7/work/shift/407/print')
   expect(await screen.findByRole('heading', { name: 'Phiếu giao ca' })).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/w/7/work/shift/407/print')
   expect(within(screen.getByRole('region', { name: 'Việc lúc chốt' })).getByText('Thay khóa phòng')).toBeInTheDocument()
   expect(within(screen.getByRole('region', { name: 'Bổ sung sau chốt' })).getByText('Đã bàn giao chìa dự phòng')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Về phiếu giao ca' })).toHaveAttribute('href', '/w/7/work/shift?view=history&packet=407')
@@ -133,6 +161,61 @@ test('the default queue opens attention work and its primary action accepts a pe
   await waitFor(() => expect(acceptance[0]).toMatchObject({ action: 'ACCEPT', actorId: '72', reason: 'Đã nhận ca' }))
   await user.click(await view.findByRole('link', { name: 'Danh sách việc' }))
   expect(router.state.location.hash).toBe('#work-81')
+})
+
+test('the repair panel keeps the approved amount visible while a new quote awaits approval', async () => {
+  mockShell()
+  const quote = { vendor: 'Thợ Minh', validThrough: '2099-12-21', contact: 'Điện thoại', priceBasis: 'Gồm công và vật tư' }
+  server.use(
+    http.get('/api/registry/work-items/81', () => HttpResponse.json({ ...workView, placeId: '305',
+      work: { ...work, title: 'Sửa nước 305', status: 'VERIFY', proposedAssigneeId: undefined } })),
+    http.get('/api/registry/work-items/81/events', () => HttpResponse.json([])),
+    http.get('/api/registry/work-items/81/cost', () => HttpResponse.json({ version: 0 })),
+    http.get('/api/registry/work-items/81/repair-warranty', () => HttpResponse.json({ terms: [], cases: [] })),
+    http.get('/api/registry/work-items/81/outsourced-repair', () => HttpResponse.json({ repair: {
+      version: 7, stage: 'VERIFYING', selectedQuote: 2, approvedQuote: 1, approverName: 'Mai',
+      quotes: [{ ...quote, revision: 2, amount: '390000', scope: 'Thêm đầu nối' },
+        { ...quote, revision: 1, amount: '320000', scope: 'Thay đoạn ống' }],
+      events: [], review: { status: 'AWAITING_COST', approved: '320000' },
+    } })),
+  )
+  const { user } = renderApp({ route: '/w/7/work/81', userId: '42' })
+  const view = await main()
+  expect(await view.findByText('320.000 ₫')).toBeInTheDocument()
+  expect(view.getByText('Thợ Minh · 390.000 ₫', { selector: 'dd' })).toBeInTheDocument()
+  expect(view.queryByRole('button', { name: 'Nghiệm thu đạt' })).not.toBeInTheDocument()
+  expect(view.queryByRole('button', { name: 'Xác nhận hoàn tất' })).not.toBeInTheDocument()
+  await user.click(view.getByRole('button', { name: 'Duyệt báo giá' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Duyệt báo giá' }))
+  expect(dialog.getByText(/390.000 ₫ · Thêm đầu nối/)).toBeInTheDocument()
+})
+
+test('a recurrence reported at 305 can open intake on the selected prior repair', async () => {
+  mockShell()
+  server.use(
+    http.get('/api/registry/resident-reports/91', () => HttpResponse.json({ report: {
+      id: '91', placeId: '305', placeName: 'Phòng 305', reporterName: 'Lan', severity: 'HANDOVER',
+      ownerId: '72', ownerName: 'Hùng', status: 'VERIFYING', version: 2, channel: 'PHONE',
+      receivedAt: '2026-12-21T04:00:00Z', description: 'Rò nước trở lại',
+    }, work: [], availableWork: [], suspensions: [], events: [] })),
+    http.get('/api/registry/places/305/repair-warranty/sources', () => HttpResponse.json([
+      { workId: '81', title: 'Sửa nước 305 lần trước', resolvedOn: '2026-12-21' },
+    ])),
+    http.get('/api/registry/work-items/81', () => HttpResponse.json({ ...workView, placeId: '305',
+      work: { ...work, title: 'Sửa nước 305 lần trước', status: 'DONE', proposedAssigneeId: undefined } })),
+    http.get('/api/registry/work-items/81/events', () => HttpResponse.json([])),
+    http.get('/api/registry/work-items/81/cost', () => HttpResponse.json({ version: 0 })),
+    http.get('/api/registry/work-items/81/outsourced-repair', () => HttpResponse.json({ repair: { version: 7, stage: 'ACCEPTED' } })),
+    http.get('/api/registry/work-items/81/repair-warranty', () => HttpResponse.json({ inspectionSequence: 7, terms: [], cases: [] })),
+    http.get('/api/registry/resident-reports', () => HttpResponse.json({ items: [] })),
+  )
+  const { user } = renderApp({ route: '/w/7/room-operations/reports/91', userId: '42' })
+  await user.click(await screen.findByRole('button', { name: 'Ghi tái phát từ lần sửa trước' }, { timeout: 6000 }))
+  const origins = within(await screen.findByRole('dialog', { name: 'Chọn lần sửa đã nghiệm thu' }))
+  await user.click(await origins.findByRole('link', { name: 'Sửa nước 305 lần trước' }))
+  const form = within(await screen.findByRole('dialog', { name: 'Ghi nhận tái phát' }, { timeout: 6000 }))
+  expect(form.getByRole('combobox', { name: 'Phản ánh liên quan' })).toHaveValue('91')
+  expect(form.getByRole('checkbox', { name: 'Ảnh hưởng bàn giao phòng' })).toBeChecked()
 })
 
 test('inventory preserves the draft and request identity on retry and reopens the latest observation', async () => {

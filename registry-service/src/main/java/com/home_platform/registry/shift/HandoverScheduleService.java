@@ -15,6 +15,8 @@ import com.home_platform.registry.checklist.StayChecklistService;
 import com.home_platform.registry.place.PlaceService;
 import com.home_platform.registry.prep.PlacePrepResponse;
 import com.home_platform.registry.prep.PlacePrepService;
+import com.home_platform.registry.roomops.RoomOperations.SuspensionNotice;
+import com.home_platform.registry.roomops.RoomSuspensionService;
 import com.home_platform.registry.shift.HandoverScheduleRepository.PrepWork;
 import com.home_platform.registry.shift.HandoverScheduleRepository.StayMilestones;
 import com.home_platform.registry.support.BusinessDate;
@@ -30,15 +32,17 @@ class HandoverScheduleService {
 	private final PlacePrepService preparations;
 	private final StayChecklistService checklists;
 	private final BusinessDate businessDate;
+	private final RoomSuspensionService suspensions;
 
 	HandoverScheduleService(HandoverScheduleRepository repository, PlaceService places, CapacityService capacity, PlacePrepService preparations,
-			StayChecklistService checklists, BusinessDate businessDate) {
+			StayChecklistService checklists, BusinessDate businessDate, RoomSuspensionService suspensions) {
 		this.repository = repository;
 		this.places = places;
 		this.capacity = capacity;
 		this.preparations = preparations;
 		this.checklists = checklists;
 		this.businessDate = businessDate;
+		this.suspensions = suspensions;
 	}
 
 	@Transactional(readOnly = true)
@@ -51,7 +55,9 @@ class HandoverScheduleService {
 		Map<Long, Integer> capacities = new HashMap<>();
 		stays.forEach(stay -> { if (stay.capacity() != null) capacities.put(stay.placeId(), stay.capacity()); });
 		Map<Long, Map<LocalDate, Integer>> available = this.capacity.remainingByDay(ws, capacities, from, to);
-		var prep = this.preparations.openConditions(ws, stays.stream().map(StayMilestones::placeId).distinct().toList());
+		var placeIds = stays.stream().map(StayMilestones::placeId).distinct().toList();
+		var prep = this.preparations.openConditions(ws, placeIds);
+		var restrictions = this.suspensions.openByPlace(ws, placeIds);
 		var work = this.repository.workForPreps(ws, prep.stream().map(PlacePrepResponse::id).toList());
 		LocalDate today = this.businessDate.today();
 		var blockers = prep.stream().collect(Collectors.groupingBy(PlacePrepResponse::placeId, Collectors.mapping(
@@ -60,16 +66,20 @@ class HandoverScheduleService {
 			.map(StayMilestones::stayId).distinct().toList());
 		return stays.stream().map(stay -> {
 			var conditions = blockers.getOrDefault(stay.placeId(), List.of());
+			var holds = "PLANNED".equals(stay.stage()) && ("ARRIVAL".equals(stay.kind()) || "TRANSFER_IN".equals(stay.kind()))
+				? this.suspensions.notices(restrictions.getOrDefault(stay.placeId(), List.of()), stay.day(), stay.stayEnd())
+				: List.<SuspensionNotice>of();
 			return new ScheduleRow(stay.stayId(), stay.placeId(), stay.placeName(), stay.name(), stay.kind(), stay.stage(),
 					stay.day(), stay.planned(), stay.handedOn(), stay.handedTime(), stay.confirmedAt(), stay.reportedAt(),
 					stay.relatedStayId(), available.getOrDefault(stay.placeId(), Map.of()).get(stay.day()), !conditions.isEmpty(), conditions,
-					missing.getOrDefault(stay.stayId(), 0));
+				missing.getOrDefault(stay.stayId(), 0), holds);
 		}).toList();
 	}
 
 	record ScheduleRow(long stayId, long placeId, String placeName, String personName, String kind, String stage, LocalDate day,
 			LocalDate planned, LocalDate handedOn, String handedTime, Instant confirmedAt, Instant reportedAt,
-			Long relatedStayId, Integer free, boolean needsPrep, List<ScheduleBlocker> blockers, int checklistRemaining) {
+			Long relatedStayId, Integer free, boolean needsPrep, List<ScheduleBlocker> blockers, int checklistRemaining,
+			List<SuspensionNotice> suspensions) {
 	}
 
 	private static ScheduleBlocker blocker(PlacePrepResponse prep, PrepWork work, LocalDate today) {

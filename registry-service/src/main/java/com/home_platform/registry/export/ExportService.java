@@ -91,7 +91,8 @@ public class ExportService {
 	public void writeCostReconciliation(long workspaceId, CostPeriod period, Long rootId, Long categoryId, OutputStream out) {
 		Workbook workbook = workbook(out);
 		SheetWriter rows = new SheetWriter(workbook, "Đối soát", List.of("Ngày", "Địa điểm", "Nội dung", "Dự toán (đồng)",
-				"Thực chi (đồng)", "Mã công việc", "Mã bảo trì", "Mã món đồ"));
+				"Thực chi (đồng)", "Mã công việc", "Mã bảo trì", "Mã món đồ",
+				"Mức đã duyệt (đồng)", "Thực chi trừ mức duyệt (đồng)", "Đối soát thuê ngoài"));
 		var totals = this.costs.exportReconciliation(workspaceId, period, rootId, categoryId, row -> {
 			rows.date(row.day());
 			rows.text(row.placeName());
@@ -101,6 +102,9 @@ public class ExportService {
 			rows.text(idText(row.workId()));
 			rows.text(idText(row.maintenanceId()));
 			rows.text(idText(row.itemId()));
+			rows.number(row.approvedAmount());
+			rows.number(row.actualMinusApproved());
+			rows.text(row.repairReview() == null ? null : row.repairReview().label());
 			rows.nextRow();
 		});
 		rows.finish();

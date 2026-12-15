@@ -10,15 +10,19 @@ export type CapacityGateState =
   | { kind: 'ok' }
   | { kind: 'unset' }
   | { kind: 'closed' }
+  | { kind: 'suspended'; reason?: string }
   | { kind: 'full'; fullRanges: DateRange[] }
 
 /** 409 do sức chứa: form hiện nó ở phần sức chứa, không thành một dòng lỗi chung. */
 export function isCapacityRefusal(error: ApiError | null): boolean {
-  return error?.code === 'OVER_CAPACITY' || error?.code === 'PLACE_NOT_FOR_STAYS'
+  return error?.code === 'OVER_CAPACITY' || error?.code === 'PLACE_NOT_FOR_STAYS' || error?.code === 'ROOM_SUSPENDED'
 }
 
 /** 409 của lần gửi gần nhất đè lên câu kiểm lúc gõ: câu kiểm có thể đã cũ khi người khác vừa xếp chỗ. */
 export function capacityGateState(check: CapacityCheck | undefined, refusal: ApiError | null): CapacityGateState {
+  if (refusal?.code === 'ROOM_SUSPENDED') return { kind: 'suspended', reason: refusal.detail }
+  const suspension = check?.suspensions?.find((hold) => hold.restriction === 'BLOCKED')
+  if (suspension) return { kind: 'suspended', reason: suspension.reason }
   if (refusal?.code === 'PLACE_NOT_FOR_STAYS') return { kind: 'closed' }
   if (refusal?.code === 'OVER_CAPACITY') return { kind: 'full', fullRanges: (refusal.properties.fullRanges as DateRange[] | undefined) ?? [] }
   if (check === undefined) return { kind: 'ok' }
@@ -51,6 +55,8 @@ export function useCapacityGate(
   const [problems, setProblems] = useState<{ reason?: string; checked?: string }>({})
   const refusal = isCapacityRefusal(error) && sentKey === key ? error : null
   const state: CapacityGateState = placeId == null ? { kind: 'ok' } : capacityGateState(check.data, refusal)
+  const conditional = check.data?.suspensions?.some((hold) => hold.restriction === 'CONDITIONAL') ?? false
+  const blocked = state.kind === 'closed' || state.kind === 'suspended'
   return {
     state,
     reason,
@@ -59,7 +65,8 @@ export function useCapacityGate(
     setChecked,
     problems,
     /** Sức chứa 0: không gửi được. */
-    blocked: state.kind === 'closed',
+    blocked,
+    conditional,
     /**
      * Gọi ngay trước khi gửi. `false` là chưa gửi được (đã hiện lỗi ở phần sức chứa); còn lại là lý do
      * vượt sức chứa để gửi kèm (`undefined` khi không cần).
@@ -71,7 +78,7 @@ export function useCapacityGate(
         checked: state.kind === 'unset' && !checked ? 'Đánh dấu khi đã kiểm tra chỗ thực tế' : undefined,
       }
       setProblems(next)
-      if (state.kind === 'closed' || next.reason || next.checked) return false
+      if (blocked || next.reason || next.checked) return false
       return state.kind === 'full' ? reason.trim() : undefined
     },
   }

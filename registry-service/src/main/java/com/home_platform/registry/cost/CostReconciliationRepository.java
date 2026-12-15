@@ -12,6 +12,7 @@ import com.home_platform.common.web.CursorPage;
 import com.home_platform.common.web.CursorRequest;
 import com.home_platform.registry.cost.CostReconciliation.ReconciliationRow;
 import com.home_platform.registry.cost.CostReconciliation.ReconciliationTotals;
+import com.home_platform.registry.work.RepairCostReviewStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -23,16 +24,26 @@ class CostReconciliationRepository {
 			    SELECT c.work_id AS id, 1 AS work_cost, c.place_id, p.name AS place_name, w.title, c.estimate,
 			           CASE WHEN c.maintenance_id IS NULL THEN c.actual WHEN i.id IS NOT NULL THEN m.cost END AS actual,
 			           CASE WHEN c.maintenance_id IS NULL THEN c.spent_on WHEN i.id IS NOT NULL AND m.cost IS NOT NULL THEN m.done_on END AS spent_on,
-			           c.changed_at, c.maintenance_id, i.id AS item_id
+			           c.changed_at, c.maintenance_id, i.id AS item_id, repair.work_id AS repair_id, q.amount AS approved_amount,
+			           c.reference_note, e.action AS review_action, e.actual AS reviewed_amount, e.spent_on AS reviewed_day
 			    FROM reg_work_cost c
 			    JOIN reg_work_item w ON w.workspace_id = c.workspace_id AND w.id = c.work_id AND w.deleted_at IS NULL
 			    JOIN reg_place p ON p.workspace_id = c.workspace_id AND p.id = c.place_id AND p.deleted_at IS NULL
 			    LEFT JOIN reg_maintenance m ON m.workspace_id = c.workspace_id AND m.id = c.maintenance_id AND m.deleted_at IS NULL
 			    LEFT JOIN reg_item i ON i.workspace_id = m.workspace_id AND i.id = m.item_id AND i.deleted_at IS NULL
+			    LEFT JOIN reg_outsourced_repair repair ON repair.workspace_id = c.workspace_id AND repair.work_id = c.work_id
+			    LEFT JOIN reg_outsourced_quote q ON q.workspace_id = repair.workspace_id AND q.work_id = repair.work_id
+			           AND q.revision = repair.approved_quote
+			    LEFT JOIN reg_outsourced_event e ON e.workspace_id = repair.workspace_id AND e.work_id = repair.work_id
+			           AND e.sequence_no = (SELECT MAX(event.sequence_no) FROM reg_outsourced_event event
+			               WHERE event.workspace_id = repair.workspace_id AND event.work_id = repair.work_id
+			                 AND event.action IN ('FOLLOW_UP_COST', 'RECONCILE', 'COST_EXCEPTION', 'REOPEN'))
+			           AND e.cost_version = c.version_no AND e.quote_revision <=> repair.approved_quote
 			    WHERE c.workspace_id = :ws AND p.path LIKE CONCAT(:path, '%') AND (:category IS NULL OR i.category_id = :category)
 			      AND (c.estimate IS NOT NULL OR c.actual IS NOT NULL OR (i.id IS NOT NULL AND m.cost IS NOT NULL))
 			    UNION ALL
-			    SELECT m.id, 0, p.id, p.name, m.work, NULL, m.cost, m.done_on, m.created_at, m.id, i.id
+			    SELECT m.id, 0, p.id, p.name, m.work, NULL, m.cost, m.done_on, m.created_at, m.id, i.id,
+			           NULL, NULL, NULL, NULL, NULL, NULL
 			    FROM reg_maintenance m
 			    JOIN reg_item i ON i.workspace_id = m.workspace_id AND i.id = m.item_id AND i.deleted_at IS NULL
 			    LEFT JOIN reg_work_cost c ON c.workspace_id = m.workspace_id AND c.maintenance_id = m.id
@@ -41,7 +52,9 @@ class CostReconciliationRepository {
 			    WHERE m.workspace_id = :ws AND m.deleted_at IS NULL AND m.cost IS NOT NULL AND w.id IS NULL
 			      AND p.path LIKE CONCAT(:path, '%') AND (:category IS NULL OR i.category_id = :category)
 			), scoped AS (
-			    SELECT *, COALESCE(CAST(spent_on AS DATETIME), changed_at) AS sort_at FROM entries
+			    SELECT *, COALESCE(CAST(spent_on AS DATETIME), changed_at) AS sort_at,
+			           CASE WHEN actual <=> reviewed_amount AND spent_on <=> reviewed_day THEN review_action END AS current_review
+			    FROM entries
 			    WHERE (spent_on IS NOT NULL AND (:first IS NULL OR spent_on >= :first) AND (:last IS NULL OR spent_on <= :last))
 			       OR (spent_on IS NULL AND (:firstUtc IS NULL OR changed_at >= :firstUtc) AND (:endUtc IS NULL OR changed_at < :endUtc))
 			)
@@ -71,11 +84,16 @@ class CostReconciliationRepository {
 		var rows = query.param("limit", request.limit() + 1).query((row, index) -> {
 			long id = row.getLong("id");
 			int work = row.getInt("work_cost");
+			Long actual = row.getObject("actual", Long.class);
+			Long approved = row.getObject("approved_amount", Long.class);
+			var review = row.getObject("repair_id", Long.class) == null ? null
+					: RepairCostReviewStatus.assess(actual, approved, row.getString("reference_note"), row.getString("current_review"));
 			LocalDate day = row.getObject("spent_on", LocalDate.class);
 			if (day == null) day = row.getObject("changed_at", LocalDateTime.class).atOffset(ZoneOffset.UTC).atZoneSameInstant(zone).toLocalDate();
 			return new Entry(new ReconciliationRow(id, work == 1 ? id : null, row.getLong("place_id"), row.getString("place_name"),
-					row.getString("title"), row.getObject("estimate", Long.class), row.getObject("actual", Long.class), day,
-					row.getObject("maintenance_id", Long.class), row.getObject("item_id", Long.class)),
+					row.getString("title"), row.getObject("estimate", Long.class), actual, day,
+					row.getObject("maintenance_id", Long.class), row.getObject("item_id", Long.class), approved,
+					actual == null || approved == null ? null : actual - approved, review),
 					new Position(row.getObject("sort_at", LocalDateTime.class), id, work));
 		}).list();
 		return CursorPage.of(rows, request.limit(), entry -> entry.position().parts()).map(Entry::row);

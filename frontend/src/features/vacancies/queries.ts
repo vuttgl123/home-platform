@@ -16,6 +16,7 @@ export function useVacancies(ws: string, filter: VacancyFilter): CursorList<Vaca
   return useCursorList({
     queryKey: vacancyKeys.list(ws, filter),
     enabled: rangeProblem(filter, todayInBusinessZone()) == null,
+    meta: { refreshAfterWrites: true },
     fetchPage: (cursor) => listVacancies(ws, filter, cursor),
   })
 }

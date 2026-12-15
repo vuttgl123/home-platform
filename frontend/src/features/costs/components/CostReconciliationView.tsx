@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { ExportButton } from '@/features/exports'
 import { formatDate, formatNumber } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
+import { reviewLabels } from '@/lib/repair-cost-review'
 
 import type { CostScope } from '../types'
 
@@ -76,7 +77,7 @@ function ReconciliationRows({ ws, rows }: { ws: string; rows: Row[] }) {
   const hasEvidence = new Set(status.data ?? [])
   return rows.map((row) => {
     const maintenance = row.itemId && row.maintenanceId ? `/w/${ws}/items/${row.itemId}?tab=maintenance#maintenance-${row.maintenanceId}` : null
-    const work = row.workId ? `/w/${ws}/work/${row.workId}` : null
+    const work = row.workId ? `/w/${ws}/work/${row.workId}${row.repairReview ? '#sua-thue-ngoai' : ''}` : null
     const target = work ?? maintenance
     return <li key={rowKey(row)} className="grid min-w-0 gap-2 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_max-content] sm:gap-x-5">
       <div className="min-w-0 space-y-1">
@@ -84,15 +85,21 @@ function ReconciliationRows({ ws, rows }: { ws: string; rows: Row[] }) {
         <MetadataList items={[row.placeName, formatDate(row.day)]} />
         {work && maintenance && <Link className="inline-flex min-h-7 text-sm text-primary underline-offset-4 hover:underline" to={maintenance}>Mở khoản bảo trì</Link>}
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-        <dt className="text-muted-foreground">Dự toán</dt><dd className="text-end tabular-nums">{recordedAmount(row.estimate)}</dd>
-        <dt className="text-muted-foreground">Thực chi</dt><dd className="text-end font-medium tabular-nums">{recordedAmount(row.actual)}</dd>
-      </dl>
+      <InfoList className="gap-y-1 [&_dd]:text-end [&_dd]:tabular-nums" rows={[
+        { label: 'Dự toán', value: recordedAmount(row.estimate) },
+        { label: 'Thực chi', value: <span className="font-medium">{recordedAmount(row.actual)}</span> },
+        ...(row.repairReview ? [
+          { label: 'Mức đã duyệt', value: recordedAmount(row.approvedAmount) },
+          { label: 'Thực chi trừ mức duyệt', value: recordedAmount(row.actualMinusApproved) },
+        ] : []),
+      ]} />
+      {row.repairReview && <div><ToneBadge tone={row.repairReview === 'RECONCILED' ? 'success' : 'warning'}>{reviewLabels[row.repairReview]}</ToneBadge></div>}
       {row.actual != null && <div>{!work ? <ToneBadge tone="neutral">Chưa gắn công việc</ToneBadge>
         : status.isError ? <Button variant="ghost" size="sm" onClick={() => void status.refetch()}>Thử tải lại chứng từ</Button>
         : status.isPending || !row.workId ? <span className="text-sm text-muted-foreground">Đang kiểm tra chứng từ…</span>
-        : hasEvidence.has(row.workId) ? <ToneBadge tone="success">Có chứng từ</ToneBadge>
-        : <Link to={work} className="w-fit underline-offset-4 hover:underline"><ToneBadge tone="warning">Thiếu chứng từ</ToneBadge></Link>}
+        : hasEvidence.has(row.workId) ? <ToneBadge tone="success">{row.repairReview ? 'Có ảnh chứng từ' : 'Có chứng từ'}</ToneBadge>
+        : <Link to={work} className="w-fit underline-offset-4 hover:underline">
+          <ToneBadge tone="warning">{row.repairReview ? 'Chưa đính kèm ảnh chứng từ' : 'Thiếu chứng từ'}</ToneBadge></Link>}
       </div>}
     </li>
   })
